@@ -1,7 +1,25 @@
 # Contributing to NVChess
 
-NVChess is an accessibility-first chess broadcast application. Keep changes small, test keyboard and screen-reader behavior, and describe concrete reproduction steps. Never include account tokens, private database URLs, identifiable private data, or proprietary source/fixtures in issues, commits, or tests. Use lawful synthetic fixtures for automated checks.
+Thank you for your interest in improving accessible live chess broadcasts for blind and visually impaired players.
 
-Use Node 22, `npm ci`, `npx next typegen`, `npm run typecheck`, `npm test -- --testPathIgnorePatterns=lib/__tests__/live.test.ts` and `npm run build`. The last step may depend on upstream fetching in the legacy code; use the separately qualified offline CI approach when available. Live provider smoke tests are explicit and rate-limited, not part of public PR CI. Do not use production credentials or trigger production deployments from feature branches.
+## Scope & Philosophy
+- NVChess is a lightweight, zero-account, screen-reader-first web application under **GPL-3.0-or-later** (not a reusable npm library).
+- **Accessibility is never negotiable.** Any change touching navigation, board rendering, move announcements, controls, or focus handling must preserve existing keyboard shortcuts, touch/mouse gestures, and screen-reader announcements without introducing double speech or focus loss.
 
-Contributions to the original application must be compatible with GPL-3.0-or-later. Identify third-party and copied/adapted source with exact upstream revision, copyright and license; do not add code or assets without appropriate rights. Preserve existing attributions. Real-device VoiceOver/JAWS/NVDA testing is required before accessibility claims.
+## Local Development
+```bash
+cp .env.example .env.local
+npm ci
+npm run typecheck
+npm test
+npm run dev
+```
+
+Note: `DATABASE_URL` is optional for local development; NVChess falls back to direct Lichess and Chess.com broadcast feeds when Postgres is not configured.
+
+## Accessibility & Pull Request Checklist
+Before opening a pull request:
+1. Run `npm run typecheck`, `npm test`, and `npm run build`.
+2. Verify keyboard-only navigation (`ArrowUp`/`ArrowDown`/`[`/`]`/`ArrowLeft`/`ArrowRight`/`Backspace`/`Dead`/`Shift`/`f`, plus `Ctrl+Shift+A/E/L` for Stockfish analysis).
+3. Test screen-reader speech (NVDA, VoiceOver, or JAWS) on any UI change affecting live games, team matches, or `/analyze`, confirming zero duplicate live-region announcements and intact Back-navigation focus restoration.
+4. Keep licensing clean: do not copy code from GPL components into ForcePly's MIT libraries (`gigaboard`, `gigachess`).

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { Chess } from 'chess.js';
+import { Chess } from 'gigachess/chessjs';
 
 export interface EngineLine {
     id: number; // multipv index

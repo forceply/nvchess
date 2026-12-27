@@ -65,11 +65,9 @@ $lpv-interesting: hsl(307, 80%, 70%) !default;
 
   &__board {
     user-select: none;
-    .cg-wrap {
-      @extend %square;
-    }
-    cg-board {
-      box-shadow: none;
+    .nv-gigaboard-wrap {
+      width: 100%;
+      aspect-ratio: 1 / 1;
     }
   }
 

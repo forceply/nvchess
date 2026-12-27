@@ -1,6 +1,6 @@
 # Third-party notices and source availability
 
-NVChess's original application code is offered under **GPL-3.0-or-later**; see [LICENSE](LICENSE). Third-party works retain their original licenses, copyrights, and notices. The following inventory applies to the existing 0.4.0 production-source tree (`0e104572934844b72e9aaba7a5699c99ed45298b`), not the distinct GigaBoard/GigaChess alpha branch. It is not a representation that every historical asset or corresponding-source obligation has been cleared.
+NVChess's original application code is offered under **GPL-3.0-or-later**; see [LICENSE](LICENSE). Third-party works retain their original licenses, copyrights, and notices. The following inventory applies to the existing 0.4.0 production-source tree (`0e104572934844b72e9aaba7a5699c99ed45298b`), not the distinct GigaBoard/GigaChess alpha branch. Beta retains the production-origin inventory for its parent snapshot and adds GigaBoard/GigaChess (MIT; preserve their package notices) under the locked alpha dependency graph. Removed PGN Viewer components are not claimed to remain active on beta.
 
 ## Adapted viewer and chess assets in production
 

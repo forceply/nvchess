@@ -102,7 +102,17 @@ function Footer() {
   return (
     <footer className="footer p-6 bg-neutral text-neutral-content footer-center">
       <p>
-        Copyright &copy; NV Chess 2026. <Link href="/about">About</Link>
+        Copyright &copy; NV Chess 2026. <Link href="/about">About</Link>{" "}
+        &middot;{" "}
+        <a
+          href="https://github.com/forceply/nvchess"
+          className="underline"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Source Code (GPL-3.0)
+        </a>{" "}
+        &middot; Part of the ForcePly ecosystem
       </p>
       <div className="flex flex-wrap items-center justify-center gap-3">
         {formatted && <p>Last updated: {formatted}</p>}

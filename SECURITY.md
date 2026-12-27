@@ -1,5 +1,12 @@
-# Security
+# Security Policy
 
-Please avoid disclosing credentials, sensitive user information, or exploit details in public issues. Use GitHub's private vulnerability reporting if it is enabled for this repository, or contact the repository owner through a known private channel. Never send live credentials; provide only necessary sanitized reproduction information. Public reports about non-sensitive functionality are welcome.
+## Reporting a Vulnerability
+If you discover a security issue in NVChess (such as an XSS vector in PGN/broadcast rendering, SSRF in broadcast proxy endpoints, or exposed operational configuration):
 
-Public test fixtures must be synthetic or explicitly licensed for redistribution. Production and development credentials must stay separate; do not expose API/DB tokens in browser bundles, URLs or logs.
+- Please use GitHub's private Security Advisory flow ("Report a vulnerability") on this repository once public, or contact the maintainer privately before disclosing publicly.
+- Do not include real credentials, tokens, or private user data in public issues.
+
+## Security Scope Notes
+- NVChess does not maintain user accounts, passwords, or personal payment data.
+- Local PGN files uploaded on `/analyze` are processed entirely in the browser; Stockfish analysis runs client-side in WebAssembly.
+- Broadcast refresh cron endpoints are protected via `CRON_SECRET` when configured.

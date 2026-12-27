@@ -1,49 +1,51 @@
-# NV Chess
+# NVChess
 
-Accessible, screen-reader friendly, and keyboard-first chess broadcasts workstation.
+Free, open-source (`GPL-3.0-or-later`), lightweight, zero-account live chess tournament broadcast spectator and local PGN analysis web application built for blind and visually impaired chess players.
 
-NVChess is an independent ForcePly application. Its original application code is offered under [GNU GPL v3.0 or later](LICENSE); third-party code and assets retain their own licenses and notices. See [Third-party notices and source availability](THIRD_PARTY_NOTICES.md). The existing production experience and the separately developed beta are not the same release.
+Live site: **nvchess.com** · Part of the **ForcePly** chess ecosystem.
+
+> **Note:** NVChess is a standalone open-source web application (not a supported reusable npm library). For reusable MIT-licensed chess UI and engine primitives, see [GigaBoard](https://github.com/itshak/gigaboard) and [GigaChess](https://github.com/itshak/gigachess).
 
 ## Features
 
-- **Screen Reader & Keyboard-First Experience**: Tailored navigation for blind and visually impaired players using screen readers (NVDA, JAWS, VoiceOver) and keyboard shortcuts.
-- **Unified Multi-Source Broadcasts**: Aggregates top-level chess tournament broadcasts from both **Lichess** and **Chess.com** (including Open, Women's, and multi-room events like the U.S. Chess Championships).
-- **Intelligent Deduplication**: Metadata-based fuzzy matching eliminates duplicate events across broadcast platforms while preserving distinct sections (Open, Women's) and date windows.
-- **Live Move Streaming & Clock Times**: Real-time board move updates with clock time `{[%clk ...]}` parsing for time-trouble tracking.
-- **Stockfish Engine Integration**: In-browser engine evaluation and analysis.
-- **Offline & Resilient Fallbacks**: Multi-tier caching with in-memory store and direct upstream fallbacks when serverless databases are unreachable.
+- **Screen-Reader & Keyboard-First Navigation**: Built for blind and low-vision players using NVDA, VoiceOver, and JAWS, with dedicated move announcements (`#sr-status`), board descriptions (`#nvboard-desc`), orientation-aware square lists (`#nvboard-nav`), tab-stoppable player/clock labels, and Back-navigation focus preservation.
+- **Unified Multi-Source Broadcasts**: Aggregates live and archived tournament broadcasts from **Lichess** and **Chess.com**, including team matches with aggregate scores and separate Open/Women's divisions.
+- **Live Move Streaming & Clock Times**: Real-time board updates with `{[%clk ...]}` parsing and ply/orientation retention while inspecting earlier moves.
+- **Local PGN & In-Browser Stockfish Analysis**: Upload local PGN files on `/analyze` and run 3-line Stockfish WASM analysis directly in your browser (`Ctrl+Shift+A`, `Ctrl+Shift+E`, `Ctrl+Shift+L`).
+- **Resilient Direct Fallbacks**: Optional Postgres/Neon broadcast caching with automatic fallback to direct upstream Lichess and Chess.com feeds.
+
+## Keyboard Shortcuts
+
+- **Move navigation:** `ArrowUp` / `[` / `ArrowLeft` (previous move), `ArrowDown` / `]` / `ArrowRight` (next move), `Backspace` (initial position), `Dead` (latest move)
+- **Board & speech focus:** `Shift` (focus move announcement status), `f` (flip board orientation)
+- **Engine analysis:** `Ctrl+Shift+A` (toggle Stockfish), `Ctrl+Shift+E` (focus evaluation), `Ctrl+Shift+L` (focus first PV line)
 
 ## Getting Started
 
-First, install dependencies and run the development server:
-
 ```bash
+cp .env.example .env.local
 npm ci
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser.
+Open [http://localhost:3000](http://localhost:3000). `DATABASE_URL` is optional locally; when omitted, NVChess serves live broadcasts directly from upstream feeds.
 
 ## Testing & Quality Assurance
 
-Run TypeScript verification and test suites:
-
 ```bash
-# Generate route types and typecheck
 npx next typegen
 npm run typecheck
-
-# Deterministic test suites (exclude live upstream network smoke tests)
-npm test -- --testPathIgnorePatterns=lib/__tests__/live.test.ts
-
-# Production build
+npm test
 npm run build
 ```
 
 ## Documentation
 
-Detailed architectural and feature documentation is located in the `docs/` directory:
 - [Chess.com Broadcasts Integration](docs/features/chesscom-broadcasts.md)
 - [Resilient Live Data & Fallbacks](docs/features/resilient-live-data.md)
 - [Caching & Refresh Architecture](docs/features/caching-architecture.md)
 - [Team Tournaments Handling](docs/features/team-tournaments.md)
+
+## License & Notices
+
+Licensed under the **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)**. See [LICENSE](./LICENSE) and [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
