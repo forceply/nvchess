@@ -1,6 +1,6 @@
 # NVChess
 
-Free, open-source (`GPL-3.0-or-later`), lightweight, zero-account live chess tournament broadcast spectator and local PGN analysis web application built for blind and visually impaired chess players.
+Free, open-source (`GPL-3.0-or-later`), lightweight, zero-account chess tournament broadcast spectator with game-context analysis, built for blind and visually impaired chess players. The next-generation beta focuses on live and historic broadcasts; see [product scope ADR](openspec/adr/001-broadcast-first-product-boundary.md) and [beta plan](openspec/beta-redesign-plan.md). The features and shortcuts below describe the current inherited implementation, not unimplemented redesign promises.
 
 Live site: **nvchess.com** · Part of the **ForcePly** chess ecosystem.
 
@@ -11,7 +11,7 @@ Live site: **nvchess.com** · Part of the **ForcePly** chess ecosystem.
 - **Screen-Reader & Keyboard-First Navigation**: Built for blind and low-vision players using NVDA, VoiceOver, and JAWS, with dedicated move announcements (`#sr-status`), board descriptions (`#nvboard-desc`), orientation-aware square lists (`#nvboard-nav`), tab-stoppable player/clock labels, and Back-navigation focus preservation.
 - **Unified Multi-Source Broadcasts**: Aggregates live and archived tournament broadcasts from **Lichess** and **Chess.com**, including team matches with aggregate scores and separate Open/Women's divisions.
 - **Live Move Streaming & Clock Times**: Real-time board updates with `{[%clk ...]}` parsing and ply/orientation retention while inspecting earlier moves.
-- **Local PGN & In-Browser Stockfish Analysis**: Upload local PGN files on `/analyze` and run 3-line Stockfish WASM analysis directly in your browser (`Ctrl+Shift+A`, `Ctrl+Shift+E`, `Ctrl+Shift+L`).
+- **In-Browser Stockfish Analysis (current implementation)**: Run 3-line Stockfish WASM analysis directly in your browser; the inherited `/analyze` PGN upload workflow will be retired in the redesigned beta in favor of integrated broadcast-game analysis (`Ctrl+Shift+A`, `Ctrl+Shift+E`, `Ctrl+Shift+L`).
 - **Resilient Direct Fallbacks**: Optional Postgres/Neon broadcast caching with automatic fallback to direct upstream Lichess and Chess.com feeds.
 
 ## Keyboard Shortcuts

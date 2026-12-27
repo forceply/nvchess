@@ -19,3 +19,7 @@ None (initial alpha migration remains separately tracked; see coordinated plan).
 ## Impact
 
 Implementation is limited to beta; production main, real user, visibility, release tags and credentials remain untouched. See ../../beta-redesign-plan.md for sequencing and owner decisions.
+
+## Product boundary
+
+The workspace is entered through a live or archived broadcast game, using the same components and underlying state contract in both cases. There is no independent Analyze page or arbitrary local PGN/FEN analysis workspace in this beta. See [ADR 001](../../adr/001-broadcast-first-product-boundary.md).

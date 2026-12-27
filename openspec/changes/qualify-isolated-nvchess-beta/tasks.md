@@ -12,3 +12,5 @@
 - [ ] 1.4 Run real Mac Safari fullscreen/VoiceOver, iPhone VoiceOver, Windows JAWS/NVDA, low-vision zoom/contrast and keyboard tests; record exact spoken results and missing cells.
 - [ ] 1.5 Complete GPL and full history/refs credential/publication review; do not disclose private evidence or remediate irreversibly without owner approval; prepare accessible migration/shortcuts guide.
 - [ ] 1.6 Produce independent beta release receipt and rollback, owner acceptance then optional existing user invitation separately; never promote production, publish repository or tag without authorization.
+
+- [ ] 1.7 Include independent combined data/workspace and mobile/desktop tests of explicit follow-live versus inspection, official main-line mutation rejection, correction-safe personal analysis, archived game analysis and accessible legacy `/analyze` retirement. Do not mark the beta ready before these pass.

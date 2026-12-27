@@ -24,3 +24,10 @@ The system SHALL offer one responsive UI with equivalent navigation, source deta
 #### Scenario: Verified mobile-first accessible tournament hub
 - **WHEN** a screen-reader user enters a match, returns to pairings and selects another cached round
 - **THEN** focus restores predictably, the selected round is announced and the correct cached rows appear without refetch
+
+### Requirement: Broadcast-first product navigation
+The system SHALL expose Live, Upcoming and Archive as primary destinations and integrate analysis into live and archived game routes. It SHALL NOT expose a standalone Analyze/Playground destination or general-purpose chess workstation. The initial beta SHALL NOT require app accounts. Legacy `/analyze` links in redesigned beta SHALL lead to an accessible explanation or useful broadcast discovery route rather than fail silently.
+
+#### Scenario: A spectator navigates or opens a legacy analysis link
+- **WHEN** a spectator explores the main navigation or follows an old `/analyze` bookmark in redesigned beta
+- **THEN** accessible broadcast discovery is available, there is no standalone arbitrary-position analysis workflow, and selecting an archived or live game opens the common analysis workspace.

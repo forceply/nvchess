@@ -34,3 +34,10 @@ The system SHALL require sanitized complete secret and provenance review of curr
 #### Scenario: Repository is prepared for public admission
 - **WHEN** the review detects a private credential, unadmitted copyrighted component or incomplete history coverage
 - **THEN** public visibility and Git integration remain blocked until safe remediation, credential rotation where needed, complete evidence and owner approval; existing main runtime and alpha branch remain intact.
+
+### Requirement: Broadcast workspace end-to-end acceptance
+The release review SHALL independently verify live and historical broadcast analysis, immutable official main line, explicit following and correction-safe inspection, including actual browser and assistive-technology outcomes. Standalone Analyze retirement in beta SHALL be an explicit scope decision, not a silently omitted legacy parity gate.
+
+#### Scenario: Final beta acceptance evaluates overlapping updates
+- **WHEN** qualification runs with appends, reconnects, correction, historical inspection, personal variations, engine preview and attempted official mutations
+- **THEN** acceptance requires the official line to reflect verified provider data exactly, personal work and focus to persist, Return to Live to work, and the broadcast-first navigation and historic workspace to pass; any missing evidence is reported rather than waived.

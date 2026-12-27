@@ -1,6 +1,8 @@
 schema: spec-driven
 
 context: |
-  NVChess is a lightweight, zero-account, blind- and low-vision-first live chess tournament broadcast spectator and local PGN analysis web application built with Next.js, TypeScript, Tailwind/DaisyUI, Neon Postgres (with direct Lichess/Chess.com upstream fallback), and client-side Stockfish WASM.
+  NVChess is a lightweight, zero-account, blind- and low-vision-first live chess tournament broadcast spectator and broadcast-game analysis web application built with Next.js, TypeScript, Tailwind/DaisyUI, Neon Postgres (with direct Lichess/Chess.com upstream fallback), and client-side Stockfish WASM.
   Accessibility and zero-regression parity for existing blind screen-reader users (NVDA, VoiceOver, JAWS) are non-negotiable release gates.
   For beta redesign only, openspec/beta-redesign-plan.md records the owner-approved modern interaction contract replacing obsolete alpha shortcuts and duplicate board semantics while retaining user task success, concise announcements, security, licensing and actual device evidence gates. Production main remains untouched.
+
+ADR 001 (openspec/adr/001-broadcast-first-product-boundary.md) defines product scope: live, upcoming and archived broadcasts; analysis is game-context only, official main line immutable, explicit follow-live and preserved personal state. No standalone Analyze or general browser chess workstation in redesigned beta.

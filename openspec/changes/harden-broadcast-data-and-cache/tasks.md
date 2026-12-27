@@ -5,3 +5,5 @@
 - [ ] 1.3 Apply Neon isolated branch schema/index/migration, authenticated refresh, verified TLS and pooled connection changes; test rollback and invalidations without touching production.
 - [ ] 1.4 Implement bounded streaming framing/reconnect/patch pipeline using GigaChess document primitives; preserve clocks, evals and annotations; handle stale/corrected games.
 - [ ] 1.5 Run synthetic recorded-feed and network fault fixtures, concurrency/resource tests, request-count instrumentation and real provider smoke within documented approvals/rate limits; record exact results.
+
+- [ ] 1.6 Prove provider append/reconnect/correction ordering jointly with workspace tests: no duplicate or stale update, no personal tree or inspected cursor mutation, exact official revision and detached-context preservation; no cross-game leakage.

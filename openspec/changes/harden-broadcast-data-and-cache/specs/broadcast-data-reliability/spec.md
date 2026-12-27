@@ -27,3 +27,10 @@ The system SHALL keep providers and DB credentials server-only, verify TLS, enfo
 #### Scenario: Verified credential and abuse isolation
 - **WHEN** an anonymous client repeatedly requests forced refresh or supplies an unauthenticated cron request
 - **THEN** no privileged refresh bypass occurs and secrets never appear in URL, response, bundle or diagnostics
+
+### Requirement: Official update and personal-state isolation
+The system SHALL emit validated provider revisions by stable game identity and generation without rewriting personal variation, cursor, focus or engine state. The workspace SHALL explicitly decide whether to advance its view. Duplicate or stale revisions SHALL NOT reapply moves; authoritative corrections SHALL preserve sufficient context for detached personal analysis.
+
+#### Scenario: Concurrent live revision and personal analysis
+- **WHEN** a verified append, reconnect duplicate and authoritative correction arrive while a spectator analyzes an earlier position or personal branch
+- **THEN** the official stream reconciles exactly once to the trusted revision, inspection state and analysis are unchanged, and any detached anchor is explicitly indicated by the workspace.
