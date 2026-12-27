@@ -1,0 +1,79 @@
+$lpv-site-hue: 37 !default;
+ $lpv-accent: hsl(0, 0%, 22%) !default;
+//  $lpv-accent: hsl(88, 62%, 37%) !default;
+//Pale Yellow #FBF8BE
+//$lpv-accent: hsl(57, 88%, 86%) !default;
+$lpv-accent-over: white !default;
+// $lpv-bg: hsl($lpv-site-hue, 5%, 18%) !default;
+// Grey
+// $lpv-bg: hsl($lpv-site-hue, 0%, 50%) !default;
+// Royal Blue - Hex codes: Royal Blue #234E70,Pale Yellow #FBF8BE
+//$lpv-bg-board:hsl(206, 52%, 29%) !default;
+// Forest Green - Hex codes: Forest Green #2C5F2D, Moss Green #97BC62FF
+//$lpv-bg: 	hsl(121, 37%, 27%) !default;
+// // Grey 900
+// $lpv-bg: hsl(0, 0%, 13%) !default;
+// // Grey 800
+// $lpv-bg-board: hsl(0, 0%, 26%) !default;  	
+// Dark Grey 	hsl(0, 0%, 7%)
+$lpv-bg: hsl(0, 0%, 7%) !default;
+// Grey 700
+$lpv-bg-board: hsl(0, 0%, 38%) !default;
+// Grey ELik
+//$lpv-bg-board: hsl(0, 0%, 51%) !default;
+$lpv-bg-player: $lpv-bg !default;
+$lpv-bg-controls: $lpv-bg !default;
+$lpv-bg-movelist: $lpv-bg !default;
+// $lpv-bg-variation: hsl($lpv-site-hue, 5%, 15%) !default;
+$lpv-bg-variation: hsl(0, 0%, 12%) !default;
+$lpv-bg-pane: mix($lpv-accent, $lpv-bg, 15%) !default;
+$lpv-font: #aaa !default;
+$lpv-font-shy: mix($lpv-font, $lpv-bg, 50%) !default;
+$lpv-font-accent: mix($lpv-accent, #fff, 50%) !default;
+$lpv-border: hsl(0, 0%, 25%) !default;
+/* move highlights */
+$lpv-inaccuracy: hsl(202, 78%, 62%) !default;
+$lpv-mistake: hsl(41, 100%, 45%) !default;
+$lpv-blunder: hsl(0, 69%, 60%) !default;
+$lpv-good-move: hsl(130, 67%, 62%) !default;
+$lpv-brilliant: hsl(129, 71%, 45%) !default;
+$lpv-interesting: hsl(307, 80%, 70%) !default;
+
+@import './fbt';
+@import './util';
+@import './layout';
+@import './side';
+@import './player';
+@import './pane';
+@import './controls';
+@import './scrollbar';
+@import './font';
+
+.lpv {
+  border-radius: 5px;
+  box-shadow: 0 2px 2px 0 rgba(0, 0, 0, 0.14), 0 3px 1px -2px rgba(0, 0, 0, 0.2), 0 1px 5px 0 rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+  background: $lpv-bg-board;
+  color: $lpv-font;
+  box-sizing: border-box;
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: inherit;
+  }
+
+  &__board {
+    user-select: none;
+    .cg-wrap {
+      @extend %square;
+    }
+    cg-board {
+      box-shadow: none;
+    }
+  }
+
+  &:focus {
+    outline: auto 2px $lpv-accent;
+  }
+}

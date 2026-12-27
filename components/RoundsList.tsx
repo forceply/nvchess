@@ -1,0 +1,57 @@
+import { useContext } from "react";
+import TournamentsContext from "../context/TournamentsContext";
+import RoundItem from "./RoundItem";
+import Spinner from "./shared/Spinner";
+
+function RoundsList({ tour_id }: { tour_id?: string }) {
+  const { curRound, rounds, isLoadingTour, isLoadingRnd, curTournament, tournaments } =
+    useContext(TournamentsContext);
+
+  const effectiveTourId = tour_id || curTournament;
+
+  const activeTour = (tournaments || []).find(
+    (item: any) => item?.tour?.id === effectiveTourId
+  );
+
+  const effectiveRounds =
+    activeTour && Array.isArray(activeTour.rounds) && activeTour.rounds.length > 0
+      ? activeTour.rounds
+      : rounds;
+
+  const sortedRounds = [...(effectiveRounds || [])].sort((x: any, y: any) => {
+    if (x.slug && y.slug && !isNaN(Number(x.slug)) && !isNaN(Number(y.slug))) {
+      return Number(x.slug) - Number(y.slug);
+    }
+    if (!x.startsAt) return 1;
+    if (!y.startsAt) return -1;
+    return x.startsAt - y.startsAt;
+  });
+
+  const targetIndex =
+    curRound && sortedRounds.length > 0
+      ? sortedRounds.findIndex((item: any) => item.id === curRound)
+      : -1;
+
+  const effectiveTarget = targetIndex >= 0 ? targetIndex : 0;
+
+  if (isLoadingTour || (isLoadingRnd && sortedRounds.length === 0))
+    return <Spinner />;
+
+  if (!sortedRounds || sortedRounds.length === 0)
+    return <p>There are currently no rounds in this tournament</p>;
+
+  return (
+    <div className="feedback-list">
+      {sortedRounds.map((item: any, i: number) => (
+        <RoundItem
+          key={item.id}
+          item={item}
+          tour_id={effectiveTourId}
+          focus={i === effectiveTarget}
+        />
+      ))}
+    </div>
+  );
+}
+
+export default RoundsList;

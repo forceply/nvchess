@@ -1,0 +1,9 @@
+# https://www.robotstxt.org/robotstxt.html
+User-agent: *
+Allow: /
+Allow: /about
+Disallow: /api/
+Disallow: /live/
+Disallow: /archive
+Disallow: /future
+Disallow: /analyze
