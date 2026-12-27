@@ -1,0 +1,37 @@
+# Draft only. Do not move to .github/workflows/ while repository is private.
+# Activate on the approved public beta branch only after Phase 0.
+name: CI
+on:
+  push:
+    branches: [beta]
+  pull_request:
+    branches: [beta, main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Verify without database, provider network, deployment credentials or real fonts
+        shell: bash
+        run: |
+          # New namespace has no external interfaces. Loopback only (Next.js build workers).
+          # Fail visibly if namespace creation fails; do not fall back to networked tests.
+          sudo unshare --net -- bash -euc '
+            ip link set lo up
+            exec runuser -u "$1" -- env -i HOME="$2" PATH="$3" CI=1 NVCHESS_OFFLINE_CI=1 bash "$4/docs/ci-fixtures/verify-offline.sh"
+          ' _ "$(id -un)" "$HOME" "$PATH" "$GITHUB_WORKSPACE"
+      # Fixture build verifies compilation only: no artifacts, deployment or release steps.

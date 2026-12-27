@@ -1,0 +1,35 @@
+name: CI
+on:
+  push:
+    branches: [main, beta]
+  pull_request:
+    branches: [main, beta]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Verify without database, provider network, deployment credentials or real fonts
+        shell: bash
+        run: |
+          # New namespace has no external interfaces. Loopback only (Next.js build workers).
+          # Fail visibly if namespace creation fails; do not fall back to networked tests.
+          sudo unshare --net -- bash -euc '
+            ip link set lo up
+            exec runuser -u "$1" -- env -i HOME="$2" PATH="$3" CI=1 NVCHESS_OFFLINE_CI=1 bash "$4/docs/ci-fixtures/verify-offline.sh"
+          ' _ "$(id -un)" "$HOME" "$PATH" "$GITHUB_WORKSPACE"
+      # Fixture build verifies compilation only: no artifacts, deployment or release steps.
