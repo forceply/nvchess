@@ -11,17 +11,33 @@ export type BroadcastRefreshState = {
 
 let ensured = false;
 
+export class BroadcastRefreshSchemaError extends Error {
+  readonly code = "BROADCAST_REFRESH_SCHEMA_MISSING";
+
+  constructor() {
+    super("Broadcast refresh schema is missing or incomplete; apply the database migrations before starting NVChess.");
+    this.name = "BroadcastRefreshSchemaError";
+  }
+}
+
 export async function ensureBroadcastRefreshStateTable() {
   if (ensured) return;
 
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS broadcast_refresh_state (
-      key TEXT PRIMARY KEY,
-      dataset_hash TEXT,
-      last_checked_at TIMESTAMPTZ NOT NULL,
-      last_changed_at TIMESTAMPTZ
-    )
-  `);
+  // The deployment migration owns DDL. Runtime needs only table read/write grants.
+  // A zero-row query resolves all required columns without reading data.
+  try {
+    await pool.query(`
+      SELECT key, dataset_hash, last_checked_at, last_changed_at
+      FROM broadcast_refresh_state
+      LIMIT 0
+    `);
+  } catch (error) {
+    const code = (error as { code?: string } | null)?.code;
+    if (code === "42P01" || code === "42703") {
+      throw new BroadcastRefreshSchemaError();
+    }
+    throw error;
+  }
 
   ensured = true;
 }
