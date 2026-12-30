@@ -52,10 +52,7 @@ function GameItem({
   useEffect(() => {
     if (focus && game_link.current) {
       game_link.current.focus();
-      const timer = setTimeout(() => {
-        game_link.current?.focus();
-      }, 50);
-      return () => clearTimeout(timer);
+
     }
   }, [focus]);
 
@@ -69,7 +66,7 @@ function GameItem({
       aria-current={isCurrent ? "true" : undefined}
     >
       <Card className="card">
-        <p>{linkText}</p>
+        <span className="nv-card-index">{game_id+1}</span><span className="nv-card-title">{title}</span>
       </Card>
     </Link>
   );

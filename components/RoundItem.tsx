@@ -11,7 +11,7 @@ function RoundItem({ item, focus, tour_id: tourIdProp }: { item: any; focus?: bo
   const params = useParams();
   const rawTourId = params?.tour_id;
   const tourIdFromParam = Array.isArray(rawTourId) ? rawTourId[0] : rawTourId;
-  
+
   const { curRound, curTournament, tournaments } = useContext(TournamentsContext);
 
   const parentTour = (tournaments || []).find((t: any) =>
@@ -31,10 +31,7 @@ function RoundItem({ item, focus, tour_id: tourIdProp }: { item: any; focus?: bo
   useEffect(() => {
     if (focus && round_link.current) {
       round_link.current.focus();
-      const timer = setTimeout(() => {
-        round_link.current?.focus();
-      }, 50);
-      return () => clearTimeout(timer);
+
     }
   }, [focus]);
 
@@ -52,8 +49,8 @@ function RoundItem({ item, focus, tour_id: tourIdProp }: { item: any; focus?: bo
     const now = Date.now();
     if (isBroadcastRoundLive(round, now)) {
       return (
-        <span className="flex items-center text-red-500 font-semibold gap-1.5">
-          <span className="inline-block w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" />
+        <span className="nv-live-badge">
+
           <span>LIVE · Round in progress</span>
         </span>
       );
@@ -63,7 +60,7 @@ function RoundItem({ item, focus, tour_id: tourIdProp }: { item: any; focus?: bo
         ? safeFormatDate(round.startsAt, "MMMM dd, yyyy, HH:mm")
         : "";
       return (
-        <span className="text-gray-400">
+        <span className="nv-card-meta">
           Finished{dateText ? ` · ${dateText}` : ""}
         </span>
       );
@@ -71,9 +68,9 @@ function RoundItem({ item, focus, tour_id: tourIdProp }: { item: any; focus?: bo
     if (round.startsAt) {
       const prefix = round.startsAt <= now ? "Started on" : "Starts on";
       const dateText = safeFormatDate(round.startsAt, "MMMM dd, yyyy, HH:mm");
-      return <span className="text-gray-400">{prefix} {dateText}</span>;
+      return <span className="nv-card-meta">{prefix} {dateText}</span>;
     }
-    return <span className="text-gray-400">No starting time yet</span>;
+    return <span className="nv-card-meta">No starting time yet</span>;
   }
 
   const roundHref = resolvedTourId && item?.id ? `/live/${encodeURIComponent(decodeURIComponent(resolvedTourId))}/${encodeURIComponent(item.id)}` : "#";
@@ -86,8 +83,8 @@ function RoundItem({ item, focus, tour_id: tourIdProp }: { item: any; focus?: bo
       aria-current={isCurrent ? "true" : undefined}
     >
       <Card className="card">
-        <span className="font-semibold">{item.name}</span>
-        <div className="text-sm mt-1">
+        <span className="nv-card-title">{item.name}</span>
+        <div className="nv-card-meta">
           {renderRoundStatus(item)}
         </div>
       </Card>
