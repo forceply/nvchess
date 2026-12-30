@@ -21,6 +21,8 @@ for(const [name,engine,width,height,mobile] of cases){
  assert.equal(await p.getByRole('gridcell').count(),64,'single accessible board');
  const first=p.getByRole('button',{name:'First position',exact:true});await first.click();
  await wait(p.getByRole('gridcell',{name:/D2.*white pawn/i}));
+ assert.equal(await p.getByRole('gridcell',{name:/\b(?:white|black) (?:pawn|knight|bishop|rook|queen|king)\b/i}).count(),32,'initial occupied squares');
+ await p.waitForFunction(()=>{const pieces=Array.from(document.querySelectorAll('.nv-board-surface img'));return pieces.length>=32&&pieces.every(img=>img.complete&&img.naturalWidth>0&&img.src.startsWith('data:image/'));},{},{timeout:15000});
  await p.getByRole('button',{name:'Explore board',exact:true}).click();
  assert.equal(await p.evaluate(()=>document.activeElement?.getAttribute('role')),'gridcell');
  await p.keyboard.press('ArrowRight');await p.keyboard.press('Backspace');assert.match(await p.evaluate(()=>document.activeElement?.getAttribute('aria-label')??''),/Replay controls/);
@@ -37,5 +39,6 @@ for(const [name,engine,width,height,mobile] of cases){
  }
  await p.getByRole('button',{name:'Return to Live',exact:true}).click();await wait(p.getByText('Following live',{exact:true}));
  await noOverflow();assert.deepEqual(errors,[],'browser uncaught errors');
+ if(name==='chromium-desktop'||name==='local-chromium'){await p.getByRole('button',{name:'Enable engine',exact:true}).click();await wait(p.locator('.nv-engine-line').first());await p.locator('.nv-engine-line').first().click();await wait(p.getByRole('button',{name:'Add personal variation'}));await p.getByRole('button',{name:'Next preview move'}).click();await p.getByRole('button',{name:'Close preview'}).click();await p.getByRole('button',{name:'Disable engine',exact:true}).click();await p.getByRole('button',{name:'Return to Live',exact:true}).click();assert.deepEqual(errors,[],'engine browser errors');}
  await p.screenshot({path:'test-results/nvchess/'+name+'.png',fullPage:true});await browser.close();console.log(name+' actual production browser route/board/results/keyboard/personal-edit PASS');
 }
