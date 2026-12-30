@@ -1,21 +1,2 @@
-"use client";
 import Link from "next/link";
-import Card from "../../components/shared/Card";
-import { use, useContext, useEffect } from "react";
-import TournamentsContext from "@/context/TournamentsContext";
-
-function AboutPage() {
-  const { setPageTitle } = useContext(TournamentsContext);
-
-  useEffect(() => {
-    setPageTitle("Settings");
-  }, [setPageTitle]);
-
-  return (
-    <Card>
-      <h2 className="text-6xl mb-1">Settings</h2>
-    </Card>
-  );
-}
-
-export default AboutPage;
+export default function SettingsPage(){return <section className="nv-event-hub"><h1 className="nv-page-title">Settings</h1><p>Change appearance in the header. Board sound and other game controls are available in each broadcast game.</p><Link href="/">Browse broadcasts</Link></section>}

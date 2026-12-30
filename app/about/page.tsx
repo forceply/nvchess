@@ -1,57 +1,9 @@
-"use client";
 import Link from "next/link";
-import Card from "../../components/shared/Card";
-import { use, useContext, useEffect } from "react";
-import TournamentsContext from "@/context/TournamentsContext";
-
-function AboutPage() {
-  const { setPageTitle } = useContext(TournamentsContext);
-
-  useEffect(() => {
-    setPageTitle("About NV Chess");
-  }, [setPageTitle]);
-
-  return (
-    <Card>
-      <p className="mb-4 text-2xl font-light">
-        Our mission is to make chess fully accessible for blind and visually
-        impaired. We believe that everyone should be able to follow live chess
-        events, enjoy the play of the greatest masters of our time and improve
-        his own chess.
-      </p>
-      <p className="mb-4 text-2xl font-light">
-        Following live tournaments across multiple platforms with a screen
-        reader still requires jumping between different sites, broadcast
-        layouts, and clock displays. NVChess brings live and archived
-        tournaments from{" "}
-        <a href="https://lichess.org/" className="underline">
-          Lichess
-        </a>{" "}
-        and{" "}
-        <a href="https://www.chess.com/events" className="underline">
-          Chess.com
-        </a>{" "}
-        — including team matches, clocks, and local PGN analysis with in-browser
-        Stockfish — into one lightweight, zero-account, keyboard- and
-        screen-reader-first web application.
-      </p>
-      <p className="mb-4 text-2xl font-light">
-        NVChess is free and open source under the{" "}
-        <a
-          href="https://github.com/forceply/nvchess"
-          className="underline"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          GNU GPL v3.0
-        </a>{" "}
-        as part of the ForcePly chess ecosystem. Enjoy chess live!
-      </p>
-      <p className="text-right italic text-lg text-gray-400  mb-3">
-        Version <span className="text-white">0.4.0</span>
-      </p>
-    </Card>
-  );
+export default function AboutPage(){
+ return <section className="nv-event-hub"><h1 className="nv-page-title">About NVChess</h1>
+ <p>Follow the world's chess tournaments, with accessible boards, moves, clocks and results. No account needed.</p>
+ <p>NVChess brings public broadcasts from <a href="https://lichess.org/broadcast">Lichess</a> and <a href="https://www.chess.com/events">Chess.com</a> into one keyboard- and screen-reader-first workspace, with game-linked personal analysis. Published results are attributed to their source. Experimental or unavailable results are identified separately.</p>
+ <p>Built as part of <a href="https://forceply.com">ForcePly</a>. NVChess is free and open source, GPL-3.0-or-later. This protected beta is for testing; physical assistive technology qualification is ongoing.</p>
+ <ul><li><a href="https://github.com/forceply/nvchess">Application source and license</a></li><li><a href="/stockfish/SOURCE.md">Corresponding Stockfish engine source and build instructions</a></li><li><a href="https://github.com/forceply/nvchess/blob/beta/THIRD_PARTY_NOTICES.md">Third-party notices</a></li></ul>
+ <Link href="/">Browse broadcasts</Link></section>;
 }
-
-export default AboutPage;

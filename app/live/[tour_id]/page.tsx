@@ -40,7 +40,7 @@ function TournamentPage() {
       <nav aria-label="Tournament views" className="nv-event-views">
         {([['rounds','Rounds'],['standings','Standings'],['pairings','Pairings'],['starting_list','Starting list'],['schedule','Schedule']] as const).map(([id,label])=><button key={id} type="button" aria-pressed={view===id} onClick={()=>setView(id)}>{label}</button>)}
       </nav>
-      {view==='rounds'?<RoundsList tour_id={tour_id}/>:tour_id?<TournamentResults tourId={tour_id} view={view}/>:<p>Broadcast not found.</p>}
+      {view==='rounds'?<RoundsList tour_id={tour_id}/>:tour_id?<TournamentResults key={tour_id+":"+view} tourId={tour_id} view={view}/>:<p>Broadcast not found.</p>}
     </section>
   );
 }

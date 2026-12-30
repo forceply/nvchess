@@ -1,19 +1,21 @@
 import { useContext } from "react";
 import TournamentsContext from "../context/TournamentsContext";
 import MatchItem from "./MatchItem";
-import { validPGN } from "../utils/parsePGN";
+
 import { groupRoundByMatch, matchTitle } from "../utils/broadcastTeams";
 import Card from "./shared/Card";
 import { useRouter } from "next/navigation";
 import { FaBackward } from "react-icons/fa";
 
 function MatchesList({ tour_id, round_id }: { tour_id?: string; round_id?: string }) {
-  const { gamesPGN, gameIndex, curTournament, curRound, curMatch } = useContext(TournamentsContext);
+  const { gamesPGN, gameIndex, curTournament, curRound, curMatch,roundError,roundSnapshot,fetchRoundGames } = useContext(TournamentsContext);
   const router = useRouter();
 
   const effectiveRoundId = round_id || curRound;
 
-  if (!gamesPGN || gamesPGN.length === 0 || !validPGN(gamesPGN[0])) {
+  if(roundError&&!roundSnapshot)return <div className="nv-empty"><p role="status">{roundError}</p><button onClick={()=>fetchRoundGames(effectiveRoundId,tour_id||curTournament)}>Try again</button></div>;
+  if(!roundSnapshot)return <p role="status">Loading games…</p>;
+  if (!gamesPGN || gamesPGN.length === 0) {
     return (
       <Card>
         <div className="grid place-items-center">
@@ -82,7 +84,7 @@ function MatchesList({ tour_id, round_id }: { tour_id?: string; round_id?: strin
             live={row.live}
             tour_id={tour_id}
             round_id={effectiveRoundId}
-            focus={i === safeTarget}
+            focus={sameRound&&curMatch!==null&&i === safeTarget}
           />
         );
       })}

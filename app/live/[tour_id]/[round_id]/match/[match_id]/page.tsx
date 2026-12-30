@@ -29,7 +29,7 @@ function MatchPage() {
     setGameIndex,
     setCurMatch,
     curRound,
-    gamesPGN,
+    gamesPGN,roundSnapshot,roundError,
     RENDER_DEBUG,
   } = useContext(TournamentsContext);
 
@@ -85,6 +85,8 @@ function MatchPage() {
     return <Spinner />;
   }
 
+  if(!roundSnapshot&&roundError)return <div className="nv-empty"><p role="status">{roundError}</p><button onClick={()=>fetchRoundGames(round_id,tour_id)}>Try again</button></div>;
+  if(!roundSnapshot)return <Spinner/>;
   if (!match && !isUngroupedRow) {
     return (
       <Card>

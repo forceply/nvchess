@@ -14,7 +14,7 @@ for(const [name,engine,width,height,mobile] of cases){
  await p.goto(base);await wait(p.getByText('Synthetic accessibility fixture',{exact:true}));await noOverflow();
  if(mobile){const nav=p.getByRole('button',{name:"Open navigation"});await nav.click();await wait(p.getByRole('dialog'));await p.keyboard.press('Escape');assert(!(await p.getByRole('dialog').isVisible()));}
  await p.getByText('Synthetic accessibility fixture',{exact:true}).click();await wait(p.getByRole('button',{name:'Standings',exact:true}));
- for(const view of ['Standings','Pairings','Starting list','Schedule']){await p.getByRole('button',{name:view,exact:true}).click();await wait(p.getByRole('region',{name:'Tournament results'}));await noOverflow();assert(await p.getByRole('table').count(),view+' actual typed table');}
+ for(const view of ['Standings','Pairings','Starting list','Schedule']){await p.getByRole('button',{name:view,exact:true}).click();await wait(p.getByRole('region',{name:'Tournament results'}));await noOverflow();await wait(p.getByRole('table').first());}
  await p.getByRole('button',{name:'Rounds',exact:true}).click();await p.getByText('Round 1',{exact:true}).click();
  await wait(p.getByText(/Zoë Example/));const gameLink=p.getByRole('link').filter({hasText:/Zoë Example/});await gameLink.click();
  await wait(p.getByRole('article',{name:'Broadcast game'}));await noOverflow();
@@ -28,6 +28,13 @@ for(const [name,engine,width,height,mobile] of cases){
  await p.keyboard.press('ArrowUp');await wait(p.getByRole('gridcell',{name:/D2.*white pawn/i}));
  const entry=p.getByLabel('Personal move');await entry.fill('d4');await p.getByRole('button',{name:'Play',exact:true}).click();await wait(p.getByRole('button',{name:'Promote variation'}));
  await p.getByRole('button',{name:'Remove variation'}).click();await p.getByRole('alertdialog').getByRole('button',{name:'Remove',exact:true}).click();
+ if(name==='chromium-desktop'||name==='local-chromium'){
+  await wait(p.getByRole('gridcell',{name:/D2.*white pawn/i}));
+  await p.route('**/api/broadcasts/round-data/test1234',async r=>{const response=await r.fetch({url:base+'/api/broadcasts/round-data/test1234?fixtureRevision=append'});await r.fulfill({response});});
+  await wait(p.getByRole('button',{name:'3. Bb5',exact:true}));
+  await wait(p.getByRole('gridcell',{name:/D2.*white pawn/i}));
+  assert.equal(await p.locator('button[data-node][aria-current=true]').count(),0,'inspection stays on root despite append');
+ }
  await p.getByRole('button',{name:'Return to Live',exact:true}).click();await wait(p.getByText('Following live',{exact:true}));
  await noOverflow();assert.deepEqual(errors,[],'browser uncaught errors');
  await p.screenshot({path:'test-results/nvchess/'+name+'.png',fullPage:true});await browser.close();console.log(name+' actual production browser route/board/results/keyboard/personal-edit PASS');
