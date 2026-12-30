@@ -263,7 +263,7 @@ function makeMetadata(
   headers: Map<string, string>,
   lichess: string | false
 ): ViewerMetadata {
-  const site = headers.get("site");
+  const site = headers.get("gameurl")??headers.get("site");
   const tcs = headers
     .get("timecontrol")
     ?.split("+")

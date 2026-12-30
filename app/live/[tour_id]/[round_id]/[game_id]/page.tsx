@@ -1,10 +1,9 @@
 "use client";
 import { useEffect, useContext } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import TournamentsContext from "../../../../../context/TournamentsContext";
 import PgnViewer from "../../../../../components/PgnViewer";
 import Spinner from "../../../../../components/shared/Spinner";
-import Stream from "../../../../../components/Stream";
 import { gameShortTitle } from "../../../../../utils/parsePGN";
 
 function GamePage() {
@@ -23,31 +22,30 @@ function GamePage() {
     : rawRoundId
     ? decodeURIComponent(rawRoundId)
     : undefined;
-  const gameIndex = Array.isArray(rawGameId)
-    ? Number(rawGameId[0])
-    : Number(rawGameId);
+  const gameId=Array.isArray(rawGameId)?rawGameId[0]:rawGameId;
 
   const {
     fetchRoundGames,
     setGameIndex,
     isLoadingRnd,
     streaming,
-    gamesPGN,
+    gamesPGN, gameIds, roundSnapshot, roundError,
     setPageTitle,
     RENDER_DEBUG,
   } = useContext(TournamentsContext);
 
-  const router = useRouter();
+  const gameIndex=gameId&&/^\d+$/.test(gameId)?Number(gameId):gameIds.indexOf(gameId??"");
 
   useEffect(() => {
     if (RENDER_DEBUG) console.log("RoundPage useEffect is called");
-    if (Number.isFinite(gameIndex)) {
+    if (Number.isInteger(gameIndex)&&gameIndex>=0) {
       setGameIndex(gameIndex);
     }
     if (round_id) {
       fetchRoundGames(round_id, tour_id);
     }
-  }, [gameIndex, round_id, tour_id]);
+  }, [round_id, tour_id]);
+  useEffect(()=>{if(gameIndex>=0)setGameIndex(gameIndex)},[gameIndex,setGameIndex]);
 
   useEffect(() => {
     if (
@@ -64,8 +62,8 @@ function GamePage() {
     <Spinner />
   ) : (
     <>
-      {streaming && round_id && <Stream round={round_id} />}
-      <PgnViewer gameIndex={gameIndex} />
+      {roundError&&<p className="nv-inline-status" role="status">{roundError}</p>}
+      {gameIndex>=0&&gamesPGN[gameIndex]?<PgnViewer key={`${round_id}:${gameIds[gameIndex]??gameIndex}`} gameIndex={gameIndex}/>:roundSnapshot?<p role="status">This game is not available in the current round snapshot.</p>:roundError?<div className="nv-empty"><button onClick={()=>fetchRoundGames(round_id,tour_id)}>Try again</button></div>:<Spinner/>}
     </>
   );
 }

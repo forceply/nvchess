@@ -22,6 +22,8 @@ export default function ArchivePage() {
   const [limit] = useState(20);
   const [data, setData] = useState<ArchiveResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error,setError]=useState(false);
+  const requestGeneration=useRef(0);
   const [focusFirstIndex, setFocusFirstIndex] = useState<number | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -38,13 +40,17 @@ export default function ArchivePage() {
 
   const fetchArchive = useCallback(
     async (query: string, pageNum: number, focusFirstOnComplete: boolean = false) => {
-      setLoading(true);
+      const generation=++requestGeneration.current;
+      setLoading(true);setError(false);
       try {
         const url = `/api/broadcasts/archive?search=${encodeURIComponent(
           query
         )}&page=${pageNum}&limit=${limit}`;
         const res = await fetch(url);
+        if(!res.ok)throw Error("Archive unavailable");
         const json = await res.json();
+        if(generation!==requestGeneration.current)return;
+        if(!Array.isArray(json.items))throw Error("Invalid archive response");
         setData(json);
 
         if (focusFirstOnComplete && json.items && json.items.length > 0) {
@@ -53,9 +59,9 @@ export default function ArchivePage() {
           setFocusFirstIndex(null);
         }
       } catch (err) {
-        console.error("Failed to fetch archive broadcasts:", err);
+        if(generation===requestGeneration.current){setError(true);setData(null);}
       } finally {
-        setLoading(false);
+        if(generation===requestGeneration.current)setLoading(false);
       }
     },
     [limit]
@@ -91,7 +97,7 @@ export default function ArchivePage() {
 
   return (
     <div className="flex flex-col gap-6 py-4">
-      <h1 className="sr-only">Archived Tournaments</h1>
+      <h1 className="nv-page-title">Archive</h1>
 
       {/* Accessible Search Form */}
       <form onSubmit={handleSearchSubmit} className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
@@ -105,7 +111,7 @@ export default function ArchivePage() {
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search archived tournaments (Press Enter)..."
+            placeholder="Tournament name"
             className="input input-bordered w-full pr-10 focus:ring-2 focus:ring-primary"
             aria-label="Search archived tournaments"
           />
@@ -136,7 +142,7 @@ export default function ArchivePage() {
       {/* Tournament List */}
       {loading ? (
         <Spinner />
-      ) : (
+      ) : error ? <div className="nv-empty"><p role="status">Archive unavailable.</p><button onClick={()=>fetchArchive(activeQuery,page)}>Try again</button></div> : (
         <TournamentsList items={itemsWithFocusProp} />
       )}
 

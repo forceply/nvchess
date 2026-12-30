@@ -23,6 +23,8 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
+      - name: Install exact browser engines
+        run: npx --no-install playwright install --with-deps chromium webkit
       - name: Verify without database, provider network, deployment credentials or real fonts
         shell: bash
         run: |
@@ -32,4 +34,10 @@ jobs:
             ip link set lo up
             exec runuser -u "$1" -- env -i HOME="$2" PATH="$3" CI=1 NVCHESS_OFFLINE_CI=1 bash "$4/docs/ci-fixtures/verify-offline.sh"
           ' _ "$(id -un)" "$HOME" "$PATH" "$GITHUB_WORKSPACE"
-      # Fixture build verifies compilation only: no artifacts, deployment or release steps.
+      - name: Synthetic browser evidence (never deploy)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: nvchess-offline-browser
+          path: test-results/nvchess
+          if-no-files-found: ignore

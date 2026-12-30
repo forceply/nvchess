@@ -171,7 +171,7 @@ describe("deduplicateBroadcasts", () => {
   });
 
   describe("deduplicateBroadcasts integration", () => {
-    it("retains Lichess as primary and includes exclusive Chess.com broadcasts", () => {
+    it("retains distinct provider identities even when titles and dates suggest duplicates", () => {
       const lichessFeed: StoredBroadcast[] = [
         {
           tour: { id: "lich:tata", name: "Tata Steel Masters 2026" },
@@ -200,10 +200,11 @@ describe("deduplicateBroadcasts", () => {
 
       const merged = deduplicateBroadcasts(lichessFeed, chesscomFeed);
 
-      // Should have 2 events total (Tata Steel from Lichess, US Championship from Chess.com)
-      expect(merged.length).toBe(2);
+      // Similarity does not authorize discarding a distinct source.
+      expect(merged.length).toBe(3);
       expect(merged[0].tour.id).toBe("lich:tata");
-      expect(merged[1].tour.id).toBe("chesscom:us-championship-2026");
+      expect(merged[1].tour.id).toBe("chesscom:tata-masters-2026");
+      expect(merged[2].tour.id).toBe("chesscom:us-championship-2026");
     });
 
     it("does not false-positive match Magnus League against US Championship", () => {

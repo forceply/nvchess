@@ -1,0 +1,40 @@
+import "server-only";
+import {createHash} from "node:crypto";
+import {initialize,parse} from "pgnvault";
+import {fetchChesscomRoundPgn} from "../chesscom";
+import type {RoundSnapshot,BroadcastGame} from "./round-contract";
+const MAX=8*1024*1024, MAX_GAMES=500, MAX_CACHED=32;
+const snapshots=new Map<string,RoundSnapshot>(), pending=new Map<string,Promise<RoundSnapshot>>(), failures=new Map<string,number>();
+let init:Promise<void>|null=null;
+function load(){return init??=initialize().catch(e=>{init=null;throw e});}
+const hash=(value:string|Uint8Array)=>createHash('sha256').update(value).digest('hex');
+export function roundSource(id:string){if(/^chesscom:[a-zA-Z0-9_-]{1,128}:[a-zA-Z0-9_-]{1,64}$/.test(id)){const [,room,round]=id.split(':');return {provider:'chess.com' as const,source:`https://www.chess.com/events/${room}/${round}`,room,round};}if(/^[A-Za-z0-9]{8}$/.test(id))return {provider:'lichess' as const,source:`https://lichess.org/api/broadcast/round/${id}.pgn`};throw Error('Invalid round identity');}
+function identity(tags:Map<string,string>,roundId:string){
+ const direct=tags.get('nvchessgameid')??tags.get('gameid')??tags.get('lichessid');if(direct&&/^[a-zA-Z0-9:_-]{1,128}$/.test(direct))return 'game-'+hash(roundId+'\0'+direct).slice(0,32);
+ const link=tags.get('gameurl')??tags.get('site');if(link)try{const u=new URL(link);const parts=u.pathname.split('/').filter(Boolean);const gameId=parts[parts.length-1];if(u.protocol==='https:'&&u.hostname==='lichess.org'&&parts[0]==='broadcast'&&parts[parts.length-2]===roundId&&/^[A-Za-z0-9]{8}$/.test(gameId??'')&&!u.username&&!u.password&&!u.port)return 'game-'+hash(roundId+'\0'+gameId).slice(0,32);}catch{}
+ const board=tags.get('board');if(board&&board.length<=64)return 'board-'+hash(roundId+'\0'+board).slice(0,32);
+ const w=tags.get('whitefideid'),b=tags.get('blackfideid');if(w&&b&&/^\d+$/.test(w)&&/^\d+$/.test(b))return 'players-'+hash(JSON.stringify([roundId,tags.get('round')??'',w,b])).slice(0,32);
+ // A provider may omit board/ID tags. Keep explicit source details together;
+ // no name-only key or array index. Ambiguous identity fails closed.
+ const event=tags.get('event'),round=tags.get('round'),white=tags.get('white'),black=tags.get('black'),date=tags.get('date');
+ if(event&&round&&white&&black&&date)return 'record-'+hash(JSON.stringify([roundId,event,round,date,white,black])).slice(0,32);
+ throw Error('Provider game lacks a stable identity');
+}
+/** PgnVault owns document framing, decoded byte offsets, validation and
+ * legal replay. No browser line splitter, length heuristic or second parser. */
+export async function normalizeRoundPgn(roundId:string,input:Uint8Array,observedAt=new Date().toISOString()):Promise<RoundSnapshot>{
+ const {provider,source}=roundSource(roundId);if(input.byteLength>MAX)throw Error('Round exceeds limit');await load();
+ const result=parse(input);if(!result.coverage.decoderVerified||result.coverage.errorRecords||result.coverage.incompleteRecords||result.games.length>MAX_GAMES)throw Error('Incomplete or invalid round snapshot');
+ const games:BroadcastGame[]=[],seen=new Set<string>();const decoder=new TextDecoder('utf-8',{fatal:true});
+ for(const record of result.games){const tags=new Map(record.tags.map(t=>[t.name.toLowerCase(),t.value]));const id=identity(tags,roundId);if(seen.has(id))throw Error('Ambiguous provider game identity');seen.add(id);games.push({id,pgn:decoder.decode(input.subarray(record.range.start,record.range.end)),result:record.termination});}
+ return {roundId,provider,source,revision:hash(input),observedAt,stale:false,games};
+}
+async function limitedResponse(response:Response){if(!response.ok)throw Error('Provider unavailable');const n=Number(response.headers.get('content-length')??0);if(n>MAX||!response.body)throw Error('Round exceeds limit');const reader=response.body.getReader();const chunks:Uint8Array[]=[];let length=0;try{for(;;){const {done,value}=await reader.read();if(done)break;length+=value.byteLength;if(length>MAX)throw Error('Round exceeds limit');chunks.push(value);}}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}const bytes=new Uint8Array(length);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}return bytes;}
+async function fetchProvider(id:string){const info=roundSource(id);if(info.provider==='chess.com')return new TextEncoder().encode(await fetchChesscomRoundPgn(info.room!,info.round!));return limitedResponse(await fetch(info.source,{cache:'no-store',redirect:'error',headers:{'User-Agent':'NVChess (https://nvchess.com)'},signal:AbortSignal.timeout(15000)}));}
+export async function getRoundSnapshot(id:string,transport=fetchProvider,now=Date.now()):Promise<RoundSnapshot>{const {provider}=roundSource(id);const old=snapshots.get(id);const ttl=provider==='chess.com'?30000:8000;if(old&&now-Date.parse(old.observedAt)<ttl)return old;if((failures.get(id)??0)>now){if(old)return {...old,stale:true};throw Error('Provider cooling down');}if(pending.has(id))return pending.get(id)!;
+ const work=(async()=>{try{const next=await normalizeRoundPgn(id,await transport(id),new Date(now).toISOString());if(!next.games.length&&old?.games.length)throw Error('Empty response cannot replace known games');
+ // A full authoritative snapshot may contain a shorter corrected line. Do not
+ // choose by move count. Require exact stable identity for every prior game.
+ if(old&&old.games.some(g=>!next.games.some(n=>n.id===g.id)))throw Error('Provider snapshot omits known game identities');
+ snapshots.delete(id);snapshots.set(id,next);while(snapshots.size>MAX_CACHED)snapshots.delete(snapshots.keys().next().value!);failures.delete(id);return next;
+ }catch(e){failures.delete(id);failures.set(id,now+60000);while(failures.size>MAX_CACHED)failures.delete(failures.keys().next().value!);if(old)return {...old,stale:true};throw e;}finally{pending.delete(id);}})();pending.set(id,work);return work;}

@@ -1,13 +1,13 @@
 "use client";
-import { createContext, useState, useEffect, useCallback } from "react";
-import { splitPGN, updatePGN } from "../utils/parsePGN";
+import { createContext, useState, useEffect, useCallback, useRef } from "react";
+import type {RoundSnapshot} from "../lib/broadcast/round-contract";
 import { isBroadcastRoundLive } from "../utils/broadcastStatus";
 
 const TournamentsContext = createContext(null);
 
 export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
   // variables for managing focus in lists
-  const [gameIndex, setGameIndex] = useState(0);
+  const [gameIndex, setGameIndex] = useState(-1);
   // selected team match (index into the grouped matches of the round);
   // null = none selected yet. Survives SPA navigation for Back focus restore.
   const [curMatch, setCurMatch] = useState<number | null>(null);
@@ -23,8 +23,14 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
   const [tournaments, setTournaments] = useState(initialTournaments);
   const [curTournament, setCurTournament] = useState("");
   const [rounds, setRounds] = useState([]);
-  const [curRound, setCurRound] = useState("");
+  const [curRound, updateCurRound] = useState("");
   const [gamesPGN, setGamesPGN] = useState([]);
+  const [gameIds,setGameIds]=useState<string[]>([]);
+  const [roundSnapshot,setRoundSnapshot]=useState<RoundSnapshot|null>(null);
+  const [roundError,setRoundError]=useState<string|null>(null);
+  const [catalogueError,setCatalogueError]=useState<string|null>(null);
+  const tournamentGeneration=useRef(0);
+  const generation=useRef(0), roundRequest=useRef<AbortController|null>(null), activeRound=useRef("");
   const [streaming, setStreaming] = useState(false);
   const [curGameUpdated, setCurGameUpdated] = useState(false);
   const [RENDER_DEBUG] = useState(false);
@@ -34,26 +40,17 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
     setCurGameUpdated(true);
   }, [gameIndex]);
 
-  const updateGamesPGN = useCallback((update: string) => {
-    setGamesPGN((prev) => {
-      const newPGN = updatePGN(prev, update);
-      if (streaming) {
-        setCurGameUpdated(!prev || prev[gameIndex] !== newPGN[gameIndex]);
-      }
-      return newPGN;
-    });
-  }, [gameIndex, streaming]);
-
   const fetchTournaments = useCallback(async (force = false) => {
     if (RENDER_DEBUG) console.log("fetching tournaments");
 
     try {
-      const url = force ? "/api/broadcasts?scope=current&force=1" : "/api/broadcasts?scope=current";
+      const url = "/api/broadcasts?scope=current";
       const response = await fetch(url, { cache: "no-store" });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const tournamentsData = await response.json();
 
       if (Array.isArray(tournamentsData)) {
+        setCatalogueError(response.headers.get("X-NVChess-Stale")==="true"?"Showing the last verified catalogue. Source unavailable.":null);
         if (RENDER_DEBUG)
           console.log("updating tournaments with downloaded data");
         setTournaments(tournamentsData);
@@ -62,32 +59,13 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
       }
       throw new Error("Invalid broadcast list from /api/broadcasts");
     } catch (error) {
-      if (RENDER_DEBUG) console.log("failed to fetch /api/broadcasts, trying direct Lichess API fallback", error);
-      try {
-        const fallbackRes = await fetch("https://lichess.org/api/broadcast?nb=100");
-        if (fallbackRes.ok) {
-          const text = await fallbackRes.text();
-          const items = text
-            .trim()
-            .split("\n")
-            .filter(Boolean)
-            .map((line: string) => JSON.parse(line));
-          if (items.length) {
-            setTournaments(items);
-            return true;
-          }
-        }
-      } catch (fallbackErr) {
-        console.error("Direct Lichess fallback fetch failed:", fallbackErr);
-      } finally {
-        setIsLoadingTour(false);
-      }
-      return false;
+      setCatalogueError("Broadcast catalogue unavailable. Try again later.");
+      setIsLoadingTour(false);return false;
     }
   }, [RENDER_DEBUG]);
 
   useEffect(() => {
-    fetchTournaments();
+    if(!initialTournaments.length)fetchTournaments();
   }, [fetchTournaments]);
 
   const getRoundTitle = useCallback((rawId: string) => {
@@ -137,6 +115,7 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
   const selectTournament = useCallback(async (rawId: string) => {
     if (!rawId) return null;
     const id = decodeURIComponent(rawId);
+    const selection=++tournamentGeneration.current;
     setCurTournament(id);
 
     let tour = (tournaments || []).find((item: any) =>
@@ -151,6 +130,7 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
         const res = await fetch(`/api/broadcasts/${encodeURIComponent(id)}`);
         if (res.ok) {
           const fullData = await res.json();
+          if (selection!==tournamentGeneration.current)return null;
           if (fullData && Array.isArray(fullData.rounds)) {
             tour = fullData;
             setTournaments((prev: any) => {
@@ -170,52 +150,11 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
       } catch (err) {
         console.error("Failed to hydrate tournament payload:", err);
       } finally {
-        setIsLoadingRnd(false);
+        if(selection===tournamentGeneration.current&&!activeRound.current)setIsLoadingRnd(false);
       }
     }
 
-    // Client-side Lichess fallback: survives Vercel/Neon quota outages
-    // where /api/broadcasts/[id] returns 404/503.
-    if ((!tour || !Array.isArray(tour.rounds) || tour.rounds.length === 0) && !id.startsWith("chesscom:")) {
-      try {
-        const fallbackRes = await fetch(
-          "https://lichess.org/api/broadcast?nb=500"
-        );
-        if (fallbackRes.ok) {
-          const text = await fallbackRes.text();
-          const found = text
-            .trim()
-            .split("\n")
-            .filter(Boolean)
-            .map((line: string) => {
-              try {
-                return JSON.parse(line);
-              } catch {
-                return null;
-              }
-            })
-            .find((item: any) => item?.tour?.id === id);
-          if (found && Array.isArray(found.rounds)) {
-            tour = found;
-            setTournaments((prev: any) => {
-              const existingIndex = (prev || []).findIndex(
-                (item: any) => item?.tour?.id === id
-              );
-              if (existingIndex >= 0) {
-                const next = [...prev];
-                next[existingIndex] = found;
-                return next;
-              } else {
-                return [...(prev || []), found];
-              }
-            });
-          }
-        }
-      } catch (fallbackErr) {
-        console.error("Direct Lichess tournament fallback failed:", fallbackErr);
-      }
-    }
-
+    if(selection!==tournamentGeneration.current)return null;
     if (!tour || !Array.isArray(tour.rounds)) {
       setRounds([]);
       return null;
@@ -233,78 +172,42 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
     return tour;
   }, [tournaments]);
 
-  const fetchRoundGames = useCallback(async (rawId: string, rawTourId?: string) => {
-    if (!rawId) return;
-    const id = decodeURIComponent(rawId);
-    const tour_id = rawTourId ? decodeURIComponent(rawTourId) : undefined;
-    if (RENDER_DEBUG) console.log("fetchRoundGames is called for round", id);
-
-    // Don't reload same round data twice if games are already loaded,
-    // but still re-evaluate streaming (first load may have run with empty rounds
-    // while Neon/Vercel was down).
-    if (id === curRound && gamesPGN && gamesPGN.length > 0) {
-      if (RENDER_DEBUG) console.log("same round with games -> no loading");
-      if (!streaming) {
-        const hasLiveCached = gamesPGN.some((g: string) =>
-          /\[Result\s+"\*"\]/.test(g)
-        );
-        if (checkStreaming(id) || hasLiveCached) {
-          if (RENDER_DEBUG) console.log("enabling streaming on cached round: ", id);
-          setStreaming(true);
-        }
-      }
-      return;
-    }
-
-    if (RENDER_DEBUG) console.log("updating isLoadingRnd to true");
-    setIsLoadingRnd(true);
-
-    let freshRounds: any[] | null = null;
-    if (tour_id && (!rounds || rounds.length === 0)) {
-      const freshTour = await selectTournament(tour_id);
-      if (freshTour && Array.isArray(freshTour.rounds)) {
-        freshRounds = freshTour.rounds;
-      }
-    }
-
-    if (RENDER_DEBUG) console.log("updating curRound to ", id);
-    setCurRound(id);
-
-    try {
-      const isChesscom = id.startsWith("chesscom:");
-      const url = isChesscom
-        ? `/api/broadcasts/round/${encodeURIComponent(id)}`
-        : `https://lichess.org/api/broadcast/round/${id}.pgn`;
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error(`Round fetch failed with status ${response.status}`);
-      }
-      const gamesData = await response.text();
-
-      if (RENDER_DEBUG) console.log("updating gamesData to downloaded data");
-      setGamesPGN(splitPGN(gamesData));
-
-      // Streaming decision must not depend solely on Neon-backed rounds.
-      // When DB/quota is down, rounds can be empty -> previously forced false.
-      // Fallback: Lichess PGN with [Result "*"] means live games -> stream.
-      const hasLiveGames = /\[Result\s+"\*"\]/.test(gamesData);
-      const isOngoing = checkStreaming(id, freshRounds ?? undefined);
-
-      const shouldStream = isOngoing || hasLiveGames;
-      if (shouldStream) {
-        if (RENDER_DEBUG) console.log("Round is streaming: ", id, { isOngoing, hasLiveGames });
-        setStreaming(true);
-      } else if (streaming) {
-        if (RENDER_DEBUG) console.log("setting isStreaming to false for: ", id);
-        setStreaming(false);
-      }
-    } catch (err) {
-      console.error("Failed to fetch round games from Lichess:", err);
-    } finally {
-      if (RENDER_DEBUG) console.log("updating isLoadingRnd to false");
-      setIsLoadingRnd(false);
-    }
-  }, [curRound, gamesPGN, rounds, selectTournament, checkStreaming, streaming, RENDER_DEBUG]);
+  const loadRound=useCallback(async(id:string,serial:number,signal:AbortSignal)=>{
+    try{
+      const response=await fetch(`/api/broadcasts/round-data/${encodeURIComponent(id)}`,{signal});if(!response.ok)throw Error('Round source unavailable');
+      const next:RoundSnapshot=await response.json();if(next.roundId!==id||!Array.isArray(next.games)||new Set(next.games.map(g=>g.id)).size!==next.games.length)throw Error('Invalid round snapshot');
+      if(signal.aborted||serial!==generation.current||activeRound.current!==id)return;
+      setRoundSnapshot(prev=>prev?.roundId===id&&Date.parse(prev.observedAt)>Date.parse(next.observedAt)?prev:next);
+      setRoundError(next.stale?"Showing last verified games. Live source unavailable.":null);
+    }catch(err){if(!signal.aborted&&serial===generation.current)setRoundError("Round source unavailable. Try again shortly.");}
+    finally{if(!signal.aborted&&serial===generation.current)setIsLoadingRnd(false);}
+  },[]);
+  const fetchRoundGames=useCallback(async(rawId:string,rawTourId?:string)=>{
+    if(!rawId)return;const id=decodeURIComponent(rawId);
+    if(activeRound.current===id&&roundSnapshot?.roundId===id)return;
+    roundRequest.current?.abort();const ctl=new AbortController();roundRequest.current=ctl;const serial=++generation.current;activeRound.current=id;
+    updateCurRound(id);setRoundSnapshot(null);setGamesPGN([]);setGameIds([]);setRoundError(null);setStreaming(false);setIsLoadingRnd(true);
+    void loadRound(id,serial,ctl.signal);
+    if(rawTourId)void selectTournament(rawTourId);
+  },[roundSnapshot,loadRound,selectTournament]);
+  useEffect(()=>{
+    if(!roundSnapshot||roundSnapshot.roundId!==activeRound.current)return;
+    setGamesPGN(roundSnapshot.games.map(g=>g.pgn));setGameIds(roundSnapshot.games.map(g=>g.id));setCurGameUpdated(true);
+    setStreaming(roundSnapshot.games.some(g=>g.result==='*')||checkStreaming(roundSnapshot.roundId));
+  },[roundSnapshot,checkStreaming]);
+  useEffect(()=>{
+    if(!curRound||!streaming||activeRound.current!==curRound)return;const ctl=new AbortController();const serial=generation.current;
+    let timer:ReturnType<typeof setTimeout>;const run=async()=>{await loadRound(curRound,serial,ctl.signal);if(!ctl.signal.aborted)timer=setTimeout(run,curRound.startsWith('chesscom:')?30000:10000);};
+    timer=setTimeout(run,curRound.startsWith('chesscom:')?30000:10000);
+    return ()=>{ctl.abort();clearTimeout(timer);};
+  },[curRound,streaming,loadRound]);
+  // Explicit navigation clears the request synchronously. An initial render's
+  // stale curRound effect must never cancel a newly requested deep link.
+  const setCurRound=useCallback((id:string)=>{
+    if(id===activeRound.current)return;
+    roundRequest.current?.abort();generation.current++;activeRound.current=id;
+    updateCurRound(id);setStreaming(false);setRoundSnapshot(null);setGamesPGN([]);setGameIds([]);setRoundError(null);setIsLoadingRnd(false);
+  },[]);
 
   return (
     <TournamentsContext.Provider
@@ -320,7 +223,7 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
         fetchRoundGames,
         gamesPGN,
         setGamesPGN,
-        updateGamesPGN,
+        gameIds, roundSnapshot, roundError, catalogueError,
         curTournament,
         curRound,
         setCurRound,

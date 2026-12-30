@@ -1,33 +1,6 @@
-import { getAllBroadcasts } from "./broadcasts";
-
-let cachedBroadcasts: any[] | null = null;
-let lastCachedAt = 0;
-const CACHE_TTL_MS = 90 * 1000;
-
-/**
- * In-memory cache for all broadcasts.
- * Avoids Next.js unstable_cache 2MB payload ceiling while keeping fast SSR access.
- */
-export async function getCachedBroadcasts(): Promise<any[]> {
-  const now = Date.now();
-  if (cachedBroadcasts && now - lastCachedAt < CACHE_TTL_MS) {
-    return cachedBroadcasts;
-  }
-
-  try {
-    const data = await getAllBroadcasts(false);
-    if (Array.isArray(data) && data.length > 0) {
-      cachedBroadcasts = data;
-      lastCachedAt = now;
-    }
-    return cachedBroadcasts || [];
-  } catch (err) {
-    if (cachedBroadcasts) return cachedBroadcasts;
-    throw err;
-  }
-}
-
-export function invalidateBroadcastsCache() {
-  cachedBroadcasts = null;
-  lastCachedAt = 0;
-}
+import {getAllBroadcasts} from './broadcasts';
+import type {StoredBroadcast} from './broadcasts';
+interface Catalogue {items:StoredBroadcast[];observedAt:string;stale:boolean;}
+let cache:Catalogue|null=null,pending:Promise<Catalogue>|null=null;const TTL=90_000;
+export async function getCachedBroadcasts():Promise<Catalogue>{if(cache&&Date.now()-Date.parse(cache.observedAt)<TTL)return cache;if(pending)return pending;pending=(async()=>{try{const items=await getAllBroadcasts(false);if(!Array.isArray(items))throw Error('Invalid catalogue');if(!items.length&&cache?.items.length)return {...cache,stale:true};cache={items,observedAt:new Date().toISOString(),stale:false};return cache;}catch(e){if(cache)return {...cache,stale:true};throw e;}finally{pending=null;}})();return pending;}
+export function invalidateBroadcastsCache(){if(cache)cache={...cache,observedAt:new Date(0).toISOString()};}

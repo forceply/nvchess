@@ -1,15 +1,11 @@
 import { NextResponse } from "next/server";
+import {authorizedRefresh} from "@/lib/broadcast/refresh-auth";
 import { refreshBroadcasts } from "@/lib/refreshBroadcasts";
 
 export const runtime = "nodejs";
 
 export async function GET(request: Request) {
-  const expected = process.env.CRON_SECRET;
-  const auth = request.headers.get("authorization");
-  const secret = new URL(request.url).searchParams.get("secret");
-  if (expected && auth !== "Bearer " + expected && secret !== expected) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  if(!authorizedRefresh(request))return NextResponse.json({error:"Unauthorized"},{status:401});
   try {
     const result = await refreshBroadcasts();
     return NextResponse.json(result, {

@@ -76,7 +76,7 @@ function RoundItem({ item, focus, tour_id: tourIdProp }: { item: any; focus?: bo
     return <span className="text-gray-400">No starting time yet</span>;
   }
 
-  const roundHref = resolvedTourId && item?.id ? `/live/${resolvedTourId}/${item.id}` : "#";
+  const roundHref = resolvedTourId && item?.id ? `/live/${encodeURIComponent(decodeURIComponent(resolvedTourId))}/${encodeURIComponent(item.id)}` : "#";
 
   return (
     <Link

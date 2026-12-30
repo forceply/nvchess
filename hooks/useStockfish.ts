@@ -23,7 +23,7 @@ export interface StockfishHook {
     setDepth: (depth: number) => void;
 }
 
-const useStockfish = (): StockfishHook => {
+const useStockfish = (enabled = true): StockfishHook => {
     const worker = useRef<Worker | null>(null);
     const [isReady, setIsReady] = useState(false);
     const [engineName, setEngineName] = useState<string>("");
@@ -150,7 +150,10 @@ const useStockfish = (): StockfishHook => {
     useEffect(() => { runPendingRef.current = runPending; }, [runPending]);
 
     useEffect(() => {
+        let initTimer:ReturnType<typeof setTimeout>|undefined;
+        let ready=false;
         // Initialize worker
+        if (!enabled) { setIsReady(false); setEvaluation({lines:[]}); engineState.current='IDLE'; pendingFen.current=null; return; }
         if (typeof window !== 'undefined' && !worker.current) {
             try {
 
@@ -183,10 +186,10 @@ const useStockfish = (): StockfishHook => {
 
                     if (trimmedMsg === 'readyok') {
 
-                        setIsReady(true);
+                        ready=true;if(initTimer)clearTimeout(initTimer);setIsReady(true);
                     }
 
-                    if (msg.startsWith('info depth')) {
+                    if (msg.startsWith('info depth') && engineState.current === 'SEARCHING') {
                         parseInfo(msg);
                     }
 
@@ -200,8 +203,8 @@ const useStockfish = (): StockfishHook => {
                 worker.current.postMessage('uci');
 
                 // Timeout check
-                setTimeout(() => {
-                    if (!isReady) {
+                initTimer=setTimeout(() => {
+                    if (!ready) {
                         console.warn('Stockfish initialization timed out (5s). Sending uci again...');
                         worker.current?.postMessage('uci');
                     }
@@ -213,12 +216,13 @@ const useStockfish = (): StockfishHook => {
         }
 
         return () => {
+            if(initTimer)clearTimeout(initTimer);
             if (worker.current) {
                 worker.current.terminate();
                 worker.current = null;
             }
         };
-    }, [parseInfo]);
+    }, [parseInfo, enabled]);
 
     // Trigger analysis when engine becomes ready if there's a pending FEN
     useEffect(() => {
@@ -249,7 +253,7 @@ const useStockfish = (): StockfishHook => {
         if (worker.current) {
             worker.current.postMessage('stop');
         }
-        engineState.current = 'IDLE';
+        engineState.current = 'STOPPING';
         pendingFen.current = null;
         setEvaluation({ lines: [] });
     }, []);

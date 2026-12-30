@@ -2,7 +2,7 @@ import { useContext } from "react";
 import TournamentsContext from "../context/TournamentsContext";
 import GameItem from "./GameItem";
 import Spinner from "./shared/Spinner";
-import { gameTitle, validPGN } from "../utils/parsePGN";
+import { gameTitle } from "../utils/parsePGN";
 import Card from "./shared/Card";
 import { useRouter } from "next/navigation";
 import { FaBackward } from "react-icons/fa";
@@ -17,7 +17,7 @@ function GamesList({
   /** Optional subset of gamesPGN indexes to render (team match view). */
   filterIndexes?: number[];
 }) {
-  const { gamesPGN, gameIndex, curTournament, curRound } = useContext(TournamentsContext);
+  const { gamesPGN, gameIndex,gameIds, roundError,roundSnapshot,curTournament,curRound,fetchRoundGames } = useContext(TournamentsContext);
   const router = useRouter();
 
   const effectiveTourId = tour_id || curTournament;
@@ -41,7 +41,9 @@ function GamesList({
         ? visibleIndexes[0]
         : 0;
 
-  return !gamesPGN || gamesPGN.length === 0 || !validPGN(gamesPGN[0]) ? (
+  if(roundError&&!gamesPGN?.length)return <div className="nv-empty"><p role="status">{roundError}</p><button onClick={()=>fetchRoundGames(effectiveRoundId,effectiveTourId)}>Try again</button></div>;
+  if(!roundSnapshot)return <Spinner/>;
+  return !gamesPGN || gamesPGN.length === 0 ? (
     <Card>
       <div className="grid place-items-center">
         <p className="mb-4">There are currently no games in this round</p>
@@ -60,12 +62,12 @@ function GamesList({
         const game = gamesPGN[i];
         return (
           <GameItem
-            key={i}
+            key={gameIds?.[i]??i}
             game_id={i}
             title={gameTitle(game)}
             tour_id={effectiveTourId}
             round_id={effectiveRoundId}
-            focus={i === targetIndex}
+            focus={curRound===effectiveRoundId&&gameIndex>0&&i===targetIndex}
           />
         );
       })}

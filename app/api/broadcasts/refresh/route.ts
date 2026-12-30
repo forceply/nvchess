@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
+import {authorizedRefresh} from "@/lib/broadcast/refresh-auth";
 import { getBroadcastRefreshState } from "@/lib/broadcastRefreshState";
 import { refreshBroadcasts } from "@/lib/refreshBroadcasts";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
+  if(!authorizedRefresh(request))return NextResponse.json({error:"Unauthorized"},{status:401});
   const force = new URL(request.url).searchParams.get("force") === "1";
   try {
     if (!force) {

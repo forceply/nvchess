@@ -1,0 +1,2 @@
+Upstream: https://github.com/forceply/plyresults/tree/bc60ee0c03f0edae672689d5f99cb376c35f3816/fixtures/admitted
+Original synthetic fixtures, MIT; no proprietary data.

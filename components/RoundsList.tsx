@@ -47,7 +47,7 @@ function RoundsList({ tour_id }: { tour_id?: string }) {
           key={item.id}
           item={item}
           tour_id={effectiveTourId}
-          focus={i === effectiveTarget}
+          focus={targetIndex>=0&&i===effectiveTarget}
         />
       ))}
     </div>

@@ -30,6 +30,7 @@ export default function Home() {
 
   return (
     <>
+      <h1 className="nv-page-title">Live broadcasts</h1>
       <TournamentsList items={liveTournaments} />
     </>
   );

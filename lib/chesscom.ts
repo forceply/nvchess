@@ -67,6 +67,7 @@ export interface ChesscomRoom {
   startAt?: string;
   endAt?: string;
   timeControl?: string;
+  chessResultsUrls?: string|string[];
   eventType?: string;
   roundCount?: number;
   currentRound?: {
@@ -191,6 +192,7 @@ export function gameToPgn(
     `[White "${whiteName}"]`,
     `[Black "${blackName}"]`,
     `[Result "${result}"]`,
+    `[NVChessGameId "chesscom:${game.id}"]`,
   ];
 
   if (game.whiteElo) headers.push(`[WhiteElo "${game.whiteElo}"]`);
@@ -441,6 +443,8 @@ export function mapRoomToStoredBroadcast(
       startsAt: startMs ?? undefined,
       endsAt: endMs ?? undefined,
       url: `https://www.chess.com/events/${room.slug}`,
+      // Only one explicit source link; ambiguous lists are not guessed.
+      info: {standings: typeof room.chessResultsUrls==="string"&&/^https:\/\/[^\s,;]+$/.test(room.chessResultsUrls)?room.chessResultsUrls:undefined},
     },
     rounds: mappedRounds,
     defaultRoundId: mappedRounds.length > 0 ? mappedRounds[0].id : undefined,

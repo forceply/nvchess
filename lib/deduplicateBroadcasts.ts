@@ -243,16 +243,9 @@ export function deduplicateBroadcasts(
   chesscomList: StoredBroadcast[],
   otherLichessBroadcasts: BroadcastIdentity[] = []
 ): StoredBroadcast[] {
-  const result: StoredBroadcast[] = [...lichessList];
-
-  for (const chesscomTour of chesscomList) {
-    const isDup = result.some((tour) => areBroadcastsDuplicate(tour, chesscomTour)) ||
-      otherLichessBroadcasts.some((tour) => areBroadcastsDuplicate(tour, chesscomTour));
-
-    if (!isDup) {
-      result.push(chesscomTour);
-    }
-  }
-
+  // Actual identities are provider scoped. Fuzzy title/date similarity is
+  // a discovery hint, never authorization to discard another source/section.
+  const result:StoredBroadcast[]=[];const seen=new Set<string>();
+  for(const event of [...lichessList,...chesscomList]){const id=event.tour?.id;if(!id||seen.has(id))continue;seen.add(id);result.push(event);}
   return result;
 }

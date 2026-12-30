@@ -1,3 +1,4 @@
+import {fixtureMode,fixtureEvent} from "@/lib/broadcast/synthetic-ci";
 import { NextResponse } from "next/server";
 import { getDirectBroadcastById } from "@/lib/directBroadcasts";
 import { pool } from "@/lib/db";
@@ -7,6 +8,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const id = decodeURIComponent((await params).id);
+  if(fixtureMode()&&id===fixtureEvent.tour.id)return NextResponse.json(fixtureEvent);
   if (!id.startsWith("chesscom:")) {
     try {
       const { rows } = await pool.query("SELECT status, payload FROM broadcasts WHERE id = $1", [id]);

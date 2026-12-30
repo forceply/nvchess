@@ -22,11 +22,11 @@ useEffect(() => {
   return (
     <Link
       ref={tournament_link}
-      href={`/live/${item.tour.id}`}
+      href={`/live/${encodeURIComponent(item.tour.id)}`}
       className="text-display"
       aria-current={isCurrent ? "true" : undefined}
     >
-      <Card>{item.tour.name}</Card>
+      <Card><div className="nv-event-card"><strong>{item.tour.name}</strong><small>{item.tour.id.startsWith("chesscom:")?"Chess.com":"Lichess"} · {item.rounds?.length??0} rounds</small></div></Card>
     </Link>
   );
 }

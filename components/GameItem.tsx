@@ -24,7 +24,7 @@ function GameItem({
   const tourIdFromParam = Array.isArray(rawTourId) ? rawTourId[0] : rawTourId;
   const roundIdFromParam = Array.isArray(rawRoundId) ? rawRoundId[0] : rawRoundId;
 
-  const { gameIndex, curTournament, curRound, tournaments } = useContext(TournamentsContext);
+  const { gameIndex, gameIds, curTournament, curRound, tournaments } = useContext(TournamentsContext);
 
   let resolvedRoundId = roundIdProp || roundIdFromParam || curRound;
   const parentTour = (tournaments || []).find((t: any) =>
@@ -59,7 +59,7 @@ function GameItem({
     }
   }, [focus]);
 
-  const gameHref = resolvedTourId && resolvedRoundId ? `/live/${resolvedTourId}/${resolvedRoundId}/${game_id}` : "#";
+  const gameHref = resolvedTourId && resolvedRoundId ? `/live/${encodeURIComponent(decodeURIComponent(resolvedTourId))}/${encodeURIComponent(decodeURIComponent(resolvedRoundId))}/${encodeURIComponent(gameIds?.[game_id]??String(game_id))}` : "#";
 
   return (
     <Link

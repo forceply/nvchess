@@ -29,6 +29,7 @@ export default function FuturePage() {
 
   return (
     <>
+      <h1 className="nv-page-title">Upcoming broadcasts</h1>
       <TournamentsList items={upcoming} />
     </>
   );

@@ -1,11 +1,14 @@
 "use client";
 import RoundsList from "../../../components/RoundsList";
-import { useEffect, useContext } from "react";
+import TournamentResults from "../../../components/TournamentResults";
+import type {ResultView} from "../../../lib/results/contracts";
+import { useEffect, useContext, useState } from "react";
 import TournamentsContext from "../../../context/TournamentsContext";
 import { useParams } from "next/navigation";
 
 function TournamentPage() {
   const params = useParams();
+  const [view,setView]=useState<"rounds"|ResultView>("rounds");
   const rawTourId = params?.tour_id;
   const tour_id = Array.isArray(rawTourId)
     ? decodeURIComponent(rawTourId[0])
@@ -32,9 +35,13 @@ function TournamentPage() {
   }, [tour_id]);
 
   return (
-    <>
-      <RoundsList tour_id={tour_id} />
-    </>
+    <section className="nv-event-hub">
+      <h1 className="nv-page-title">{getTournamentTitle(tour_id)||"Tournament"}</h1>
+      <nav aria-label="Tournament views" className="nv-event-views">
+        {([['rounds','Rounds'],['standings','Standings'],['pairings','Pairings'],['starting_list','Starting list'],['schedule','Schedule']] as const).map(([id,label])=><button key={id} type="button" aria-pressed={view===id} onClick={()=>setView(id)}>{label}</button>)}
+      </nav>
+      {view==='rounds'?<RoundsList tour_id={tour_id}/>:tour_id?<TournamentResults tourId={tour_id} view={view}/>:<p>Broadcast not found.</p>}
+    </section>
   );
 }
 
