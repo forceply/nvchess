@@ -25,9 +25,9 @@ for(const [name,engine,width,height,mobile] of cases){
  const finishedLink=await p.getByRole('link').filter({hasText:/Taylor Example/}).getAttribute('href');
  await p.goto(base+finishedLink);await wait(p.getByRole('article',{name:'Broadcast game'}));
  await wait(p.getByRole('gridcell',{name:/D2.*white pawn/i}));await p.keyboard.press('ArrowRight');await wait(p.getByRole('gridcell',{name:/D4.*white pawn/i}));
- assert.equal(await p.locator('button[data-node][aria-current=true]').innerText(),'d4','first direct-load arrow before click');
+ assert.equal((await p.locator('button[data-node][aria-current=true]').innerText()).trim(),'d4','first direct-load arrow before click');
  assert.equal(await p.locator('.nv-score-row').first().locator('.nv-move-number').count(),1);
- assert.equal(await p.locator('.nv-score-row').first().locator('.nv-score-move').nth(1).innerText(),'d5','black SAN has no redundant move number');
+ assert.equal((await p.locator('.nv-score-row').first().locator('.nv-score-move').nth(1).innerText()).trim(),'d5','black SAN has no redundant move number');
  const geom=async()=>p.evaluate(()=>Array.from(document.querySelectorAll('.nv-board-surface,.nv-replay,.nv-score-panel,.nv-engine-panel')).filter(el=>el.getClientRects().length).map(el=>{let r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height]}));
  if(!mobile){assert(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),'desktop document must fit vertically');const b=await p.locator('.nv-board-surface').boundingBox();assert(b.width>Math.min(height-240,width*.38),'desktop board uses available height');}
  await p.screenshot({path:'test-results/nvchess/'+name+'-finished.png',fullPage:true});
