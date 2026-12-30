@@ -37,11 +37,11 @@ The system SHALL render selectable nested variations and accessible local/provid
 - **THEN** the selected candidate and preview can be read and navigated without writing to either tree; explicit add inserts a validated personal variation only
 
 ### Requirement: Explicit follow-live and inspection state
-The system SHALL maintain explicit per-game follow-live versus inspection state, independent of position equality or latest ply. Verified provider appends SHALL advance the board only while following. Historical navigation, personal analysis or engine preview SHALL enter inspection before further updates. While inspecting, incoming moves SHALL update the official line without modifying the user's exact viewed board, notation selection, personal tree, orientation, focus or preview. The system SHALL offer an accessible Return to Live action that resumes following without discarding personal work.
+The system SHALL maintain explicit per-game follow-live versus inspection state independent of position equality or latest ply. Verified provider appends SHALL advance the board only while following. Historical navigation, personal analysis and engine preview SHALL enter inspection before updates. Inspection SHALL preserve the user's exact view and work as specified below. An accessible Return to Live action SHALL resume following without discarding personal work.
 
 #### Scenario: Follow live then inspect history during multi-move update
 - **WHEN** a spectator follows a live game, receives verified moves, then navigates to an earlier official node and receives a further multi-move append with duplicate or stale events
-- **THEN** the first update advances the board once, later updates extend the official line once without changing the inspected board, selection or focus, and Return to Live jumps to the latest verified official node and resumes following
+- **THEN** the first update advances the board once, later updates extend the official line once without changing the inspected board, notation selection, personal tree, orientation, focus or preview, and Return to Live jumps to the latest verified official node and resumes following
 
 #### Scenario: Authoritative correction during personal or engine analysis
 - **WHEN** a trusted provider correction replaces or shortens the official continuation during personal branch exploration or engine preview
