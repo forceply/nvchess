@@ -1,0 +1,299 @@
+{
+  "room": {
+    "id": 1,
+    "slug": "observed-knockout-fixture",
+    "name": "Observed knockout fixture",
+    "eventType": "knockout",
+    "scoring": "1-1/2",
+    "chessResultsUrls": ""
+  },
+  "rounds": [
+    {
+      "id": 1,
+      "roomId": 1,
+      "slug": "01-01"
+    },
+    {
+      "id": 2,
+      "roomId": 1,
+      "slug": "01-02"
+    },
+    {
+      "id": 3,
+      "roomId": 1,
+      "slug": "01-03"
+    },
+    {
+      "id": 4,
+      "roomId": 1,
+      "slug": "01-04"
+    },
+    {
+      "id": 5,
+      "roomId": 1,
+      "slug": "01-05"
+    },
+    {
+      "id": 6,
+      "roomId": 1,
+      "slug": "02-01"
+    },
+    {
+      "id": 7,
+      "roomId": 1,
+      "slug": "02-02"
+    },
+    {
+      "id": 8,
+      "roomId": 1,
+      "slug": "02-03"
+    },
+    {
+      "id": 9,
+      "roomId": 1,
+      "slug": "02-04"
+    }
+  ],
+  "games": [
+    {
+      "id": 1,
+      "roomId": 1,
+      "roundId": 1,
+      "table": 2,
+      "board": 2,
+      "result": "0-1",
+      "whiteId": 104,
+      "white": {
+        "id": 104,
+        "name": "Player D",
+        "fideId": "900000004"
+      },
+      "blackId": 102,
+      "black": {
+        "id": 102,
+        "name": "Player B",
+        "fideId": "900000002"
+      }
+    },
+    {
+      "id": 2,
+      "roomId": 1,
+      "roundId": 2,
+      "table": 2,
+      "board": 2,
+      "result": "1/2-1/2",
+      "whiteId": 102,
+      "white": {
+        "id": 102,
+        "name": "Player B",
+        "fideId": "900000002"
+      },
+      "blackId": 104,
+      "black": {
+        "id": 104,
+        "name": "Player D",
+        "fideId": "900000004"
+      }
+    },
+    {
+      "id": 3,
+      "roomId": 1,
+      "roundId": 3,
+      "table": 2,
+      "board": 2,
+      "result": "0-1",
+      "whiteId": 104,
+      "white": {
+        "id": 104,
+        "name": "Player D",
+        "fideId": "900000004"
+      },
+      "blackId": 102,
+      "black": {
+        "id": 102,
+        "name": "Player B",
+        "fideId": "900000002"
+      }
+    },
+    {
+      "id": 4,
+      "roomId": 1,
+      "roundId": 3,
+      "table": 1,
+      "board": 1,
+      "result": "1/2-1/2",
+      "whiteId": 101,
+      "white": {
+        "id": 101,
+        "name": "Player A",
+        "fideId": "900000001"
+      },
+      "blackId": 103,
+      "black": {
+        "id": 103,
+        "name": "Player C",
+        "fideId": "900000003"
+      }
+    },
+    {
+      "id": 5,
+      "roomId": 1,
+      "roundId": 4,
+      "table": 1,
+      "board": 1,
+      "result": "1/2-1/2",
+      "whiteId": 103,
+      "white": {
+        "id": 103,
+        "name": "Player C",
+        "fideId": "900000003"
+      },
+      "blackId": 101,
+      "black": {
+        "id": 101,
+        "name": "Player A",
+        "fideId": "900000001"
+      }
+    },
+    {
+      "id": 6,
+      "roomId": 1,
+      "roundId": 1,
+      "table": 1,
+      "board": 1,
+      "result": "1/2-1/2",
+      "whiteId": 101,
+      "white": {
+        "id": 101,
+        "name": "Player A",
+        "fideId": "900000001"
+      },
+      "blackId": 103,
+      "black": {
+        "id": 103,
+        "name": "Player C",
+        "fideId": "900000003"
+      }
+    },
+    {
+      "id": 7,
+      "roomId": 1,
+      "roundId": 5,
+      "table": 1,
+      "board": 1,
+      "result": "0-1",
+      "whiteId": 103,
+      "white": {
+        "id": 103,
+        "name": "Player C",
+        "fideId": "900000003"
+      },
+      "blackId": 101,
+      "black": {
+        "id": 101,
+        "name": "Player A",
+        "fideId": "900000001"
+      }
+    },
+    {
+      "id": 8,
+      "roomId": 1,
+      "roundId": 2,
+      "table": 1,
+      "board": 1,
+      "result": "1/2-1/2",
+      "whiteId": 103,
+      "white": {
+        "id": 103,
+        "name": "Player C",
+        "fideId": "900000003"
+      },
+      "blackId": 101,
+      "black": {
+        "id": 101,
+        "name": "Player A",
+        "fideId": "900000001"
+      }
+    },
+    {
+      "id": 9,
+      "roomId": 1,
+      "roundId": 6,
+      "table": 1,
+      "board": 1,
+      "result": "1-0",
+      "whiteId": 101,
+      "white": {
+        "id": 101,
+        "name": "Player A",
+        "fideId": "900000001"
+      },
+      "blackId": 102,
+      "black": {
+        "id": 102,
+        "name": "Player B",
+        "fideId": "900000002"
+      }
+    },
+    {
+      "id": 10,
+      "roomId": 1,
+      "roundId": 7,
+      "table": 1,
+      "board": 1,
+      "result": "0-1",
+      "whiteId": 102,
+      "white": {
+        "id": 102,
+        "name": "Player B",
+        "fideId": "900000002"
+      },
+      "blackId": 101,
+      "black": {
+        "id": 101,
+        "name": "Player A",
+        "fideId": "900000001"
+      }
+    },
+    {
+      "id": 11,
+      "roomId": 1,
+      "roundId": 8,
+      "table": 1,
+      "board": 1,
+      "result": "1/2-1/2",
+      "whiteId": 101,
+      "white": {
+        "id": 101,
+        "name": "Player A",
+        "fideId": "900000001"
+      },
+      "blackId": 102,
+      "black": {
+        "id": 102,
+        "name": "Player B",
+        "fideId": "900000002"
+      }
+    },
+    {
+      "id": 12,
+      "roomId": 1,
+      "roundId": 9,
+      "table": 1,
+      "board": 1,
+      "result": "*",
+      "whiteId": 102,
+      "white": {
+        "id": 102,
+        "name": "Player B",
+        "fideId": "900000002"
+      },
+      "blackId": 101,
+      "black": {
+        "id": 101,
+        "name": "Player A",
+        "fideId": "900000001"
+      }
+    }
+  ]
+}
