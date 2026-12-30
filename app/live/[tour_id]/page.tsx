@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import RoundsList from "../../../components/RoundsList";
 import TournamentResults from "../../../components/TournamentResults";
 import type {ResultView} from "../../../lib/results/contracts";
@@ -35,7 +36,7 @@ function TournamentPage() {
   }, [tour_id]);
 
   return (
-    <section className="nv-event-hub">
+    <section className="nv-event-hub"><Link className="nv-back-link" href="/">← Broadcasts</Link>
       <h1 className="nv-page-title">{getTournamentTitle(tour_id)||"Tournament"}</h1>
       <nav aria-label="Tournament views" className="nv-event-views">
         {([['rounds','Rounds'],['standings','Standings'],['pairings','Pairings'],['starting_list','Starting list'],['schedule','Schedule']] as const).map(([id,label])=><button key={id} type="button" aria-pressed={view===id} onClick={()=>setView(id)}>{label}</button>)}

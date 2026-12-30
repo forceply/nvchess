@@ -22,7 +22,7 @@ function MatchesList({ tour_id, round_id }: { tour_id?: string; round_id?: strin
           <p className="mb-4">There are currently no games in this round</p>
           <button
             onClick={() => router.back()}
-            className="w-30 btn btn-primary btn-lg"
+            className="nv-action nv-action-primary"
           >
             <FaBackward className="mr-2" />
             <span>Go Back</span>
@@ -74,7 +74,7 @@ function MatchesList({ tour_id, round_id }: { tour_id?: string; round_id?: strin
   const safeTarget = targetMatch < rows.length ? targetMatch : 0;
 
   return (
-    <div className="feedback-list">
+    <div className="nv-list">
       {rows.map((row, i) => {
         return (
           <MatchItem

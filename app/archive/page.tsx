@@ -96,13 +96,13 @@ export default function ArchivePage() {
   });
 
   return (
-    <div className="flex flex-col gap-6 py-4">
+    <div className="nv-event-hub">
       <h1 className="nv-page-title">Archive</h1>
 
       {/* Accessible Search Form */}
-      <form onSubmit={handleSearchSubmit} className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
-        <div className="relative flex-grow">
-          <label htmlFor="archive-search-input" className="sr-only">
+      <form onSubmit={handleSearchSubmit} className="nv-search-form">
+        <div className="nv-search-label">
+          <label htmlFor="archive-search-input" className="">
             Search archived tournaments
           </label>
           <input
@@ -112,13 +112,13 @@ export default function ArchivePage() {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Tournament name"
-            className="input input-bordered w-full pr-10 focus:ring-2 focus:ring-primary"
+            className=""
             aria-label="Search archived tournaments"
           />
         </div>
         <button
           type="submit"
-          className="btn btn-primary"
+          className="nv-action nv-action-primary"
           aria-label="Submit tournament search"
         >
           Search
@@ -126,7 +126,7 @@ export default function ArchivePage() {
       </form>
 
       {/* Results Header / Status */}
-      <div className="flex justify-between items-center text-sm font-medium text-gray-300" role="status" aria-live="polite">
+      <div className="nv-page-caption" role="status" aria-live="polite">
         {data && (
           <p>
             {data.totalCount === 0
@@ -143,26 +143,26 @@ export default function ArchivePage() {
       {loading ? (
         <Spinner />
       ) : error ? <div className="nv-empty"><p role="status">Archive unavailable.</p><button onClick={()=>fetchArchive(activeQuery,page)}>Try again</button></div> : (
-        <TournamentsList items={itemsWithFocusProp} />
+        <TournamentsList items={itemsWithFocusProp} searchable={false} />
       )}
 
       {/* Accessible Pagination Controls */}
       {data && data.totalPages > 1 && (
-        <nav className="flex justify-center mt-4" aria-label="Archive Pagination">
-          <div className="join">
+        <nav className="nv-pagination" aria-label="Archive Pagination">
+          <div className="nv-pagination">
             <button
-              className="join-item btn btn-outline"
+              className=""
               disabled={page <= 1 || loading}
               onClick={() => handlePageChange(page - 1)}
               aria-label="Go to previous page"
             >
               « Prev
             </button>
-            <span className="join-item btn btn-disabled text-sm">
+            <span className="">
               Page {data.page} of {data.totalPages}
             </span>
             <button
-              className="join-item btn btn-outline"
+              className=""
               disabled={page >= data.totalPages || loading}
               onClick={() => handlePageChange(page + 1)}
               aria-label="Go to next page"

@@ -49,7 +49,7 @@ function GamesList({
         <p className="mb-4">There are currently no games in this round</p>
         <button
           onClick={() => router.back()}
-          className="w-30 btn btn-primary btn-lg"
+          className="nv-action nv-action-primary"
         >
           <FaBackward className="mr-2" />
           <span>Go Back</span>
@@ -57,7 +57,7 @@ function GamesList({
       </div>
     </Card>
   ) : (
-    <div className="feedback-list">
+    <div className="nv-list">
       {visibleIndexes.map((i) => {
         const game = gamesPGN[i];
         return (

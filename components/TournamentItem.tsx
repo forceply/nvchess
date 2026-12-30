@@ -12,10 +12,7 @@ function TournamentItem({ item, focus }) {
 useEffect(() => {
     if (focus && tournament_link.current) {
       tournament_link.current.focus();
-      const timer = setTimeout(() => {
-        tournament_link.current?.focus();
-      }, 50);
-      return () => clearTimeout(timer);
+
     }
   }, [focus]);
 
@@ -26,7 +23,7 @@ useEffect(() => {
       className="text-display"
       aria-current={isCurrent ? "true" : undefined}
     >
-      <Card><div className="nv-event-card"><strong>{item.tour.name}</strong><small>{item.tour.id.startsWith("chesscom:")?"Chess.com":"Lichess"} · {item.rounds?.length??0} rounds</small></div></Card>
+      <Card><div className="nv-event-card"><strong className="nv-card-title">{item.tour.name}</strong><small>{item.tour.id.startsWith("chesscom:")?"Chess.com":"Lichess"} · {item.rounds?.length??0} rounds</small></div></Card>
     </Link>
   );
 }

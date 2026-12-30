@@ -5,7 +5,7 @@ import TournamentItem from "./TournamentItem";
 import TournamentsContext from "../context/TournamentsContext";
 import Spinner from "./shared/Spinner";
 
-function TournamentsList({ items }) {
+function TournamentsList({ items, searchable=true }) {
   const { curTournament, tournaments, isLoadingTour,catalogueError,fetchTournaments } =
     useContext(TournamentsContext);
 
@@ -27,8 +27,8 @@ function TournamentsList({ items }) {
   return isLoadingTour ? (
     <Spinner />
   ) : (
-    <div className="feedback-list">
-      {catalogueError&&<p role="status">{catalogueError}</p>}<label className="nv-search-label">Search broadcasts<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Tournament name"/></label>
+    <div className="nv-list">
+      {catalogueError&&<p role="status">{catalogueError}</p>}{searchable&&<label className="nv-search-label nv-list-top">Search broadcasts<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Tournament name"/></label>}
       {!list.length&&<p role="status">No matching broadcasts.</p>}
       {list.map((item, i) => (
         <TournamentItem
