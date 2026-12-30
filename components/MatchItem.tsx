@@ -53,10 +53,7 @@ function MatchItem({
   useEffect(() => {
     if (focus && match_link.current) {
       match_link.current.focus();
-      const timer = setTimeout(() => {
-        match_link.current?.focus();
-      }, 50);
-      return () => clearTimeout(timer);
+
     }
   }, [focus]);
 
@@ -70,7 +67,7 @@ function MatchItem({
       className="text-display"
     >
       <Card className="card">
-        <p>{linkText}</p>
+        <span className="nv-card-index">{match_id+1}</span><span className="nv-card-title">{title}</span>{live&&<span className="nv-live-badge">Live</span>}
       </Card>
     </Link>
   );

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useContext } from "react";
 import TournamentsContext from "../../../../../../context/TournamentsContext";
 import { useParams, useRouter } from "next/navigation";
@@ -94,7 +95,7 @@ function MatchPage() {
           <p className="mb-4">Match not found in this round</p>
           <button
             onClick={() => router.back()}
-            className="w-30 btn btn-primary btn-lg"
+            className="nv-action nv-action-primary"
           >
             <FaBackward className="mr-2" />
             <span>Go Back</span>
@@ -105,13 +106,13 @@ function MatchPage() {
   }
 
   return (
-    <>
+    <section className="nv-event-hub"><Link className="nv-back-link" href={`/live/${tour_id}/${round_id}`}>← Round</Link><h1 className="nv-page-title">{title}</h1>
       <GamesList
         tour_id={tour_id}
         round_id={round_id}
         filterIndexes={boardIndexes}
       />
-    </>
+    </section>
   );
 }
 

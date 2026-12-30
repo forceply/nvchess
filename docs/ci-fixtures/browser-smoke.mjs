@@ -4,7 +4,7 @@ import { mkdir } from 'node:fs/promises';
 const base='http://127.0.0.1:3839';
 const wait=async(locator)=>{await locator.waitFor({state:'visible',timeout:20000});};
 const agents={desktop:'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/136.0.0.0 Safari/537.36',mobile:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 Version/18.5 Mobile/15E148 Safari/604.1'};
-const cases=process.env.NVCHESS_TEST_LOCAL_CHROMIUM?[['local-chromium',chromium,390,844,true]]:[['chromium-desktop',chromium,1440,900,false],['chromium-mobile',chromium,320,800,true],['webkit-mobile',webkit,390,844,true]];
+const cases=process.env.NVCHESS_TEST_LOCAL_CHROMIUM?[['local-desktop',chromium,1801,1021,false],['local-mobile',chromium,390,844,true]]:[['chromium-desktop',chromium,1801,1021,false],['chromium-compact',chromium,1280,800,false],['chromium-mobile',chromium,320,800,true],['webkit-desktop',webkit,1440,900,false],['webkit-mobile',webkit,390,844,true]];
 await mkdir('test-results/nvchess',{recursive:true});
 for(const [name,engine,width,height,mobile] of cases){
  const browser=await engine.launch({headless:true,...(process.env.NVCHESS_TEST_LOCAL_CHROMIUM?{executablePath:process.env.NVCHESS_TEST_LOCAL_CHROMIUM}:{})});
@@ -13,10 +13,30 @@ for(const [name,engine,width,height,mobile] of cases){
  const noOverflow=async()=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+' horizontal document overflow');
  await p.goto(base);await wait(p.getByText('Synthetic accessibility fixture',{exact:true}));await noOverflow();
  if(mobile){const nav=p.getByRole('button',{name:"Open navigation"});await nav.click();await wait(p.getByRole('dialog'));await p.keyboard.press('Escape');assert(!(await p.getByRole('dialog').isVisible()));}
- await p.getByText('Synthetic accessibility fixture',{exact:true}).click();await wait(p.getByRole('button',{name:'Standings',exact:true}));
- for(const view of ['Standings','Pairings','Starting list','Schedule']){await p.getByRole('button',{name:view,exact:true}).click();await wait(p.getByRole('region',{name:'Tournament results'}));await noOverflow();await wait(p.getByRole('table').first());}
+ await p.screenshot({path:'test-results/nvchess/'+name+'-live.png',fullPage:true});await p.getByText('Synthetic accessibility fixture',{exact:true}).click();await wait(p.getByRole('button',{name:'Standings',exact:true}));
+ for(const view of ['Standings','Pairings','Starting list','Schedule']){await p.getByRole('button',{name:view,exact:true}).click();await wait(p.getByRole('region',{name:'Tournament results'}));await noOverflow();await wait(p.getByRole('table').first());if(view==='Standings'){await wait(p.getByRole('columnheader',{name:'Match pts'}));await p.screenshot({path:'test-results/nvchess/'+name+'-standings.png',fullPage:true});}}
+ // Independently exercise the view contract: a known individual event never gains
+ // a Match pts column, even if an unexpected source field happens to exist.
+ await p.route('**/results?view=standings',async route=>{const response=await route.fetch();const body=await response.json();body.snapshot.view.participant_kind='individual';await route.fulfill({response,json:body})});
+ await p.getByRole('button',{name:'Standings',exact:true}).click();await wait(p.getByRole('columnheader',{name:'Points',exact:true}));assert.equal(await p.getByRole('columnheader',{name:'Match pts',exact:true}).count(),0);await p.screenshot({path:'test-results/nvchess/'+name+'-individual-standings.png',fullPage:true});
+ await p.unroute('**/results?view=standings');
  await p.getByRole('button',{name:'Rounds',exact:true}).click();await p.getByText('Round 1',{exact:true}).click();
- await wait(p.getByText(/Zoë Example/));const gameLink=p.getByRole('link').filter({hasText:/Zoë Example/});await gameLink.click();
+ await wait(p.getByText(/Zoë Example/));await p.screenshot({path:'test-results/nvchess/'+name+'-round.png',fullPage:true});
+ const finishedLink=await p.getByRole('link').filter({hasText:/Taylor Example/}).getAttribute('href');
+ await p.goto(base+finishedLink);await wait(p.getByRole('article',{name:'Broadcast game'}));
+ await wait(p.getByRole('gridcell',{name:/D2.*white pawn/i}));await p.keyboard.press('ArrowRight');await wait(p.getByRole('gridcell',{name:/D4.*white pawn/i}));
+ assert.equal((await p.locator('button[data-node][aria-current=true]').innerText()).trim(),'d4','first direct-load arrow before click');
+ assert.equal(await p.locator('.nv-score-row').first().locator('.nv-move-number').count(),1);
+ assert.equal((await p.locator('.nv-score-row').first().locator('.nv-score-move').nth(1).innerText()).trim(),'d5','black SAN has no redundant move number');
+ const geom=async()=>p.evaluate(()=>Array.from(document.querySelectorAll('.nv-board-surface,.nv-replay,.nv-score-panel,.nv-engine-panel')).filter(el=>el.getClientRects().length).map(el=>{let r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height]}));
+ if(!mobile){assert(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),'desktop document must fit vertically');const b=await p.locator('.nv-board-surface').boundingBox();assert(b.width>Math.min(height-240,width*.38),'desktop board uses available height');}
+ await p.screenshot({path:'test-results/nvchess/'+name+'-finished.png',fullPage:true});
+ await p.getByRole('button',{name:'Board settings',exact:true}).click();await wait(p.getByRole('dialog',{name:'Board settings'}));await p.keyboard.press('Escape');assert.match(await p.evaluate(()=>document.activeElement?.getAttribute('aria-label')??''),/Replay controls/);await p.keyboard.press('ArrowRight');await wait(p.getByRole('gridcell',{name:/D5.*black pawn/i}));
+ await p.getByRole('button',{name:'Notation',exact:true}).click();await p.keyboard.press('ArrowRight');await p.keyboard.press('Backspace');assert.match(await p.evaluate(()=>document.activeElement?.getAttribute('aria-label')??''),/Replay controls/);
+ if(!mobile){await p.setViewportSize({width:Math.floor(width/2),height:Math.floor(height/2)});await noOverflow();await p.screenshot({path:'test-results/nvchess/'+name+'-zoom2x.png',fullPage:true});await p.setViewportSize({width,height});}
+
+ await p.goBack();await wait(p.getByText(/Zoë Example/));
+ const gameLink=p.getByRole('link').filter({hasText:/Zoë Example/});await gameLink.click();
  await wait(p.getByRole('article',{name:'Broadcast game'}));await noOverflow();
  assert.equal(await p.getByRole('gridcell').count(),64,'single accessible board');
  const first=p.getByRole('button',{name:'First position',exact:true});await first.click();
@@ -28,9 +48,9 @@ for(const [name,engine,width,height,mobile] of cases){
  await p.keyboard.press('ArrowRight');await p.keyboard.press('Backspace');assert.match(await p.evaluate(()=>document.activeElement?.getAttribute('aria-label')??''),/Replay controls/);
  await p.keyboard.press('ArrowRight');await wait(p.locator('button[data-node][aria-current=true]'));
  await p.keyboard.press('ArrowUp');await wait(p.getByRole('gridcell',{name:/D2.*white pawn/i}));
- const entry=p.getByLabel('Personal move');await entry.fill('d4');await p.getByRole('button',{name:'Play',exact:true}).click();await wait(p.getByRole('button',{name:'Promote variation'}));
+ if(mobile)await p.getByRole('button',{name:'Analysis',exact:true}).click();const entry=p.getByLabel('Personal move');await entry.fill('d44');await entry.press('Backspace');assert.equal(await entry.inputValue(),'d4','normal Backspace editing preserved');await p.getByRole('button',{name:'Play',exact:true}).click();await wait(p.getByRole('button',{name:'Promote variation'}));
  await p.getByRole('button',{name:'Remove variation'}).click();await p.getByRole('alertdialog').getByRole('button',{name:'Remove',exact:true}).click();
- if(name==='chromium-desktop'||name==='local-chromium'){
+ if(name==='chromium-desktop'||name==='local-desktop'){
   await wait(p.getByRole('gridcell',{name:/D2.*white pawn/i}));
   await p.route('**/api/broadcasts/round-data/test1234',async r=>{const response=await r.fetch({url:base+'/api/broadcasts/round-data/test1234?fixtureRevision=append'});await r.fulfill({response});});
   await wait(p.getByRole('button',{name:'3. Bb5',exact:true}));
@@ -39,6 +59,9 @@ for(const [name,engine,width,height,mobile] of cases){
  }
  await p.getByRole('button',{name:'Return to Live',exact:true}).click();await wait(p.getByText('Following live',{exact:true}));
  await noOverflow();assert.deepEqual(errors,[],'browser uncaught errors');
- if(name==='chromium-desktop'||name==='local-chromium'){await p.getByRole('button',{name:'Enable engine',exact:true}).click();await wait(p.locator('.nv-engine-line').first());await p.locator('.nv-engine-line').first().click();await wait(p.getByRole('button',{name:'Add personal variation'}));await p.getByRole('button',{name:'Next preview move'}).click();await p.getByRole('button',{name:'Close preview'}).click();await p.getByRole('button',{name:'Disable engine',exact:true}).click();await p.getByRole('button',{name:'Return to Live',exact:true}).click();assert.deepEqual(errors,[],'engine browser errors');}
- await p.screenshot({path:'test-results/nvchess/'+name+'.png',fullPage:true});await browser.close();console.log(name+' actual production browser route/board/results/keyboard/personal-edit PASS');
+ if(name==='chromium-desktop'||name==='local-desktop'||name==='local-mobile'||name==='chromium-mobile'){if(mobile)await p.getByRole('button',{name:'Analysis',exact:true}).click(); const before=await geom();await p.getByRole('button',{name:'Enable engine',exact:true}).click();await wait(p.locator('.nv-engine-line').first());
+ const depths=new Set();for(let i=0;i<20&&depths.size<3;i++){const depth=await p.locator('.nv-engine-depth').getAttribute('data-depth');depths.add(depth);if(!mobile){const after=await geom();assert.equal(after.length,before.length);for(let j=0;j<before.length;j++)for(let k=0;k<4;k++)assert(Math.abs(before[j][k]-after[j][k])<=1,'stable desktop widget geometry during actual engine updates');}else{const after=await geom();assert(Math.abs(before[0][2]-after[0][2])<=1&&Math.abs(before[0][1]-after[0][1])<=2,'mobile board geometry stable');}await p.waitForTimeout(350)}
+ assert(depths.size>=3,'actual engine progressed across three depths');
+ await p.screenshot({path:'test-results/nvchess/'+name+'-engine.png',fullPage:true});await p.locator('.nv-engine-line').first().click();await wait(p.getByRole('button',{name:'Add personal variation'}));await p.getByRole('button',{name:'Next preview move'}).click();await p.getByRole('button',{name:'Close preview'}).click();await p.getByRole('button',{name:'Disable engine',exact:true}).click();await p.getByRole('button',{name:'Return to Live',exact:true}).click();assert.deepEqual(errors,[],'engine browser errors');}
+ await p.screenshot({path:'test-results/nvchess/'+name+'.png',fullPage:true});await p.goto(base+'/future');await wait(p.getByText('Synthetic upcoming championship',{exact:true}));await noOverflow();await p.screenshot({path:'test-results/nvchess/'+name+'-upcoming.png',fullPage:true});await p.goto(base+'/archive');await wait(p.getByText('Synthetic archived championship',{exact:true}));await noOverflow();await p.screenshot({path:'test-results/nvchess/'+name+'-archive.png',fullPage:true});await p.goto(base+'/settings');await wait(p.getByRole('heading',{name:'Settings'}));await p.getByRole('button',{name:'High contrast',exact:true}).last().click();assert.equal(await p.evaluate(()=>document.documentElement.dataset.contrast),'high');await noOverflow();await p.screenshot({path:'test-results/nvchess/'+name+'-settings.png',fullPage:true});await browser.close();console.log(name+' actual production browser route/board/results/keyboard/personal-edit PASS');
 }

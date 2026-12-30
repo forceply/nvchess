@@ -41,7 +41,7 @@ function RoundsList({ tour_id }: { tour_id?: string }) {
     return <p>There are currently no rounds in this tournament</p>;
 
   return (
-    <div className="feedback-list">
+    <div className="nv-list">
       {sortedRounds.map((item: any, i: number) => (
         <RoundItem
           key={item.id}

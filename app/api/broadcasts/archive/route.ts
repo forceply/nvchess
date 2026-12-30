@@ -1,3 +1,4 @@
+import {fixtureMode,fixtureArchive} from "@/lib/broadcast/synthetic-ci";
 import { NextResponse } from "next/server";
 import { getDirectBroadcastsByStatus } from "@/lib/directBroadcasts";
 import { pool } from "@/lib/db";
@@ -18,6 +19,7 @@ export async function GET(request: Request) {
       items, page, limit, totalCount, totalPages: Math.max(1, Math.ceil(totalCount / limit)), source,
     }, { headers: { "Cache-Control": "no-store" } });
 
+  if(fixtureMode()){const items=fixtureArchive.tour.name.toLowerCase().includes(term)?[fixtureArchive]:[];return response(items.slice(offset,offset+limit),items.length,"synthetic-fixture")}
   try {
     const where = `WHERE status = 'finished'
       AND ($1 = '' OR strpos(lower(concat_ws(' ', name, tour_slug,

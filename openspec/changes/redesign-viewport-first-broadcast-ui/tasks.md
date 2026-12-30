@@ -1,0 +1,5 @@
+- [x] Consistent shared shell, accessible discovery/tournament/round/game/settings layouts.
+- [x] Viewport-maximal board with fixed independently scrollable notation and engine analysis areas, mobile adaptation.
+- [x] Structured move pairs/comments/variations and immediately available guarded replay/return shortcuts.
+- [ ] Actual populated production-route desktop/mobile/WebKit, engine geometry, keyboard/zoom/contrast/no clipping and live/source/personal regression checks; inspect screenshots.
+- [ ] Independently qualified protected beta deployment; physical AT remains separately open.
