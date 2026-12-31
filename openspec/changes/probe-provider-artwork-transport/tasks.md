@@ -1,3 +1,0 @@
-- [x] Qualify the exact diagnostic URL allowlist, fixed identity, bounded body and failure behavior.
-- [ ] Test on the existing protected beta alias only without attempting provider challenge bypass.
-- [ ] Record observed result; revert the temporary beta deployment to the original exact source tree, no main change. Discuss provider permission before any UI integration.
