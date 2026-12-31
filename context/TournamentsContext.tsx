@@ -1,11 +1,15 @@
 "use client";
 import { createContext, useState, useEffect, useCallback, useRef } from "react";
+import {usePathname} from "next/navigation";
 import type {RoundSnapshot} from "../lib/broadcast/round-contract";
+import { mergeTournamentMetadata } from "../lib/broadcast/tournament-metadata";
 import { isBroadcastRoundLive } from "../utils/broadcastStatus";
 
 const TournamentsContext = createContext(null);
 
 export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
+  const pathname=usePathname();
+  const currentCatalogueStarted=useRef(false);
   // variables for managing focus in lists
   const [gameIndex, setGameIndex] = useState(-1);
   // selected team match (index into the grouped matches of the round);
@@ -32,6 +36,7 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
   const [catalogueError,setCatalogueError]=useState<string|null>(null);
   const [chesscomCoverageByStatus,setChesscomCoverageByStatus]=useState<{live:string|null;upcoming:string|null;finished:string|null}|null>(null);
   const tournamentGeneration=useRef(0);
+  const selectedTournamentId=useRef("");
   const generation=useRef(0), roundRequest=useRef<AbortController|null>(null), activeRound=useRef("");
   const [streaming, setStreaming] = useState(false);
   const [curGameUpdated, setCurGameUpdated] = useState(false);
@@ -60,7 +65,12 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
         });
         if (RENDER_DEBUG)
           console.log("updating tournaments with downloaded data");
-        setTournaments(tournamentsData);
+        setTournaments((prev:any[])=>{
+          const selected=(prev||[]).find(item=>item?.tour?.id===selectedTournamentId.current);
+          const incoming=tournamentsData.map(item=>mergeTournamentMetadata(selected,item));
+          // A late current-catalogue response must not erase the selected archive detail.
+          return selected&&!incoming.some(item=>item?.tour?.id===selected.tour.id)?[...incoming,selected]:incoming;
+        });
         setIsLoadingTour(false);
         return true;
       }
@@ -72,8 +82,15 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
   }, [RENDER_DEBUG]);
 
   useEffect(() => {
-    if(!initialTournaments.length)fetchTournaments();
-  }, [fetchTournaments]);
+    const archivedDetail=pathname.startsWith("/live/")&&new URLSearchParams(window.location.search).get("from")==="archive";
+    const needsCurrent=pathname==="/"||pathname==="/future"||(pathname.startsWith("/live/")&&!archivedDetail);
+    // Archive, its deep links and non-catalogue pages have their own data.
+    // Do not start the current provider catalogue just for their global shell.
+    if(!needsCurrent){if(!currentCatalogueStarted.current)setIsLoadingTour(false);return;}
+    if(!initialTournaments.length&&!currentCatalogueStarted.current){
+      currentCatalogueStarted.current=true;setIsLoadingTour(true);void fetchTournaments();
+    }
+  }, [fetchTournaments,pathname]);
 
   const getRoundTitle = useCallback((rawId: string) => {
     if (!rawId) return "";
@@ -119,10 +136,11 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
     return Boolean(round_item && isBroadcastRoundLive(round_item));
   }, [rounds, RENDER_DEBUG]);
 
-  const selectTournament = useCallback(async (rawId: string) => {
+  const selectTournament = useCallback(async (rawId: string, options?:{archiveMetadataOnly?:boolean;archiveDetail?:boolean}) => {
     if (!rawId) return null;
     const id = decodeURIComponent(rawId);
     const selection=++tournamentGeneration.current;
+    selectedTournamentId.current=id;
     setCurTournament(id);
 
     let tour = (tournaments || []).find((item: any) =>
@@ -130,23 +148,23 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
     );
 
     // Hydrate full tournament data (with rounds) if missing
-    if (!tour || !Array.isArray(tour.rounds) || tour.rounds.length === 0 ||
-        (!id.startsWith("chesscom:") && tour.rounds.length === 1)) {
+    if (options?.archiveMetadataOnly ? !tour : (!tour || !Array.isArray(tour.rounds) || tour.rounds.length === 0 ||
+        (!id.startsWith("chesscom:") && tour.rounds.length === 1))) {
       setIsLoadingRnd(true);
       try {
-        const res = await fetch(`/api/broadcasts/${encodeURIComponent(id)}`);
+        const res = await fetch(`/api/broadcasts/${encodeURIComponent(id)}${options?.archiveMetadataOnly?"?catalogue=archive":options?.archiveDetail?"?catalogue=archive-detail":""}`);
         if (res.ok) {
           const fullData = await res.json();
           if (selection!==tournamentGeneration.current)return null;
           if (fullData && Array.isArray(fullData.rounds)) {
-            tour = fullData;
+            tour = mergeTournamentMetadata(tour, fullData);
             setTournaments((prev: any) => {
               const existingIndex = (prev || []).findIndex((item: any) =>
                 item?.tour?.id === id || decodeURIComponent(item?.tour?.id || "") === id
               );
               if (existingIndex >= 0) {
                 const next = [...prev];
-                next[existingIndex] = fullData;
+                next[existingIndex] = mergeTournamentMetadata(prev[existingIndex],fullData);
                 return next;
               } else {
                 return [...(prev || []), fullData];

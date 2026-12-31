@@ -15,7 +15,7 @@ function getStartAt(item) {
 
 export default function FuturePage() {
   const [query,setQuery]=useState("");
-  const { setCurRound, setPageTitle, tournaments, isLoadingTour, chesscomCoverageByStatus } =
+  const { setCurRound, setPageTitle, tournaments } =
     useContext(TournamentsContext);
 
   useEffect(() => {
@@ -32,8 +32,6 @@ export default function FuturePage() {
   return (
     <>
       <BrowseSearch title="Upcoming broadcasts" label="Search broadcasts" value={query} onChange={setQuery}/>
-      {!isLoadingTour&&chesscomCoverageByStatus?.upcoming&&chesscomCoverageByStatus.upcoming!=="fresh"&&
-        <details className="nv-page-caption"><summary>Broadcast source details</summary><p>Chess.com upcoming catalogue {chesscomCoverageByStatus.upcoming==="stale"?"may be stale":chesscomCoverageByStatus.upcoming==="partial"?"has incomplete entries":"is unavailable"}.</p></details>}
       <TournamentsList items={upcoming} query={query} />
     </>
   );

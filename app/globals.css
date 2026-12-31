@@ -3,15 +3,15 @@
 @tailwind utilities;
 
 :root{
- --nv-bg:#f3f6f6;--nv-surface:#fff;--nv-elevated:#edf3f3;--nv-text:#10282b;--nv-muted:#425d61;
- --nv-border:#a5b8ba;--nv-subtle:#d8e3e3;--nv-accent:#005c55;--nv-on:#fff;--nv-selected:#d3efeb;--nv-focus:#6448c8;--nv-live:#a51d35;--nv-header:60px;
+ --nv-bg:#f5f4f1;--nv-surface:#fff;--nv-elevated:#edece8;--nv-text:#21211f;--nv-muted:#434240;
+ --nv-border:#777673;--nv-subtle:#d5d4d0;--nv-accent:#383735;--nv-on:#fff;--nv-selected:#deddda;--nv-focus:#171716;--nv-live:#681d2a;--nv-header:60px;
  color-scheme:light;
 }
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--nv-bg:#111b21;--nv-surface:#1b292f;--nv-elevated:#25363d;--nv-text:#f1f7f7;--nv-muted:#bacdd0;--nv-border:#718b91;--nv-subtle:#3d5359;--nv-accent:#8de4d2;--nv-on:#102b2b;--nv-selected:#254744;--nv-focus:#f0c974;--nv-live:#ffb4bd;color-scheme:dark}}
-:root[data-theme=black]{--nv-bg:#111b21;--nv-surface:#1b292f;--nv-elevated:#25363d;--nv-text:#f1f7f7;--nv-muted:#bacdd0;--nv-border:#718b91;--nv-subtle:#3d5359;--nv-accent:#8de4d2;--nv-on:#102b2b;--nv-selected:#254744;--nv-focus:#f0c974;--nv-live:#ffb4bd;color-scheme:dark}
-:root[data-contrast=high]{--nv-bg:#fff;--nv-surface:#fff;--nv-elevated:#f1f1f1;--nv-text:#000;--nv-muted:#171717;--nv-border:#000;--nv-subtle:#333;--nv-accent:#004e46;--nv-on:#fff;--nv-selected:#b9eee7;--nv-focus:#4315ad;--nv-live:#870019}
-:root[data-theme=black][data-contrast=high]{--nv-bg:#000;--nv-surface:#080808;--nv-elevated:#161616;--nv-text:#fff;--nv-muted:#fff;--nv-border:#fff;--nv-subtle:#a7a7a7;--nv-accent:#a6ffed;--nv-on:#000;--nv-selected:#1d4a43;--nv-focus:#ffdd66;--nv-live:#ffc7cf}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light])[data-contrast=high]{--nv-bg:#000;--nv-surface:#080808;--nv-elevated:#161616;--nv-text:#fff;--nv-muted:#fff;--nv-border:#fff;--nv-subtle:#a7a7a7;--nv-accent:#a6ffed;--nv-on:#000;--nv-selected:#1d4a43;--nv-focus:#ffdd66;--nv-live:#ffc7cf}}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--nv-bg:#1b1b1a;--nv-surface:#252523;--nv-elevated:#30302d;--nv-text:#f3f2ee;--nv-muted:#e0deda;--nv-border:#9c9b96;--nv-subtle:#484743;--nv-accent:#e3e2de;--nv-on:#1c1c1b;--nv-selected:#464542;--nv-focus:#f9f8f4;--nv-live:#fadde0;color-scheme:dark}}
+:root[data-theme=black]{--nv-bg:#1b1b1a;--nv-surface:#252523;--nv-elevated:#30302d;--nv-text:#f3f2ee;--nv-muted:#e0deda;--nv-border:#9c9b96;--nv-subtle:#484743;--nv-accent:#e3e2de;--nv-on:#1c1c1b;--nv-selected:#464542;--nv-focus:#f9f8f4;--nv-live:#fadde0;color-scheme:dark}
+:root[data-contrast=high]{--nv-bg:#fff;--nv-surface:#fff;--nv-elevated:#f1f1f1;--nv-text:#000;--nv-muted:#171717;--nv-border:#000;--nv-subtle:#333;--nv-accent:#000;--nv-on:#fff;--nv-selected:#dbdbdb;--nv-focus:#000;--nv-live:#000}
+:root[data-theme=black][data-contrast=high]{--nv-bg:#000;--nv-surface:#080808;--nv-elevated:#161616;--nv-text:#fff;--nv-muted:#fff;--nv-border:#fff;--nv-subtle:#a7a7a7;--nv-accent:#fff;--nv-on:#000;--nv-selected:#363636;--nv-focus:#fff;--nv-live:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light])[data-contrast=high]{--nv-bg:#000;--nv-surface:#080808;--nv-elevated:#161616;--nv-text:#fff;--nv-muted:#fff;--nv-border:#fff;--nv-subtle:#a7a7a7;--nv-accent:#fff;--nv-on:#000;--nv-selected:#363636;--nv-focus:#fff;--nv-live:#fff}}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;background:var(--nv-bg);color:var(--nv-text)}
 body{font-size:1.125rem;line-height:1.45}
@@ -610,3 +610,117 @@ a,button{touch-action:manipulation}
  .nv-participant-detail dd{flex:0 0 auto;max-width:46%}
  .nv-participant-detail dd[data-numeric=true]{min-width:max-content;max-width:none}
 }
+
+/* Tournament discovery: one predictable, spacious list (not a tile grid).
+   The image is supplemental: all identity/metadata remains visible as text. */
+.nv-list.nv-tournament-list {
+  gap:.7rem;
+  border:0;
+  background:transparent;
+  overflow:visible;
+  border-radius:0;
+}
+.nv-tournament-list>[role=listitem] { border:0!important; min-width:0; }
+.nv-tournament-list>[role=listitem]>a.nv-tournament-link {
+  display:grid;grid-template-columns:clamp(6.5rem,12vw,9rem) minmax(0,1fr) minmax(0,auto) 1.1rem;
+  gap:clamp(.65rem,1.5vw,1.2rem);align-items:center;min-height:7rem;
+  padding:.7rem 1.1rem .7rem .7rem;border:1px solid var(--nv-border);
+  border-radius:1rem;background:var(--nv-surface);color:var(--nv-text);
+  text-decoration:none;transition:border-color .12s,background .12s;
+}
+.nv-tournament-list>[role=listitem]>a:hover,
+.nv-tournament-list>[role=listitem]>a[aria-current=true] {background:var(--nv-selected);border-color:var(--nv-accent);}
+.nv-tournament-list>[role=listitem]>a:focus-visible {outline-offset:3px}
+.nv-tournament-art{
+  align-self:center;min-width:0;width:100%;aspect-ratio:2/1;position:relative;isolation:isolate;
+  overflow:hidden;border-radius:.65rem;border:1px solid var(--nv-subtle);background:var(--nv-elevated)
+}
+.nv-tournament-art-fallback{
+  position:absolute;inset:0;display:grid;place-items:center;color:var(--nv-accent);font-size:2.3rem;
+  background:repeating-linear-gradient(135deg,transparent,transparent 22px,var(--nv-subtle) 22px,var(--nv-subtle) 23px);
+}
+.nv-tournament-art-image {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--nv-elevated);}
+.nv-tournament-main {display:grid;gap:.28rem;min-width:0;text-align:start;overflow-wrap:anywhere}
+.nv-tournament-title {font-size:clamp(1.22rem,1.65vw,1.65rem);line-height:1.25;font-weight:800;letter-spacing:-.016em}
+.nv-tournament-secondary {font-size:clamp(1.02rem,1.2vw,1.17rem);line-height:1.35;color:var(--nv-text);font-weight:550}
+.nv-tournament-provider {font-size:1rem;font-weight:650;line-height:1.3;color:var(--nv-muted)}
+.nv-tournament-trailing {display:grid;gap:.25rem;text-align:end;font-size:1.05rem;font-weight:650;color:var(--nv-text);max-width:25ch;overflow-wrap:anywhere}
+.nv-tournament-trailing small {font-size:1rem;color:var(--nv-muted)}
+.nv-tournament-arrow {font-size:1rem;color:var(--nv-muted)}
+.nv-tournament-information {display:grid;gap:1rem;min-width:0;}
+.nv-information-overview {display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:clamp(1rem,3vw,2rem);align-items:start;padding:1.1rem;border:1px solid var(--nv-border);border-radius:1rem;background:var(--nv-surface);}
+.nv-information-art {display:grid;gap:.5rem;min-width:0;}
+.nv-tournament-art-large {aspect-ratio:16/10;border-radius:.8rem;}
+.nv-tournament-art-large .nv-tournament-art-fallback {font-size:clamp(3rem,7vw,6rem)}
+.nv-information-source {color:var(--nv-muted);font-weight:650;font-size:1.08rem}
+.nv-tournament-information h2 {font-size:1.35rem;line-height:1.3;font-weight:800;margin:0 0 .65rem;}
+.nv-information-facts {min-width:0;}
+.nv-information-facts dl {display:grid;gap:0;margin:0;}
+.nv-information-facts dl>div {display:grid;grid-template-columns:minmax(8ch,.72fr) minmax(0,1.28fr);align-items:baseline;gap:.55rem;padding:.68rem 0;border-top:1px solid var(--nv-subtle)}
+.nv-information-facts dt {color:var(--nv-muted);font-weight:650;font-size:1.04rem;overflow-wrap:anywhere}
+.nv-information-facts dd {margin:0;font-size:1.22rem;font-weight:720;line-height:1.35;overflow-wrap:anywhere;}
+.nv-information-missing {display:flex;align-items:baseline;gap:.5rem;color:var(--nv-muted);font-size:1.12rem;}
+.nv-information-missing svg {flex:none;}
+.nv-information-players,.nv-information-links {padding:1.1rem;background:var(--nv-surface);border:1px solid var(--nv-border);border-radius:1rem;}
+.nv-information-players p {white-space:pre-line;overflow-wrap:anywhere;font-size:1.2rem;margin:0}
+.nv-information-links ul {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.6rem;list-style:none;margin:0;padding:0}
+.nv-information-links a {display:flex;align-items:center;justify-content:space-between;gap:.6rem;min-height:3.4rem;padding:.75rem;border:1px solid var(--nv-border);background:var(--nv-elevated);border-radius:.65rem;color:var(--nv-text);font-weight:720;font-size:1.1rem;overflow-wrap:anywhere;}
+.nv-information-links a:hover {background:var(--nv-selected);border-color:var(--nv-accent);}
+.nv-information-links a svg {flex:none;}
+@media(max-width:720px){
+  .nv-list.nv-tournament-list{gap:.55rem}
+  .nv-tournament-list>[role=listitem]>a.nv-tournament-link {
+    grid-template-columns:clamp(3.6rem,19vw,5.3rem) minmax(0,1fr) 1rem;gap:.38rem .65rem;
+    padding:.65rem;min-height:6.4rem;border-radius:.8rem;
+  }
+  .nv-tournament-list .nv-tournament-art{grid-column:1;grid-row:1/span 2;align-self:start;margin-top:.1rem;aspect-ratio:4/3}
+  .nv-tournament-art-fallback{font-size:1.8rem}
+  .nv-tournament-main{grid-column:2;grid-row:1;gap:.18rem}
+  .nv-tournament-title{font-size:1.27rem}
+  .nv-tournament-secondary,.nv-tournament-provider,.nv-tournament-trailing,.nv-tournament-trailing small{font-size:1rem}
+  .nv-tournament-trailing{grid-column:2;grid-row:2;display:flex;flex-wrap:wrap;gap:.2rem .65rem;text-align:start;max-width:none}
+  .nv-tournament-trailing:empty{display:none}
+  .nv-tournament-arrow{grid-column:3;grid-row:1/span 2;justify-self:end}
+  .nv-information-overview{grid-template-columns:minmax(0,1fr);padding:.85rem;gap:1rem}
+  .nv-information-overview .nv-tournament-art-large{aspect-ratio:2/1}
+  .nv-information-facts dl>div{grid-template-columns:minmax(7ch,.75fr) minmax(0,1.25fr)}
+  .nv-information-players,.nv-information-links{padding:.85rem}
+}
+@media(max-width:360px){
+  .nv-tournament-list>[role=listitem]>a.nv-tournament-link{grid-template-columns:3.2rem minmax(0,1fr) .8rem;gap:.4rem}
+}
+@media(prefers-reduced-motion:reduce){.nv-tournament-link{transition:none!important}}
+@media(forced-colors:active){.nv-tournament-art,.nv-tournament-link,.nv-information-overview,.nv-information-links a{border-color:CanvasText!important}}
+
+.nv-tournament-art-image:not([data-loaded=true]){opacity:0}
+.nv-information-overview[data-artwork=false]{grid-template-columns:minmax(0,1fr);gap:.7rem}
+
+/* Selection remains explicit in monochrome: semantic aria state, strong fill, and inset edge. */
+.nv-tournament-list>[role=listitem]>a[aria-current=true]{box-shadow:inset 4px 0 var(--nv-accent);}
+
+/* At unusually small effective measure (including enlarged root fonts), the
+   event title and facts take priority over purely decorative thumbnails. One
+   shared container per list, not a container on every row. */
+.nv-list.nv-tournament-list{container-name:nv-tournament-list;container-type:inline-size}
+.nv-tournament-information{container-name:nv-information;container-type:inline-size}
+@container nv-tournament-list (max-width:18rem){
+  .nv-tournament-list>[role=listitem]>a.nv-tournament-link{
+    grid-template-columns:minmax(0,1fr) 1rem;gap:.35rem .55rem
+  }
+  .nv-tournament-list .nv-tournament-art{display:none}
+  .nv-tournament-list .nv-tournament-main,.nv-tournament-list .nv-tournament-trailing{grid-column:1}
+  .nv-tournament-list .nv-tournament-trailing{display:flex;flex-wrap:wrap;max-width:none;text-align:start;grid-row:2;gap:.2rem .65rem}
+  .nv-tournament-list .nv-tournament-trailing:empty{display:none}
+  .nv-tournament-list .nv-tournament-arrow{grid-column:2;grid-row:1/span 2}
+}
+@container nv-information (max-width:20rem){
+  .nv-information-facts dl>div{grid-template-columns:minmax(0,1fr);gap:.18rem}
+  .nv-information-facts dt{font-size:1rem}
+}
+@media(max-width:360px){
+  .nv-event-views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .nv-event-views button{min-width:0;overflow-wrap:break-word;padding:.55rem .35rem}
+}
+
+.nv-view-short{display:none}
+@media(max-width:360px){.nv-view-long{display:none}.nv-view-short{display:inline}}

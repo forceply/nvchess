@@ -111,7 +111,6 @@ export default function ArchivePage() {
                   data.totalCount
                 )} of ${data.totalCount} archived tournaments`}
           </p>
-          {data.coverage&&data.coverage.lichess!=="database"&&<p>Archive database is unavailable; results may be incomplete.</p>}
           </>
         )}
       </div>

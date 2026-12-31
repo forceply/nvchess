@@ -15,7 +15,7 @@ function getStartAt(item) {
 
 export default function Home() {
   const [query,setQuery]=useState("");
-  const { setCurRound, setPageTitle, tournaments, isLoadingTour, chesscomCoverageByStatus } =
+  const { setCurRound, setPageTitle, tournaments } =
     useContext(TournamentsContext);
 
   useEffect(() => {
@@ -33,8 +33,6 @@ export default function Home() {
   return (
     <>
       <BrowseSearch title="Live broadcasts" label="Search broadcasts" value={query} onChange={setQuery}/>
-      {!isLoadingTour&&chesscomCoverageByStatus?.live&&chesscomCoverageByStatus.live!=="fresh"&&
-        <details className="nv-page-caption"><summary>Broadcast source details</summary><p>Chess.com live catalogue {chesscomCoverageByStatus.live==="stale"?"may be stale":chesscomCoverageByStatus.live==="partial"?"has incomplete entries":"is unavailable"}.</p></details>}
       <TournamentsList items={liveTournaments} query={query} />
     </>
   );

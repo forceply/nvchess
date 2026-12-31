@@ -31,12 +31,17 @@ for(const [name,engine,width,height] of cases){
   await page.goto(base+"/");await page.getByText("Synthetic accessibility fixture",{exact:true}).waitFor();
   assert.equal(await page.getByText("Broadcast source details",{exact:true}).count(),0);
   await page.goto(base+"/future");await page.getByText("Synthetic upcoming championship",{exact:true}).waitFor();
-  const coverage=page.getByText("Broadcast source details",{exact:true});await coverage.waitFor();
-  assert(!(await page.getByText("Chess.com upcoming catalogue has incomplete entries.").isVisible()));
-  await coverage.click();await page.getByText("Chess.com upcoming catalogue has incomplete entries.").waitFor();
+  assert.equal(await page.getByText("Broadcast source details",{exact:true}).count(),0);
+  assert.equal(await page.getByText("Chess.com upcoming catalogue has incomplete entries.").count(),0);
+  assert.equal(await page.getByText(/Showing the last verified catalogue/).count(),0);
+  // A usable catalogue stays clean even with provider-level partial diagnostics.
+  assert(await page.getByRole("list",{name:"Broadcast tournaments"}).isVisible());
   await page.unroute("**/api/broadcasts?scope=current");
   // Archive is an independent list even if the current provider catalogue fails.
   await page.route("**/api/broadcasts?scope=current",route=>route.fulfill({status:503,body:"unavailable"}));
+  await page.goto(base+"/");
+  await page.getByText("Broadcasts temporarily unavailable.",{exact:true}).waitFor();
+  assert(await page.getByRole("button",{name:"Try again"}).isVisible());
   await page.goto(base+"/archive");
   await page.getByText("Synthetic completed Chess.com event",{exact:true}).waitFor();
   const link=page.getByRole("link").filter({hasText:"Synthetic completed Chess.com event"});
@@ -48,7 +53,7 @@ for(const [name,engine,width,height] of cases){
   await page.goto(base+destination);
   const parent=page.getByRole("link",{name:"Back to archive"});
   await parent.waitFor();assert.equal(await parent.getAttribute("href"),"/archive");
-  await parent.click();await page.getByText("Synthetic completed Chess.com event",{exact:true}).waitFor();
+  await parent.click();await page.getByRole("list",{name:"Broadcast tournaments"}).getByRole("link",{name:/Synthetic completed Chess.com event/}).waitFor();
   await page.unroute("**/api/broadcasts?scope=current");
   await page.keyboard.press("/");
   await page.getByRole("searchbox").fill("completed");

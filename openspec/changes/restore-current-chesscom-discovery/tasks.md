@@ -1,0 +1,5 @@
+- [x] Independently inspect original PR12 exact diff, hosted evidence and bounded actual provider behavior.
+- [x] Integrate PR12 with discovery/Information/neutral appearance while preserving original authorship.
+- [x] Correct sparse optional metadata, numeric-string counts, conflict/partial coverage and redundant schedule lookup risks.
+- [ ] Qualify final exact combined source with strict OpenSpec, native TypeScript/Jest, production fixture build and browser regressions.
+- [ ] Hosted exact combined source and real client accessibility/provider-media review; owner approval required for beta integration.

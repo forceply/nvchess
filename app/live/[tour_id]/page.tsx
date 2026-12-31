@@ -1,6 +1,7 @@
 "use client";
 import RoundsList from "../../../components/RoundsList";
 import TournamentResults from "../../../components/TournamentResults";
+import TournamentInformation from "../../../components/TournamentInformation";
 import type {ResultView} from "../../../lib/results/contracts";
 import { useEffect, useContext } from "react";
 import TournamentsContext from "../../../context/TournamentsContext";
@@ -10,9 +11,12 @@ function TournamentPage() {
   const params = useParams();
   const path=usePathname(),query=useSearchParams(),router=useRouter();
   const asked=query.get("view");
-  const view: "rounds"|ResultView=asked==="standings"||asked==="pairings"||asked==="starting_list"||asked==="schedule"?asked:"rounds";
+  type TournamentView="rounds"|"information"|ResultView;
+  const view: TournamentView=asked==="information"||asked==="standings"||asked==="pairings"||asked==="starting_list"||asked==="schedule"?asked:"rounds";
   const detail=(view==="standings"||view==="starting_list")&&Boolean(query.get("participant"));
-  const setView=(next:"rounds"|ResultView)=>{const q=new URLSearchParams(query.toString());["participant","q","page","focus"].forEach(k=>q.delete(k));if(next==="rounds")q.delete("view");else q.set("view",next);router.replace(path+(q.size?"?"+q.toString():""),{scroll:false})};
+  const setView=(next:TournamentView)=>{const q=new URLSearchParams(query.toString());["participant","q","page","focus"].forEach(k=>q.delete(k));if(next==="rounds")q.delete("view");else q.set("view",next);router.replace(path+(q.size?"?"+q.toString():""),{scroll:false})};
+  const fromArchive=query.get("from")==="archive";
+  const archiveInformation=view==="information"&&fromArchive;
   const rawTourId = params?.tour_id;
   const tour_id = Array.isArray(rawTourId)
     ? decodeURIComponent(rawTourId[0])
@@ -32,19 +36,19 @@ function TournamentPage() {
   useEffect(() => {
     if (RENDER_DEBUG) console.log("TournamentPage useEffect is called");
     if (tour_id) {
-      selectTournament(tour_id);
+      selectTournament(tour_id,{archiveMetadataOnly:archiveInformation,archiveDetail:fromArchive});
       setPageTitle(getTournamentTitle(tour_id));
     }
     setGameIndex(0);
-  }, [tour_id]);
+  }, [tour_id,archiveInformation,fromArchive]);
 
   return (
     <section className="nv-event-hub">
       {!detail&&<h1 className="sr-only">{getTournamentTitle(tour_id)||"Tournament"}</h1>}
       {!detail&&<nav aria-label="Tournament views" className="nv-event-views">
-        {([['rounds','Rounds'],['standings','Standings'],['pairings','Pairings'],['starting_list','Starting list'],['schedule','Schedule']] as const).map(([id,label])=><button key={id} type="button" aria-pressed={view===id} onClick={()=>setView(id)}>{label}</button>)}
+        {([['rounds','Rounds'],['information','Information'],['standings','Standings'],['pairings','Pairings'],['starting_list','Starting list'],['schedule','Schedule']] as const).map(([id,label])=><button key={id} type="button" aria-pressed={view===id} aria-label={id==="information"?label:undefined} onClick={()=>setView(id)}>{id==="information"?<><span className="nv-view-long">{label}</span><span className="nv-view-short" aria-hidden="true">Info</span></>:label}</button>)}
       </nav>}
-      {view==='rounds'?<RoundsList tour_id={tour_id}/>:tour_id?<TournamentResults key={tour_id+":"+view} tourId={tour_id} view={view}/>:<p>Broadcast not found.</p>}
+      {view==='rounds'?<RoundsList tour_id={tour_id}/>:view==='information'&&tour_id?<TournamentInformation tourId={tour_id}/>:tour_id&&view!=='information'?<TournamentResults key={tour_id+":"+view} tourId={tour_id} view={view}/>:<p>Broadcast not found.</p>}
     </section>
   );
 }

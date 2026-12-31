@@ -26,7 +26,7 @@ describe("completed provider discovery and bounded archive",()=>{
   });
   try{
    const [a,b]=await Promise.all([fetchChesscomCatalogue("all",true),fetchChesscomCatalogue("all",true)]);
-   expect(calls).toBe(4);expect(a).toEqual(b);
+   expect(calls).toBe(5);expect(a).toEqual(b);
    expect(a.coverage).toBe("fresh");expect(a.ingestionComplete).toBe(true);expect(a.observations.map(x=>x.identity.numericId)).toEqual([1,2,3]);expect(a.items.map(x=>[x.tour.id,x.status])).toEqual([
     ["chesscom:blitz-open","finished"],["chesscom:blitz-women","finished"],["chesscom:future","upcoming"]]);
    expect(archiveCandidates(a.items,"blitz",now).map(x=>x.tour.id)).toEqual(["chesscom:blitz-open","chesscom:blitz-women"]);
@@ -35,7 +35,7 @@ describe("completed provider discovery and bounded archive",()=>{
    phase=2;const stale=await fetchChesscomCatalogue("all",true);expect(stale.coverage).toBe("stale");expect(stale.observations).toEqual([]);expect(stale.items).toEqual(partial.items);
    const before=calls;await fetchChesscomCatalogue("all");expect(calls).toBe(before);
    phase=4;const incomplete=await fetchChesscomCatalogue("all",true);expect(incomplete.coverage).toBe("partial");expect(incomplete.observations.map(x=>x.item.tour.id)).toEqual(["chesscom:blitz-open"]);expect(incomplete.items.map(x=>x.tour.id)).toEqual(["chesscom:blitz-open","chesscom:blitz-women"]);
-   phase=3;const indexFailure=await fetchChesscomCatalogue("all",true);expect(indexFailure.coverage).toBe("partial");expect(indexFailure.observations).toEqual([]);expect(indexFailure.items.map(x=>x.tour.id)).toEqual(expect.arrayContaining(["chesscom:blitz","chesscom:blitz-open","chesscom:blitz-women"]));
+   phase=3;const indexFailure=await fetchChesscomCatalogue("all",true);expect(indexFailure.coverage).toBe("partial");expect(indexFailure.observations).toEqual([]);expect(indexFailure.items.map(x=>x.tour.id)).toEqual(["chesscom:blitz-open","chesscom:blitz-women"]); // verified children survive without a duplicate completed parent
    phase=5;const scoped=await fetchChesscomCatalogue("all",true);
    expect(scoped.coverage).toBe("partial");
    expect(scoped.coverageByStatus).toEqual({live:"fresh",upcoming:"partial",finished:"fresh"});

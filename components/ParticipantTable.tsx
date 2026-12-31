@@ -9,7 +9,7 @@ import {detailHref,listPage} from "../lib/results/participant-navigation";
 
 const size=25;
 function DisplayCell({cell}:{cell:Cell}){return cell.missing&&cell.text!==cell.missing?<span><span aria-hidden="true">{cell.text}</span><span className="sr-only">{cell.missing}</span></span>:<>{cell.text}</>}
-const colWidth=(col:ParticipantColumn)=>col.key==="rank"?4.5:col.key==="name"?0:col.key==="title"?4.5:col.key==="federation"?6.5:col.key==="club_or_city"?10:col.key==="fide_id"?7:col.key.startsWith("extra:")&&col.numeric?5.5:col.numeric?6.5:8;
+const colWidth=(col:ParticipantColumn)=>col.key==="rank"?4.5:col.key==="name"?0:col.key==="title"?4.5:col.key==="federation"?8:col.key==="club_or_city"?10:col.key==="fide_id"?7:col.key.startsWith("extra:")&&col.numeric?5.5:col.numeric?6.5:8;
 
 export default function ParticipantTable({view,tourId}:{view:ParticipantView;tourId:string}){
  const path=usePathname(),query=useSearchParams(),{setResultDetailTitle}=useContext(TournamentsContext);
