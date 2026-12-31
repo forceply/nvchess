@@ -461,22 +461,53 @@ export function mapRoomToStoredBroadcast(
   };
 }
 
-/**
- * Fetches Chess.com event list from searchv2.
- */
-export async function fetchChesscomRawEvents(
-  filter: "live" | "upcoming" | "past" = "live"
-): Promise<any[]> {
-  const bodyPayload: Record<string, any> = {};
+const LIVE_CURRENT_SIZE = 50;
+const PAST_EVENTS_SIZE = 20;
+const MAX_CURRENT_EVENT_WINDOW_MS = 2 * 366 * 24 * 60 * 60 * 1000;
+const MAX_INDEX_EXPANSIONS_PER_BUCKET = 12;
 
-  if (filter === "live") {
-    bodyPayload.home = true;
-  } else if (filter === "upcoming") {
-    bodyPayload.timeFilter = "upcoming";
-  } else if (filter === "past") {
-    bodyPayload.timeFilter = "past";
+export function isQualifyingCurrentChesscomEvent(event: any): boolean {
+  if (!event || typeof event.slug !== "string" || !event.slug || typeof event.name !== "string" || !event.name) {
+    return false;
   }
+  if (typeof event.playerCount !== "number" || !Number.isFinite(event.playerCount) || event.playerCount <= 0) {
+    return false;
+  }
+  const startMs = typeof event.startAt === "string" ? Date.parse(event.startAt) : NaN;
+  const endMs = typeof event.endAt === "string" ? Date.parse(event.endAt) : NaN;
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) {
+    return false;
+  }
+  return endMs - startMs <= MAX_CURRENT_EVENT_WINDOW_MS;
+}
 
+/**
+ * Merges curated `home: true` entries with filtered `timeFilter: "current"`
+ * entries, keeping featured home items first (including concluded ones for
+ * archive discovery) and deduplicating by slug.
+ */
+export function mergeChesscomLiveResults(homeResults: any[], currentResults: any[]): any[] {
+  const merged: any[] = [];
+  const seen = new Set<string>();
+  for (const entry of homeResults) {
+    const slug = entry?.event?.slug;
+    if (typeof slug === "string" && slug) {
+      if (seen.has(slug)) continue;
+      seen.add(slug);
+    }
+    merged.push(entry);
+  }
+  for (const entry of currentResults) {
+    const ev = entry?.event;
+    if (!isQualifyingCurrentChesscomEvent(ev)) continue;
+    if (seen.has(ev.slug)) continue;
+    seen.add(ev.slug);
+    merged.push(entry);
+  }
+  return merged;
+}
+
+async function postChesscomSearch(bodyPayload: Record<string, any>): Promise<any[]> {
   const response = await fetch(`${CHESSCOM_API_BASE}/searchv2`, {
     method: "POST",
     headers: {
@@ -494,6 +525,49 @@ export async function fetchChesscomRawEvents(
   const data = await response.json();
   if (!Array.isArray(data?.results)) throw new Error('Invalid Chess.com search response');
   return data.results;
+}
+
+async function fetchChesscomSearchSlice(
+  filter: "live" | "upcoming" | "past"
+): Promise<{ results: any[]; partial: boolean }> {
+  if (filter === "live") {
+    const [homeRes, currentRes] = await Promise.allSettled([
+      postChesscomSearch({ home: true }),
+      postChesscomSearch({ timeFilter: "current", size: LIVE_CURRENT_SIZE }),
+    ]);
+    if (homeRes.status === "rejected" && currentRes.status === "rejected") {
+      throw homeRes.reason;
+    }
+    const homeItems = homeRes.status === "fulfilled" ? homeRes.value : [];
+    const currentItems = currentRes.status === "fulfilled" ? currentRes.value : [];
+    return {
+      results: mergeChesscomLiveResults(homeItems, currentItems),
+      partial: homeRes.status === "rejected" || currentRes.status === "rejected",
+    };
+  }
+  if (filter === "upcoming") {
+    return {
+      results: await postChesscomSearch({ timeFilter: "upcoming" }),
+      partial: false,
+    };
+  }
+  return {
+    results: await postChesscomSearch({
+      timeFilter: "past",
+      sortBy: "endDate",
+      size: PAST_EVENTS_SIZE,
+    }),
+    partial: false,
+  };
+}
+
+/**
+ * Fetches Chess.com event list from searchv2.
+ */
+export async function fetchChesscomRawEvents(
+  filter: "live" | "upcoming" | "past" = "live"
+): Promise<any[]> {
+  return (await fetchChesscomSearchSlice(filter)).results;
 }
 
 /**
@@ -572,15 +646,16 @@ async function loadCatalogueBucket(filter:CatalogueBucket,force:boolean):Promise
   const promise=(async()=>{
     try {
       const deadline=Date.now()+15_000;
-      const raw=await fetchChesscomRawEvents(filter);
+      const {results:raw,partial:sourcePartial}=await fetchChesscomSearchSlice(filter);
       const output:StoredBroadcast[]=[];
       const observations:ObservedChesscom[]=[];
-      let identityComplete=true;
+      let identityComplete=!sourcePartial;
+      let indexExpansions=0;
       const numericId=(value:unknown):number|null=>{const id=typeof value==="string"&&/^[1-9][0-9]*$/.test(value)?Number(value):value;return typeof id==="number"&&Number.isSafeInteger(id)&&id>0?id:null;};
       const observe=(item:StoredBroadcast,kind:"room"|"event",id:unknown)=>{const numeric=numericId(id);if(numeric===null){identityComplete=false;return;}observations.push({item,identity:{kind,numericId:numeric},observedAt:new Date(Date.now()).toISOString()});};
       const seen=new Set<string>();
-      let partial=false;
-      const affected=new Set<BroadcastStatus>();
+      let partial=sourcePartial;
+      const affected=new Set<BroadcastStatus>(sourcePartial?bucketScope[filter]:[]);
       const markPartial=(event?:{startAt?:string;endAt?:string})=>{
         partial=true;
         if(event&&knownCatalogueWindow(event)){
@@ -598,25 +673,28 @@ async function loadCatalogueBucket(filter:CatalogueBucket,force:boolean):Promise
         if(seen.has(ev.slug))continue;seen.add(ev.slug);
         if(Array.isArray(ev.schedules))schedulesCache.set(ev.slug,ev.schedules);
         if(typeof ev.roomIds==="string"&&ev.roomIds.includes("|")){
-          try{
-            const data=await catalogueIndex(ev.slug,deadline);
-            if(Array.isArray(data?.rooms)&&data.rooms.length){
-              const rooms=data.rooms.filter(r=>typeof r?.slug==="string"&&r.slug&&typeof r.name==="string"&&knownCatalogueWindow(r));
-              if(rooms.length){
-                if(rooms.length!==data.rooms.length||rooms.length!==ev.roomIds.split("|").filter(Boolean).length)markPartial(ev);
-                for(const room of rooms){
-                  if(Array.isArray(ev.schedules))schedulesCache.set(room.slug,ev.schedules);
-                  const member=numericId(room.id)!==null&&ev.roomIds.split("|").some(id=>numericId(id)===numericId(room.id));
-                  const item=mapRoomToStoredBroadcast(room,[],data.index?.name||ev.name,[],ev.schedules,member?ev:undefined);
-                  output.push(item);
-                  // A returned stable numeric room must also be advertised by
-                  // its parent when the parent lists room IDs.
-                  if(member)observe(item,"room",room.id);else identityComplete=false;
+          if(indexExpansions<MAX_INDEX_EXPANSIONS_PER_BUCKET&&Date.now()<deadline){
+            indexExpansions++;
+            try{
+              const data=await catalogueIndex(ev.slug,deadline);
+              if(Array.isArray(data?.rooms)&&data.rooms.length){
+                const rooms=data.rooms.filter(r=>typeof r?.slug==="string"&&r.slug&&typeof r.name==="string"&&knownCatalogueWindow(r));
+                if(rooms.length){
+                  if(rooms.length!==data.rooms.length||rooms.length!==ev.roomIds.split("|").filter(Boolean).length)markPartial(ev);
+                  for(const room of rooms){
+                    if(Array.isArray(ev.schedules))schedulesCache.set(room.slug,ev.schedules);
+                    const member=numericId(room.id)!==null&&ev.roomIds.split("|").some(id=>numericId(id)===numericId(room.id));
+                    const item=mapRoomToStoredBroadcast(room,[],data.index?.name||ev.name,[],ev.schedules,member?ev:undefined);
+                    output.push(item);
+                    // A returned stable numeric room must also be advertised by
+                    // its parent when the parent lists room IDs.
+                    if(member)observe(item,"room",room.id);else identityComplete=false;
+                  }
+                  continue;
                 }
-                continue;
               }
-            }
-          }catch{/* The genuine parent event remains a limited fallback. */}
+            }catch{/* The genuine parent event remains a limited fallback. */}
+          }
           markPartial(ev);
         }
         if(!knownCatalogueWindow(ev)){markPartial();continue;}
