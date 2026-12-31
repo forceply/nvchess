@@ -1,9 +1,15 @@
-// Transport experiment only. Do not use as a public image proxy.
+// Temporary protected beta transport experiment only. Never use as a public image proxy.
 // Lichess signs the ordered query; accept the API's exact Large thumbnail form.
 const MAX_BYTES = 2 * 1024 * 1024;
 const DEADLINE_MS = 3500;
 const SIGNED_LARGE = /^https:\/\/image\.lichess\.org\/display\?fmt=(webp|png)&h=400&op=thumbnail&path=([A-Za-z0-9_-]{1,128}\.(?:webp|png|jpe?g))&w=800&sig=[a-f0-9]{40}$/;
 type Format = "png" | "webp";
+
+export function allowBetaArtworkProbe(input:{vercel?:string;environment?:string;branch?:string;host:string;query:string;id:string;method:string}):boolean {
+  return input.vercel==="1" && input.environment==="production" &&
+    input.branch==="beta" && input.host==="beta.nvchess.com" &&
+    input.method==="GET" && input.query==="" && input.id==="JRBzfq7p";
+}
 
 export function validateStoredLichessArtwork(value: unknown): {url:string;format:Format}|null {
   if (typeof value !== "string" || value.length > 256) return null;
@@ -44,9 +50,9 @@ function dimensions(bytes:Uint8Array,format:Format):[number,number]|null {
 }
 
 type FailureReason="invalid-url"|"challenge"|"upstream-status"|"restricted-corp"|"private-response"|"invalid-type"|"too-large"|"invalid-image"|"network";
-type Failure={ok:false;reason:FailureReason;upstreamStatus?:number;corp?:string};
+type Failure={ok:false;reason:FailureReason;upstreamStatus?:number;corp?:string;upstreamContentType?:string};
 export type ProbeResult=Failure|{ok:true;bytes:Uint8Array;contentType:string;upstreamStatus:200;corp?:string};
-const fail=(reason:FailureReason,upstreamStatus?:number,corp?:string):Failure=>({ok:false,reason,upstreamStatus,corp});
+const fail=(reason:FailureReason,upstreamStatus?:number,corp?:string,upstreamContentType?:string):Failure=>({ok:false,reason,upstreamStatus,corp,upstreamContentType});
 
 export async function probePublicLichessArtwork(storedUrl:unknown,request:typeof fetch=fetch):Promise<ProbeResult>{
   const approved=validateStoredLichessArtwork(storedUrl);
@@ -61,9 +67,11 @@ export async function probePublicLichessArtwork(storedUrl:unknown,request:typeof
     const status=response.status;
     const rawCorp=response.headers.get("cross-origin-resource-policy")?.trim().toLowerCase();
     const corp=rawCorp&&["cross-origin","same-site","same-origin"].includes(rawCorp)?rawCorp:undefined;
+    const rawType=response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+    const observedType=rawType&&["image/png","image/webp","image/jpeg","text/html","text/plain","application/json"].includes(rawType)?rawType:rawType?"other":undefined;
     const reject=async(reason:FailureReason)=>{
       await response.body?.cancel().catch(()=>{});
-      return fail(reason,status,corp);
+      return fail(reason,status,corp,observedType);
     };
     if(response.headers.get("cf-mitigated")?.toLowerCase()==="challenge")return reject("challenge");
     if(status!==200)return reject("upstream-status");

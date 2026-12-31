@@ -1,5 +1,5 @@
 import {describe,expect,it,jest} from "@jest/globals";
-import {probePublicLichessArtwork,validateStoredLichessArtwork} from "../broadcast/lichess-artwork-probe";
+import {allowBetaArtworkProbe,probePublicLichessArtwork,validateStoredLichessArtwork} from "../broadcast/lichess-artwork-probe";
 
 // Authored solid-color 800×400 fixtures. No third-party image bytes or real IDs.
 const WEBP=Uint8Array.from(Buffer.from("UklGRm4CAABXRUJQVlA4IGICAABwRgCdASogA5ABPu12u1appyajoAgBMB2JaW7hd2EbQAwwi5OQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZMQADligxYoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","base64"));
@@ -8,6 +8,13 @@ const url="https://image.lichess.org/display?fmt=webp&h=400&op=thumbnail&path=sy
 const pngUrl=url.replace("fmt=webp","fmt=png").replace("synthetic.webp","synthetic.png");
 const request=(body:BodyInit|null,headers:Record<string,string>={},status=200)=>jest.fn(async (_input:RequestInfo|URL,_init?:RequestInit)=>new Response(body,{status,headers}));
 describe("bounded public provider artwork probe",()=>{
+  it("allows only the existing protected beta branch, hostname and fixed ID, never a query",()=>{
+    const exact={vercel:"1",environment:"production",branch:"beta",host:"beta.nvchess.com",query:"",id:"JRBzfq7p",method:"GET"};
+    expect(allowBetaArtworkProbe(exact)).toBe(true);
+    for(const invalid of [{vercel:undefined},{environment:"preview"},{branch:"main"},{branch:undefined},
+      {host:"nvchess.com"},{host:"beta.nvchess.com.invalid"},{host:"nvchess-beta.vercel.app"},
+      {query:"?url=https://example.com"},{id:"another1"},{method:"HEAD"},{method:"POST"}])expect(allowBetaArtworkProbe({...exact,...invalid})).toBe(false);
+  });
   it("preserves exact signed URL and refuses arbitrary host, path, dimensions, query order and credentials",()=>{
     expect(validateStoredLichessArtwork(url)).toEqual({url,format:"webp"});
     for(const value of [
