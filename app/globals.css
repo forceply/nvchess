@@ -602,3 +602,11 @@ a,button{touch-action:manipulation}
 .nv-participant-legend dl>div{display:grid;grid-template-columns:7rem minmax(0,1fr);gap:.6rem;align-items:baseline}
 .nv-participant-legend dt{font-weight:750}
 @media(max-width:720px){.nv-participant-legend{display:none}}
+
+.nv-detail-meaning{display:block;font-size:.95rem;font-weight:550;line-height:1.35;margin-top:.25rem;overflow-wrap:anywhere}
+.nv-participant-detail dd[data-numeric=true]{white-space:nowrap;overflow-wrap:normal;font-variant-numeric:tabular-nums}
+@media(max-width:720px){
+ .nv-participant-detail dt{flex:1;min-width:0}
+ .nv-participant-detail dd{flex:0 0 auto;max-width:46%}
+ .nv-participant-detail dd[data-numeric=true]{min-width:max-content;max-width:none}
+}
