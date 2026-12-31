@@ -33,3 +33,7 @@ through the shared client shell. Return to Live/Upcoming starts that catalogue o
 demand. Provider coverage remains in headers and existing server receipts; usable
 catalogues do not render technical status panels. Explicit user navigation into a
 broadcast round may still request its actual games.
+
+The footer current-catalogue Refresh action is visible only in Live and Upcoming,
+not in Archive, archived detail or unrelated screens. The action never represents
+an archive refresh.

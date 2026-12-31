@@ -79,7 +79,8 @@ for(const [name,engine,width,height] of cases){
     await page.getByRole("link",{name:new RegExp(names[0])}).waitFor();
     assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue("--nv-bg").trim().toLowerCase()),"#f5f4f1");
     assert.equal(await page.getByRole("list",{name:"Broadcast tournaments"}).getByRole("listitem").count(),8);
-    assert.equal(await page.locator(".nv-tournament-provider").filter({hasText:/· Live/}).count(),0); // category only, never repeated per row
+    assert.equal(await page.locator(".nv-tournament-provider").filter({hasText:/· Live/}).count(),0);
+    assert.equal(await page.getByRole("button",{name:"Refresh",exact:true}).count(),1); // category only, never repeated per row
     const links=page.getByRole("list",{name:"Broadcast tournaments"}).getByRole("link");
     assert.equal(await links.count(),8);
     await page.locator(".nv-tournament-art-image[data-loaded=true]").first().waitFor();
@@ -143,6 +144,7 @@ for(const [name,engine,width,height] of cases){
     const beforeArchiveCurrent=requests.filter(u=>u.includes("/api/broadcasts?scope=current")).length;
     await page.goto(base+"/archive");
     await page.getByRole("list",{name:"Broadcast tournaments"}).getByRole("link").first().waitFor();
+    assert.equal(await page.getByRole("button",{name:"Refresh",exact:true}).count(),0,"current refresh is not presented as archive refresh");
     await page.screenshot({animations:"disabled",path:`${screenshots}/${name}-archive.png`});
     // Direct archived information remains usable while online catalogue fails.
     await page.route("**/api/broadcasts?scope=current",route=>route.fulfill({status:503,body:"Unavailable"}));
@@ -154,6 +156,7 @@ for(const [name,engine,width,height] of cases){
     assert.equal(await page.getByRole("button",{name:"Information",exact:true}).getAttribute("aria-pressed"),"true");
     assert.equal(await page.getByText(/Broadcast catalogue unavailable/).count(),0);
     assert.equal(await page.getByRole("link",{name:"Back to archive"}).getAttribute("href"),"/archive");
+    assert.equal(await page.getByRole("button",{name:"Refresh",exact:true}).count(),0,"archived Information does not expose an unrelated provider refresh");
     await page.screenshot({animations:"disabled",path:`${screenshots}/${name}-archive-information.png`,fullPage:true});
     if(name==="mobile"){
       await page.setViewportSize({width:320,height:700});

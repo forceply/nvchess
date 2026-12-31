@@ -53,3 +53,7 @@ being listed.
 - **WHEN** an upcoming page contains valid events while one provider observation is partial or stale
 - **THEN** the valid events remain usable with a quiet source label and no technical diagnostic panel
 - **AND** the server metadata retains its coverage evidence for engineering.
+
+#### Scenario: An archived event is displayed
+- **WHEN** a spectator opens Archive or an archived detail
+- **THEN** the shell does not display an unrelated current-provider Refresh action.
