@@ -12,3 +12,16 @@ The game board SHALL align both player identity start positions and live clock t
 #### Scenario: Flip board
 - **WHEN** orientation is flipped
 - **THEN** player identity and clock columns remain aligned without new controls.
+
+### Requirement: Contextual broadcast navigation
+Nested tournament, round, match, and game pages SHALL expose one compact contextual Back and Home toolbar replacing the top-level category navigation. Existing accessibility, theme, help, and settings controls remain reachable.
+
+#### Scenario: Navigate into a tournament from a category
+- **WHEN** a visitor opens a tournament from Live, Upcoming, or Archive and navigates deeper
+- **THEN** parent links preserve that originating category and relevant match parent
+- **AND** no duplicate page-level Back link is rendered.
+
+#### Scenario: Open a direct deep link
+- **WHEN** there is no originating category in the URL
+- **THEN** the parent route is deterministic
+- **AND** tournament parent uses the known event status, with Live as a safe fallback until the source is known.
