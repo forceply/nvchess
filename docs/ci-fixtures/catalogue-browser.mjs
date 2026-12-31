@@ -21,12 +21,35 @@ for(const [name,engine,width,height] of cases){
   await page.goto(base+"/");
   await page.getByText("Synthetic accessibility fixture",{exact:true}).waitFor();
   assert.equal(await page.getByText("Synthetic completed Chess.com event",{exact:true}).count(),0);
-  await page.getByText("Chess.com: no live broadcasts.",{exact:true}).waitFor();
+  assert.equal(await page.getByText("Broadcast source details",{exact:true}).count(),0);
+  // Simulate a genuine upcoming-only index failure through the actual
+  // catalogue response headers. The unrelated Live page must remain quiet.
+  await page.route("**/api/broadcasts?scope=current",async route=>{
+    const response=await route.fetch();
+    await route.fulfill({response,headers:{...response.headers(),"x-nvchess-chesscom-coverage":"partial","x-nvchess-chesscom-live-coverage":"fresh","x-nvchess-chesscom-upcoming-coverage":"partial","x-nvchess-chesscom-finished-coverage":"fresh"}});
+  });
+  await page.goto(base+"/");await page.getByText("Synthetic accessibility fixture",{exact:true}).waitFor();
+  assert.equal(await page.getByText("Broadcast source details",{exact:true}).count(),0);
+  await page.goto(base+"/future");await page.getByText("Synthetic upcoming championship",{exact:true}).waitFor();
+  const coverage=page.getByText("Broadcast source details",{exact:true});await coverage.waitFor();
+  assert(!(await page.getByText("Chess.com upcoming catalogue has incomplete entries.").isVisible()));
+  await coverage.click();await page.getByText("Chess.com upcoming catalogue has incomplete entries.").waitFor();
+  await page.unroute("**/api/broadcasts?scope=current");
+  // Archive is an independent list even if the current provider catalogue fails.
+  await page.route("**/api/broadcasts?scope=current",route=>route.fulfill({status:503,body:"unavailable"}));
   await page.goto(base+"/archive");
   await page.getByText("Synthetic completed Chess.com event",{exact:true}).waitFor();
   const link=page.getByRole("link").filter({hasText:"Synthetic completed Chess.com event"});
-  assert.equal(await link.getAttribute("href"),"/live/chesscom%3Asynthetic-completed-event");
+  assert.equal(await link.getAttribute("href"),"/live/chesscom%3Asynthetic-completed-event?from=archive");
   assert((await link.textContent()).includes("Chess.com"));
+  assert.equal(await page.getByText(/Chess.com: .*catalogue/i).count(),0);
+  assert.equal(await page.getByText("Broadcast source details",{exact:true}).count(),0);
+  const destination=await link.getAttribute("href");
+  await page.goto(base+destination);
+  const parent=page.getByRole("link",{name:"Back to archive"});
+  await parent.waitFor();assert.equal(await parent.getAttribute("href"),"/archive");
+  await parent.click();await page.getByText("Synthetic completed Chess.com event",{exact:true}).waitFor();
+  await page.unroute("**/api/broadcasts?scope=current");
   await page.keyboard.press("/");
   await page.getByRole("searchbox").fill("completed");
   const completedSearch=page.waitForResponse(r=>r.url().includes("/api/broadcasts/archive?search=completed")&&r.status()===200);

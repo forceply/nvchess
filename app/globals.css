@@ -413,3 +413,58 @@ a,button{touch-action:manipulation}
  .nv-standings-table td strong,.nv-standings-table td:first-child,.nv-standings-table td:nth-child(n+3):not(:has(details)),.nv-list .nv-card:has(.nv-card-index)>.nv-card-meta{font-size:1.2rem}
  .nv-list .nv-card:has(.nv-card-index)>.nv-card-meta{min-width:0}
 }
+
+/* The two player strips share identity and trailing-clock alignment without
+   adding redundant controls. Logical dimensions preserve directionality. */
+.nv-player-end-action{display:flex;justify-content:flex-end;align-items:center;flex:none;min-inline-size:44px}
+.nv-player-end-action[data-live=true]{inline-size:4rem}
+.nv-player-end-action[data-live=true] .nv-return-live{inline-size:100%}
+
+
+/* Contextual game header replaces the ordinary navbar, never another row.
+   Round navigation no longer reduces either player's name width. */
+.nv-header-leading{display:flex;align-items:center;gap:.4rem;min-width:0;justify-self:start}
+.nv-game-header .nv-brand{display:grid;place-items:center;inline-size:44px;min-inline-size:44px;min-height:44px}
+.nv-game-back{display:grid;place-items:center;min-inline-size:44px;min-height:44px;border-radius:10px;border:1px solid var(--nv-border)}
+.nv-game-back:hover{background:var(--nv-elevated)}
+.nv-game-header-result{justify-self:center}
+@media(min-width:721px){
+ .nv-game-workspace .nv-player-end-action:not([data-live=true]) .nv-result-badge{display:none}
+}
+@media(max-width:720px){
+ .nv-game-header-result{display:none}
+ .nv-game-header .nv-header-leading{gap:.2rem}
+}
+
+
+/* Category context already lives in the navbar. Search shares that single row;
+   when expanded, secondary chrome yields space and is restored on close. */
+.nv-mobile-category{display:none}
+.nv-browse-navbar{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+.nv-navbar-search-slot{min-width:0;flex:none}
+.nv-navbar-search-slot .nv-search-toggle{border:0;background:transparent}
+.nv-navbar-search-slot .nv-search-toggle:hover{background:var(--nv-elevated)}
+.nv-browse-navbar:has(.nv-inline-search:not([hidden])){grid-template-columns:auto minmax(0,1fr)}
+.nv-browse-navbar:has(.nv-inline-search:not([hidden])) .nv-desktop-nav,.nv-browse-navbar:has(.nv-inline-search:not([hidden])) .nv-mobile-category,.nv-browse-navbar:has(.nv-inline-search:not([hidden])) .nv-brand-wordmark,.nv-browse-navbar:has(.nv-inline-search:not([hidden])) .nv-header-actions>:not(.nv-navbar-search-slot){display:none}
+.nv-browse-navbar:has(.nv-inline-search:not([hidden])) .nv-header-actions{width:100%;min-width:0}
+.nv-browse-navbar:has(.nv-inline-search:not([hidden])) .nv-navbar-search-slot{flex:1}
+.nv-navbar-search-slot .nv-inline-search:not([hidden]){display:flex;flex:1}
+.nv-navbar-search-slot .nv-inline-search input{flex:1;width:100%}
+.nv-navbar-search-slot .nv-inline-search button{flex:none;min-height:44px}
+@media(max-width:960px){
+ .nv-browse-navbar{grid-template-columns:minmax(0,1fr) auto;gap:.2rem}
+ .nv-browse-navbar .nv-desktop-nav,.nv-browse-navbar .nv-header-settings,.nv-browse-navbar .nv-brand-wordmark{display:none}
+ .nv-browse-navbar .nv-menu-toggle,.nv-browse-navbar .nv-mobile-category{display:grid;place-items:center}
+ .nv-browse-navbar .nv-mobile-category{font-weight:750;font-size:clamp(1rem,4vw,1.15rem);white-space:nowrap}
+}
+@media(max-width:720px){
+ .nv-browse-navbar .nv-header-leading{gap:.25rem}
+ .nv-browse-navbar .nv-header-actions button{min-width:44px;min-height:44px}
+ .nv-navbar-search-slot .nv-browse-search,.nv-navbar-search-slot .nv-inline-search{gap:.25rem}
+ .nv-navbar-search-slot .nv-inline-search input{padding-inline:.45rem;font-size:1rem;min-height:44px}
+ .nv-navbar-search-slot .nv-inline-search button{padding-inline:.55rem;font-size:1rem}
+}
+@media(max-width:360px){
+ .nv-browse-navbar:not(:has(.nv-inline-search:not([hidden]))) .nv-brand{display:none}
+ .nv-browse-navbar .nv-mobile-category{font-size:1rem}
+}

@@ -33,7 +33,7 @@ export async function GET(request: Request) {
     ...(current?.items.filter(x=>!x.tour.id.startsWith("chesscom:"))??[]),
     ...chesscom.items,
   ],term);
-  const coverage={lichess:"database",chesscom:chesscom.coverage,chesscomScope:"recent-provider-catalogue",chesscomObservedAt:chesscom.observedAt};
+  const coverage={lichess:"database",chesscom:chesscom.coverageByStatus.finished,chesscomScope:"recent-provider-catalogue",chesscomObservedAt:chesscom.observedAt};
   try {
     const row=await archiveDatabasePage(pool,term,candidates,limit,offset);
     return response(row.items,Number(row.total),"neon+chesscom-recent",coverage);

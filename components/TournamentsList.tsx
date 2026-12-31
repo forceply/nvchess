@@ -5,10 +5,12 @@ import TournamentItem from "./TournamentItem";
 import TournamentsContext from "../context/TournamentsContext";
 import Spinner from "./shared/Spinner";
 
-function TournamentsList({ items, query="", showStatus=false }) {
-  const { curTournament, tournaments, isLoadingTour,catalogueError,fetchTournaments } =
+function TournamentsList({ items, query="", showStatus=false, independent=false }) {
+  const { curTournament, tournaments, isLoadingTour:catalogueLoading,catalogueError:currentCatalogueError,fetchTournaments } =
     useContext(TournamentsContext);
 
+  const isLoadingTour=!independent&&catalogueLoading;
+  const catalogueError=independent?null:currentCatalogueError;
   const supplied=items||tournaments||[];
   const list=supplied.filter(item=>(item.tour?.name??"").toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
 

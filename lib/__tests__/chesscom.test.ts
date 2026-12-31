@@ -1,4 +1,4 @@
-import { expect, describe, it } from "@jest/globals";
+import { expect, describe, it, jest } from "@jest/globals";
 import {
   formatPgnClock,
   movesToPgnMovetext,
@@ -120,6 +120,33 @@ describe("chesscom integration", () => {
     });
   });
 
+  describe("completed room detail with unused knockout schedule",()=>{
+    it("does not reopen a concluded event for an unplayed placeholder round",()=>{
+      const now=Date.parse("2026-12-31T00:48:00Z");
+      const clock=jest.spyOn(Date,"now").mockReturnValue(now);
+      try{
+        const room={id:1,slug:"synthetic-ended",name:"Synthetic ended knockout",startAt:"2026-12-30T00:00:00Z",endAt:"2026-12-30T23:55:00Z"};
+        const rounds=[{id:1,slug:"01",name:"Played",startAt:"2026-12-30T15:00:00Z",finished:true,ongoing:false},{id:2,slug:"02",name:"Unused",startAt:"2026-12-30T16:00:00Z",finished:false,ongoing:false}];
+        const played=[{id:1,slug:"played",roundId:1,result:"1-0",startAt:"2026-12-30T15:00:00Z"}];
+        const ended=mapRoomToStoredBroadcast(room,rounds,undefined,played);
+        expect(ended.status).toBe("finished");
+        expect(ended.rounds[1].finished).toBe(false);
+        expect(ended.rounds[1].ongoing).toBe(false);
+        // Before the explicit event end, completed and remaining rounds
+        // still keep a multi-round tournament live.
+        const active=mapRoomToStoredBroadcast({...room,endAt:"2026-12-31T12:00:00Z"},rounds,undefined,played);
+        expect(active.status).toBe("live");
+        const noGameData=mapRoomToStoredBroadcast(room,rounds);
+        expect(noGameData.status).toBe("finished");
+        expect(noGameData.rounds.every(r=>!r.ongoing)).toBe(true);
+        // A genuinely started unresolved game is distinct from an unused
+        // placeholder and is not marked finished merely by the clock.
+        const started=[...played,{id:2,slug:"started",roundId:2,result:"*",startAt:"2026-12-30T16:00:00Z"}];
+        const unresolved=mapRoomToStoredBroadcast(room,rounds,undefined,started);
+        expect(unresolved.status).toBe("live");expect(unresolved.rounds[1].finished).toBe(false);
+      }finally{clock.mockRestore();}
+    });
+  });
   describe("mapRoomToStoredBroadcast", () => {
     it("maps room data to StoredBroadcast structure", () => {
       const room = {
@@ -135,7 +162,9 @@ describe("chesscom integration", () => {
         { id: 102, slug: "02", name: "Round 2", startAt: "2026-10-10T17:00:00Z" },
       ];
 
+      const clock=jest.spyOn(Date,"now").mockReturnValue(Date.parse("2026-10-15T12:00:00Z"));
       const mapped = mapRoomToStoredBroadcast(room, rounds, "U.S. Chess Championships 2026");
+      clock.mockRestore();
 
       expect(mapped.tour.id).toBe("chesscom:2026-us-chess-championships-open");
       expect(mapped.tour.name).toBe("U.S. Chess Championships 2026 - Open");

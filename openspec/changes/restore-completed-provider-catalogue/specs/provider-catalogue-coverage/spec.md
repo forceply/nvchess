@@ -18,3 +18,13 @@ The system SHALL retain separately identified provider events from the available
 - **WHEN** one source bucket fails or a room index is incomplete
 - **THEN** available last-known data is retained with partial/stale coverage and retry is bounded
 - **AND** no unverified empty source is presented as verified absence.
+
+#### Scenario: Unused knockout placeholders
+- **WHEN** a provider room has ended, no verified game is ongoing, and unused scheduled child rounds remain
+- **THEN** the room stays finished and individual unused rounds are not fabricated as completed or live.
+
+#### Scenario: Unrelated bucket failure
+- **WHEN** a future event index is incomplete but the home's live and recent finished catalogues are verified
+- **THEN** only the affected upcoming category reports incomplete coverage
+- **AND** no warning is presented on a fresh Live page
+- **AND** relevant coverage detail remains accessible without an intrusive generic alert.
