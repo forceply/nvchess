@@ -1,6 +1,7 @@
 import {chesscomTournamentMetadata} from "./broadcast/tournament-metadata";
 import type {ObservedChesscom} from "./broadcast/archive-ingestion.server";
 import { StoredBroadcast, BroadcastStatus } from "./broadcasts";
+import {deriveClientStatus} from "../utils/broadcastStatus";
 
 export interface ChesscomMove {
   id?: number;
@@ -675,7 +676,7 @@ type CatalogueBucket = "live"|"upcoming"|"past";
 export type ProviderCoverage = "fresh"|"partial"|"stale"|"unavailable";
 export type CoverageByStatus = Record<BroadcastStatus,ProviderCoverage>;
 export type ChesscomCatalogue = {items:StoredBroadcast[];coverage:ProviderCoverage;coverageByStatus:CoverageByStatus;observedAt:string|null;observations:ObservedChesscom[];ingestionComplete:boolean;successfulBuckets:number};
-type Bucket = {items:StoredBroadcast[];timestamp:number;checkedAt?:number;coverage:ProviderCoverage;affected:BroadcastStatus[];observations?:ObservedChesscom[];identityComplete?:boolean};
+type Bucket = {items:StoredBroadcast[];timestamp:number;checkedAt?:number;coverage:ProviderCoverage;affected:BroadcastStatus[];observations?:ObservedChesscom[];identityComplete?:boolean;parentChildren?:Map<string,string[]>};
 const broadcastsCache = new Map<CatalogueBucket,Bucket>();
 const pendingBuckets = new Map<CatalogueBucket,Promise<Bucket>>();
 const CACHE_TTL_MS = 2 * 60 * 1000;
@@ -715,6 +716,8 @@ async function loadCatalogueBucket(filter:CatalogueBucket,force:boolean):Promise
       const {results:raw,partial:sourcePartial,conflictedSlugs}=await fetchChesscomSearchSlice(filter);
       const output:StoredBroadcast[]=[];
       const observations:ObservedChesscom[]=[];
+      const parentChildren=new Map<string,string[]>();
+      const expandedParents=new Set<string>(),fallbackParents=new Set<string>();
       let identityComplete=!sourcePartial;
       let indexExpansions=0;
       const numericId=numericCatalogueId;
@@ -756,7 +759,13 @@ async function loadCatalogueBucket(filter:CatalogueBucket,force:boolean):Promise
                     output.push(item);
                     // A returned stable numeric room must also be advertised by
                     // its parent when the parent lists room IDs.
-                    if(member&&!conflict)observe(item,"room",room.id);else {identityComplete=false;markPartial(ev);}
+                    if(member&&!conflict){
+                      observe(item,"room",room.id);
+                      const parentId="chesscom:"+ev.slug;
+                      expandedParents.add(parentId);
+                      const children=parentChildren.get(parentId)??[];
+                      children.push(item.tour.id);parentChildren.set(parentId,children);
+                    }else {identityComplete=false;markPartial(ev);}
                   }
                   continue;
                 }
@@ -775,17 +784,42 @@ async function loadCatalogueBucket(filter:CatalogueBucket,force:boolean):Promise
         };
         output.push(item);
         // The limited fallback parent may be displayed, but is never durable.
-        if(conflict||typeof ev.roomIds==="string"&&ev.roomIds.includes("|"))identityComplete=false;
+        if(typeof ev.roomIds==="string"&&ev.roomIds.includes("|")){
+          fallbackParents.add(item.tour.id);identityComplete=false;
+        }else if(conflict)identityComplete=false;
         else if(numericId(ev.roomIds)!==null)observe(item,"room",ev.roomIds);
         else observe(item,"event",ev.id);
       }
-      // Partial observations never delete previously observed sibling rooms.
+      // Partial observations never delete previously verified sibling rooms.
+      // Do not display a stale fallback parent beside its explicitly observed
+      // children, nor a new capped fallback beside known prior children.
+      // Parent-child identity comes only from verified provider membership.
       if(partial&&previous){
+        const priorById=new Map(previous.items.map(e=>[e.tour.id,e]));
+        const outputById=new Map(output.map(e=>[e.tour.id,e]));
+        const comparisonTime=Date.now();
+        const suppressFallback=new Set([...fallbackParents].filter(parent=>{
+          const candidate=outputById.get(parent);
+          if(!candidate)return false;
+          const status=deriveClientStatus(candidate,comparisonTime);
+          // Do not hide a potentially active parent merely because prior
+          // children are known in a different (e.g. completed) category.
+          return previous.parentChildren?.get(parent)?.some(child=>{
+            const known=priorById.get(child);
+            return known&&deriveClientStatus(known,comparisonTime)===status;
+          });
+        }));
+        for(let i=output.length-1;i>=0;i--)if(suppressFallback.has(output[i].tour.id))output.splice(i,1);
         const observed=new Set(output.map(e=>e.tour.id));
-        output.push(...previous.items.filter(e=>!observed.has(e.tour.id)));
+        output.push(...previous.items.filter(e=>!observed.has(e.tour.id)&&!expandedParents.has(e.tour.id)&&!suppressFallback.has(e.tour.id)));
+        const visible=new Set(output.map(e=>e.tour.id));
+        for(const [parent,children] of previous.parentChildren??[]){
+          const retained=[...new Set([...(parentChildren.get(parent)??[]),...children])].filter(id=>visible.has(id));
+          if(retained.length)parentChildren.set(parent,retained);
+        }
       }
       const checkedAt=Date.now();
-      const bucket:Bucket={items:output,timestamp:partial&&previous?previous.timestamp:checkedAt,checkedAt,coverage:partial?"partial":"fresh",affected:[...affected],observations,identityComplete};
+      const bucket:Bucket={items:output,timestamp:partial&&previous?previous.timestamp:checkedAt,checkedAt,coverage:partial?"partial":"fresh",affected:[...affected],observations,identityComplete,parentChildren};
       broadcastsCache.set(filter,bucket);failuresAt.delete(filter);return bucket;
     }catch(err){
       console.warn("[fetchChesscomCatalogue] bucket unavailable",filter);

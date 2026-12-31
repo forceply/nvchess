@@ -32,3 +32,8 @@ absence of schedules and preserve database-owned archive reads.
 #### Scenario: An observed room is opened
 - **WHEN** catalogue metadata has already established no schedule data
 - **THEN** room details are retrieved through the existing room path without restarting either live search slice.
+
+#### Scenario: Index order changes across a cap
+- **WHEN** a previously expanded index becomes capped or a prior fallback is expanded
+- **THEN** verified provider membership retains known child rooms without duplicating the redundant fallback parent
+- **AND** previously observed but currently unrefreshed child identities are not re-admitted as fresh observations.

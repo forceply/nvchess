@@ -62,3 +62,10 @@ Schedule-cache entries (including observed absence) are bounded to 512;
 known parent schedules take precedence over an empty child-cache observation.
 No new per-row detail call. Archive entry and archived Information remain
 database-only; current-catalogue Refresh is offered only on Live/Upcoming.
+
+Partial repeated observations retain verified siblings but not duplicate fallback
+parents: each bucket remembers only verified provider parent-to-child membership,
+so reordered caps can suppress a redundant placeholder in the same status category
+without hiding a current parent whose known prior children are all completed,
+without guessing from event
+names or slug prefixes. No such cached relation is written to a production schema.

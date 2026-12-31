@@ -306,4 +306,40 @@ describe("Chess.com live/past discovery", () => {
     }finally{fetchMock.mockRestore();clock.mockRestore();}
   });
 
+
+  it("avoids duplicate parent fallbacks across reordered capped observations with verified children",async()=>{
+    const clock=jest.spyOn(Date,"now").mockReturnValue(Date.parse("2026-12-31T12:45:00Z"));
+    let reverse=false;
+    const parents=Array.from({length:14},(_,i)=>ev({id:1200+i,slug:"reordered-index-"+i,roomIds:`${1300+i*2}|${1301+i*2}`}));
+    const fetchMock=jest.spyOn(globalThis,"fetch").mockImplementation(async(url,options)=>{
+      if(String(url).includes("/index/")){
+        const slug=String(url).split("/index/")[1],i=Number(slug.replace("reordered-index-",""));
+        const endAt=i===1?"2026-12-30T20:00:00Z":"2027-01-05T20:00:00Z";
+        return jsonResponse({index:{name:"Synthetic index "+i},rooms:[
+          {id:1300+i*2,slug:slug+"-open",name:"Open",startAt:"2026-12-28T14:15:00Z",endAt},
+          {id:1301+i*2,slug:slug+"-women",name:"Women",startAt:"2026-12-28T14:15:00Z",endAt},
+        ]});
+      }
+      const body=JSON.parse(String(options?.body));
+      return jsonResponse({results:body.timeFilter==="current"?(reverse?[...parents].reverse():parents):[]});
+    });
+    try{
+      const first=await fetchChesscomCatalogue("live",true);
+      expect(first.coverage).toBe("partial");
+      expect(first.items.some(x=>x.tour.id==="chesscom:reordered-index-12")).toBe(true);
+      expect(first.items.some(x=>x.tour.id==="chesscom:reordered-index-0-open")).toBe(true);
+      reverse=true;
+      const second=await fetchChesscomCatalogue("live",true);
+      expect(second.coverage).toBe("partial");
+      const ids=second.items.map(x=>x.tour.id);
+      expect(ids).not.toContain("chesscom:reordered-index-0");
+      expect(ids).not.toContain("chesscom:reordered-index-12");
+      expect(ids).not.toContain("chesscom:reordered-index-13");
+      expect(ids).toContain("chesscom:reordered-index-1"); // prior children are finished, not a duplicate live listing
+      expect(ids).toEqual(expect.arrayContaining(["chesscom:reordered-index-0-open","chesscom:reordered-index-0-women","chesscom:reordered-index-12-open","chesscom:reordered-index-12-women"]));
+      expect(second.observations.some(x=>x.item.tour.id==="chesscom:reordered-index-0-open")).toBe(false);
+      expect(second.observations.some(x=>x.item.tour.id==="chesscom:reordered-index-12-open")).toBe(true);
+    }finally{fetchMock.mockRestore();clock.mockRestore();}
+  });
+
 });
