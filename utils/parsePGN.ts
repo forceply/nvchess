@@ -228,7 +228,7 @@ function gameTitle(pgn: string, includeResult = true): string {
   return title;
 }
 
-function gameShortTitle(pgn: string): string {
+function gameShortTitle(pgn: string, includeResult = true, shortenNames = true): string {
   let title = "";
   if (!pgn || typeof pgn !== "string" || !pgn.trim()) return "";
 
@@ -263,11 +263,11 @@ function gameShortTitle(pgn: string): string {
 
   title =
     whiteTitle +
-    whiteName.split(",")[0] +
+    (shortenNames ? whiteName.split(",")[0] : whiteName) +
     " - " +
     blackTitle +
-    blackName.split(",")[0] +
-    result;
+    (shortenNames ? blackName.split(",")[0] : blackName) +
+    (includeResult ? result : "");
 
   return title;
 }

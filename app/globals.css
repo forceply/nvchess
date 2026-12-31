@@ -527,3 +527,23 @@ a,button{touch-action:manipulation}
  .nv-navbar-search-slot .nv-inline-search:not([hidden]){flex:0 1 auto}
  .nv-navbar-search-slot .nv-inline-search input{flex:none;width:clamp(8rem,14vw,18rem)}
 }
+
+
+/* Nested routes center the actual context title in the single site toolbar.
+   Board color and clock remain aligned; full player labels are retained for AT
+   and visually in the compact mobile board strips. */
+.nv-game-header{grid-template-columns:minmax(13rem,1fr) minmax(0,3fr) minmax(13rem,1fr)}
+.nv-game-header-result{display:flex;align-items:center;justify-content:center;gap:.6rem;min-width:0;width:100%;max-width:100%}
+.nv-context-title{font-size:clamp(1.15rem,1.65vw,1.65rem);font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.nv-game-header-result .nv-result-badge{flex:none}
+.nv-player-compact{display:inline}.nv-player-full{display:none}
+.nv-nested-menu-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;padding:1rem}
+.nv-nested-menu-actions button{min-height:48px;border:1px solid var(--nv-border);border-radius:10px;display:flex;align-items:center;justify-content:center;gap:.45rem;font-weight:700}
+@media(max-width:720px){
+ .nv-game-header{grid-template-columns:auto minmax(0,1fr) auto;gap:.2rem}
+ .nv-game-header .nv-header-actions>.nv-theme-toggle,.nv-game-header .nv-header-actions>.nv-contrast-toggle,.nv-game-header .nv-header-actions>.nv-help-toggle{display:none}
+ .nv-game-header-result{display:flex;flex-direction:column;gap:.12rem}
+ .nv-game-header-result .nv-context-title{max-width:100%;font-size:clamp(1.04rem,3.6vw,1.2rem);line-height:1.2}
+ .nv-game-header-result .nv-result-badge{font-size:.95rem;padding:.1rem .4rem;line-height:1.2}
+ .nv-player-compact{display:none}.nv-player-full{display:inline}
+}

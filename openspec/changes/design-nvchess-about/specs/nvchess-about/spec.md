@@ -19,3 +19,12 @@ On desktop the expanded category search SHALL be a modest field between the cate
 - **WHEN** search is opened on a desktop wide enough for normal category tabs
 - **THEN** the category tabs, active state, logo and appearance controls remain usable
 - **AND** search does not consume an entire row or introduce horizontal overflow.
+
+### Requirement: Centered nested context
+Tournament, round, match, and game pages SHALL center their actual source-derived context title in the existing toolbar; no duplicate visible page heading is rendered. Semantic page headings remain available. A game title includes both players and its known result without inventing unknown results.
+
+#### Scenario: View a nested page at desktop or mobile width
+- **WHEN** the matching source information is present
+- **THEN** the toolbar displays the correct tournament, round, match or player names
+- **AND** long names truncate visually with the complete accessible text and title
+- **AND** constrained mobile screens retain reachable appearance, settings and guidance in the navigation menu, while player strips preserve names for visual color assignment.

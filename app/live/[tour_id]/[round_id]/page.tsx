@@ -62,7 +62,7 @@ function RoundPage() {
   return isLoadingTour || isLoadingRnd ? (
     <Spinner />
   ) : (
-    <section className="nv-event-hub"><h1 className="nv-page-title">{getRoundTitle(round_id)||"Round"}</h1>
+    <section className="nv-event-hub"><h1 className="sr-only">{getRoundTitle(round_id)||"Round"}</h1>
       {teamEvent ? (
         <MatchesList tour_id={tour_id} round_id={round_id} />
       ) : (
