@@ -29,3 +29,8 @@ test("detail return keeps origin, table, search and page and restores exact row 
  expect(back.searchParams.get("q")).toBe("Alpha");expect(back.searchParams.get("from")).toBe("archive");expect(back.searchParams.get("focus")).toBe("id:source:12");expect(listPage(back.searchParams.get("page"))).toBe(3);expect(back.searchParams.has("participant")).toBe(false);
  expect(participantListHref("/live/event",new URLSearchParams("view=schedule&participant=id"))).toBeUndefined();
 });
+
+test("an international rating identical to the canonical rating is not duplicated; source ID zero is absent",()=>{
+ const v:ParticipantView={kind:"starting_list",participant_kind:"player",columns:[{key:"rtg",label:"RtgI"},{key:"extra1",label:"ID"}],rows:[{participant:p("A","1","2100"),values:[sc("2100"),sc("80")]},{participant:p("B","2","0"),values:[sc("0"),sc("0")]}]};
+ const cols=participantColumns(v);expect(cols.map(c=>c.key)).toEqual(["rank","name","rating","extra:1:extra1"]);expect(cols.at(-1)!.cell(v.rows[1]).missing).toBe("Not reported");
+});

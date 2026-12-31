@@ -35,14 +35,15 @@ export function participantColumns(view:ParticipantView):ParticipantColumn[]{
  }
  if(standing&&team)add({key:"match_points",label:"Match pts",meaning:factValue(view.match_points_meaning)??undefined,numeric:true,primary:true,cell:r=>score((r as Standing).match_points)});
  if(standing)add({key:"game_points",label:team?"Game pts":"Points",meaning:factValue(view.game_points_meaning)??undefined,numeric:true,primary:true,cell:r=>score((r as Standing).game_points)});
- const aliases:Record<string,string>={title:"title",fidetitle:"title",rtg:"rating",rating:"rating",federation:"federation",fed:"federation",fideid:"fide_id",club:"club_or_city",clubcity:"club_or_city",city:"club_or_city",points:"game_points",matchpts:"match_points",gamepts:"game_points"};
+ const aliases:Record<string,string>={title:"title",fidetitle:"title",rtg:"rating",rating:"rating",rtgi:"rating",rtgint:"rating",federation:"federation",fed:"federation",fideid:"fide_id",club:"club_or_city",clubcity:"club_or_city",city:"club_or_city",points:"game_points",matchpts:"match_points",gamepts:"game_points"};
  view.columns.forEach((col,index)=>{
   const label=col.label.trim()||col.key, id=normalized(label),meaning=factValue(col.meaning)??undefined;
   // Rating zero denotes no rating, unlike zero chess score/tie-break.
+  const idField=/^(?:id|fideid|nationalid)$/.test(id);
   const ratingField=/^(?:rtg|rating)(?:i|n|int|nat|international|national)?$/.test(id);
-  const cell=(row:ParticipantRow):Cell=>{const v=score(row.values[index]);if(valid(v)&&/^(?:\?|—|-)$/.test(v.text.trim()))return absent(row.values[index]);if(ratingField&&valid(v)&&/^0+$/.test(v.text.trim()))return {text:"Unrated",missing:"Unrated"};return v};
+  const cell=(row:ParticipantRow):Cell=>{const v=score(row.values[index]);if(valid(v)&&/^(?:\?|—|-)$/.test(v.text.trim()))return absent(row.values[index]);if(ratingField&&valid(v)&&/^0+$/.test(v.text.trim()))return {text:"Unrated",missing:"Unrated"};if(idField&&valid(v)&&/^0+$/.test(v.text.trim()))return absent(row.values[index]);return v};
   if(!rows.some(r=>valid(cell(r))))return;
-  const alias=aliases[id];
+  const alias=aliases[normalized(col.key)]??aliases[id];
   if(!team&&alias==="match_points")return;
   const existing=columns.find(c=>c.key===alias);
   // Suppress only the same semantic field if comparable values are literally equal.
