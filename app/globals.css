@@ -416,7 +416,22 @@ a,button{touch-action:manipulation}
 
 /* The two player strips share identity and trailing-clock alignment without
    adding redundant controls. Logical dimensions preserve directionality. */
-.nv-player-back,.nv-player-back-space{inline-size:44px;min-inline-size:44px;flex:none}
 .nv-player-end-action{display:flex;justify-content:flex-end;align-items:center;flex:none;min-inline-size:44px}
 .nv-player-end-action[data-live=true]{inline-size:4rem}
 .nv-player-end-action[data-live=true] .nv-return-live{inline-size:100%}
+
+
+/* Contextual game header replaces the ordinary navbar, never another row.
+   Round navigation no longer reduces either player's name width. */
+.nv-header-leading{display:flex;align-items:center;gap:.4rem;min-width:0;justify-self:start}
+.nv-game-header .nv-brand{display:grid;place-items:center;inline-size:44px;min-inline-size:44px;min-height:44px}
+.nv-game-back{display:grid;place-items:center;min-inline-size:44px;min-height:44px;border-radius:10px;border:1px solid var(--nv-border)}
+.nv-game-back:hover{background:var(--nv-elevated)}
+.nv-game-header-result{justify-self:center}
+@media(min-width:721px){
+ .nv-game-workspace .nv-player-end-action:not([data-live=true]) .nv-result-badge{display:none}
+}
+@media(max-width:720px){
+ .nv-game-header-result{display:none}
+ .nv-game-header .nv-header-leading{gap:.2rem}
+}

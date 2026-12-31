@@ -63,7 +63,7 @@ function GamePage() {
   ) : (
     <>
       {roundError&&<p className="nv-inline-status" role="status">{roundError}</p>}
-      {gameIndex>=0&&gamesPGN[gameIndex]?<PgnViewer key={`${round_id}:${gameIds[gameIndex]??gameIndex}`} gameIndex={gameIndex} backHref={tour_id&&round_id?`/live/${encodeURIComponent(tour_id)}/${encodeURIComponent(round_id)}`:undefined}/>:roundSnapshot?<p role="status">This game is not available in the current round snapshot.</p>:roundError?<div className="nv-empty"><button onClick={()=>fetchRoundGames(round_id,tour_id)}>Try again</button></div>:<Spinner/>}
+      {gameIndex>=0&&gamesPGN[gameIndex]?<PgnViewer key={`${round_id}:${gameIds[gameIndex]??gameIndex}`} gameIndex={gameIndex}/>:roundSnapshot?<p role="status">This game is not available in the current round snapshot.</p>:roundError?<div className="nv-empty"><button onClick={()=>fetchRoundGames(round_id,tour_id)}>Try again</button></div>:<Spinner/>}
     </>
   );
 }
