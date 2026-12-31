@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useContext, useMemo } from "react";
+import { useEffect, useContext, useMemo, useState } from "react";
+import BrowseSearch from "../../components/BrowseSearch";
 import TournamentsList from "../../components/TournamentsList";
 import TournamentsContext from "../../context/TournamentsContext";
 import { deriveClientStatus } from "../../utils/broadcastStatus";
@@ -13,6 +14,7 @@ function getStartAt(item) {
 }
 
 export default function FuturePage() {
+  const [query,setQuery]=useState("");
   const { setCurRound, setPageTitle, tournaments } =
     useContext(TournamentsContext);
 
@@ -29,8 +31,8 @@ export default function FuturePage() {
 
   return (
     <>
-      <h1 className="nv-page-title">Upcoming broadcasts</h1>
-      <TournamentsList items={upcoming} />
+      <BrowseSearch title="Upcoming broadcasts" label="Search broadcasts" value={query} onChange={setQuery}/>
+      <TournamentsList items={upcoming} query={query} />
     </>
   );
 }

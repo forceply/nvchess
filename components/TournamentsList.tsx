@@ -1,15 +1,14 @@
 "use client";
 
-import { useContext,useState } from "react";
+import { useContext } from "react";
 import TournamentItem from "./TournamentItem";
 import TournamentsContext from "../context/TournamentsContext";
 import Spinner from "./shared/Spinner";
 
-function TournamentsList({ items, searchable=true }) {
+function TournamentsList({ items, query="" }) {
   const { curTournament, tournaments, isLoadingTour,catalogueError,fetchTournaments } =
     useContext(TournamentsContext);
 
-  const [query,setQuery]=useState("");
   const supplied=items||tournaments||[];
   const list=supplied.filter(item=>(item.tour?.name??"").toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
 
@@ -27,15 +26,14 @@ function TournamentsList({ items, searchable=true }) {
   return isLoadingTour ? (
     <Spinner />
   ) : (
-    <div className="nv-list">
-      {catalogueError&&<p role="status">{catalogueError}</p>}{searchable&&<label className="nv-search-label nv-list-top">Search broadcasts<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Tournament name"/></label>}
+    <div className="nv-list" role="list" aria-label="Broadcast tournaments">
+      {catalogueError&&<p role="status">{catalogueError}</p>}
       {!list.length&&<p role="status">No matching broadcasts.</p>}
       {list.map((item, i) => (
-        <TournamentItem
-          key={item.tour.id}
+        <div role="listitem" key={item.tour.id}><TournamentItem
           item={item}
           focus={item.focus || (targetIndex>=0&&i===effectiveTarget)}
-        />
+        /></div>
       ))}
     </div>
   );

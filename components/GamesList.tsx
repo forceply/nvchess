@@ -57,18 +57,18 @@ function GamesList({
       </div>
     </Card>
   ) : (
-    <div className="nv-list">
+    <div className="nv-list" role="list">
       {visibleIndexes.map((i) => {
         const game = gamesPGN[i];
         return (
-          <GameItem
-            key={gameIds?.[i]??i}
+          <div role="listitem" key={gameIds?.[i]??i}><GameItem
             game_id={i}
-            title={gameTitle(game)}
+            title={gameTitle(game,false)}
+            result={roundSnapshot?.games?.[i]?.result}
             tour_id={effectiveTourId}
             round_id={effectiveRoundId}
             focus={curRound===effectiveRoundId&&gameIndex>0&&i===targetIndex}
-          />
+          /></div>
         );
       })}
     </div>

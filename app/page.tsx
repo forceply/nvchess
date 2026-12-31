@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useContext, useMemo } from "react";
+import { useEffect, useContext, useMemo, useState } from "react";
+import BrowseSearch from "../components/BrowseSearch";
 import TournamentsList from "../components/TournamentsList";
 import TournamentsContext from "../context/TournamentsContext";
 import { deriveClientStatus } from "../utils/broadcastStatus";
@@ -13,6 +14,7 @@ function getStartAt(item) {
 }
 
 export default function Home() {
+  const [query,setQuery]=useState("");
   const { setCurRound, setPageTitle, tournaments } =
     useContext(TournamentsContext);
 
@@ -30,8 +32,8 @@ export default function Home() {
 
   return (
     <>
-      <h1 className="nv-page-title">Live broadcasts</h1>
-      <TournamentsList items={liveTournaments} />
+      <BrowseSearch title="Live broadcasts" label="Search broadcasts" value={query} onChange={setQuery}/>
+      <TournamentsList items={liveTournaments} query={query} />
     </>
   );
 }

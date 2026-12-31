@@ -1,0 +1,5 @@
+- [x] Browse rows/optional compact search.
+- [x] Compact game header and responsive bounded three-column desktop workbench.
+- [x] Legal move buffering, ambiguity, native input dialog and finished game presentation.
+- [ ] Actual qualified 1920×999 and 1801×1021, medium/mobile Chromium and WebKit, live→finished, real engine stability, visual review.
+- [ ] Protected beta deploy and live verification; production unchanged.

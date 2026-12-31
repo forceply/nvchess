@@ -8,12 +8,14 @@ import TournamentsContext from "../context/TournamentsContext";
 function GameItem({
   game_id,
   title,
+  result,
   focus,
   tour_id: tourIdProp,
   round_id: roundIdProp,
 }: {
   game_id: number;
   title: string;
+  result?: string;
   focus?: boolean;
   tour_id?: string;
   round_id?: string;
@@ -66,7 +68,7 @@ function GameItem({
       aria-current={isCurrent ? "true" : undefined}
     >
       <Card className="card">
-        <span className="nv-card-index">{game_id+1}</span><span className="nv-card-title">{title}</span>
+        <span className="nv-card-index">{game_id+1}</span><span className="nv-card-title">{title}</span>{result&&<span className="nv-card-meta">{result==="*"?"Unfinished":result}</span>}
       </Card>
     </Link>
   );
