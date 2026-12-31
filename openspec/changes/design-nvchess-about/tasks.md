@@ -1,0 +1,3 @@
+- [x] Implement landing hero, static illustration, feature cards, real mission and retained source attribution.
+- [ ] Verify exact production build, browser widths, contrast, keyboard guide and navigation.
+- [ ] Verify protected beta deployment; physical assistive technology qualification remains separate.

@@ -36,7 +36,7 @@ function TournamentPage() {
 
   return (
     <section className="nv-event-hub">
-      <h1 className="nv-page-title">{getTournamentTitle(tour_id)||"Tournament"}</h1>
+      <h1 className="sr-only">{getTournamentTitle(tour_id)||"Tournament"}</h1>
       <nav aria-label="Tournament views" className="nv-event-views">
         {([['rounds','Rounds'],['standings','Standings'],['pairings','Pairings'],['starting_list','Starting list'],['schedule','Schedule']] as const).map(([id,label])=><button key={id} type="button" aria-pressed={view===id} onClick={()=>setView(id)}>{label}</button>)}
       </nav>

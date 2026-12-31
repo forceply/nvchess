@@ -468,3 +468,94 @@ a,button{touch-action:manipulation}
  .nv-browse-navbar:not(:has(.nv-inline-search:not([hidden]))) .nv-brand{display:none}
  .nv-browse-navbar .nv-mobile-category{font-size:1rem}
 }
+
+/* About is a product story, not another tournament list or an interactive board. */
+.nv-about{max-width:78rem;margin-inline:auto;display:grid;gap:clamp(1.8rem,4vw,4rem);font-size:clamp(1.12rem,1.25vw,1.28rem);line-height:1.55}
+.nv-about h1,.nv-about h2,.nv-about h3{line-height:1.13;font-weight:800;letter-spacing:-.027em}
+.nv-about h1{font-size:clamp(2.5rem,5.7vw,5.3rem);margin:.5rem 0 1rem}
+.nv-about h2{font-size:clamp(1.75rem,3vw,2.65rem);margin:.35rem 0 1rem}
+.nv-about h3{font-size:1.35rem;margin:.8rem 0 .45rem}
+.nv-about p{margin:.55rem 0;color:var(--nv-muted)}
+.nv-about .nv-about-kicker{font-size:1rem;font-weight:800;color:var(--nv-accent);letter-spacing:.025em}
+.nv-about-hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(1.4rem,3vw,3.2rem);align-items:center;padding-block:clamp(.5rem,2vw,1.7rem)}
+.nv-about .nv-about-lede{font-size:clamp(1.3rem,2vw,1.62rem);color:var(--nv-text);max-width:35rem}
+.nv-about-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-block:1.4rem 1rem}
+.nv-about .nv-about-note{font-size:1.03rem}
+.nv-about-cta,.nv-about-secondary{display:inline-flex;align-items:center;justify-content:center;gap:.6rem;min-height:52px;padding:.65rem 1.05rem;border-radius:11px;font-size:1.13rem;font-weight:750;text-decoration:none}
+.nv-about-cta:hover{filter:brightness(.96)}
+.nv-about-secondary{border:1px solid var(--nv-border);background:var(--nv-surface);color:var(--nv-text)}
+.nv-about-secondary:hover{background:var(--nv-selected)}
+.nv-about-preview{min-width:0;margin:0;background:var(--nv-surface);border:1px solid var(--nv-border);border-radius:16px;padding:clamp(.7rem,1.5vw,1.2rem);box-shadow:0 10px 28px color-mix(in srgb,var(--nv-text) 8%,transparent)}
+.nv-about-preview-top{display:flex;justify-content:space-between;gap:.5rem;align-items:center;font-size:1.05rem;font-weight:750;margin-bottom:.75rem}
+.nv-about-sample{background:var(--nv-elevated);color:var(--nv-muted);padding:.22rem .6rem;border-radius:8px;font-size:.95rem}
+.nv-about-preview-content{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start;gap:.8rem}
+.nv-about-preview-content>div:first-child{width:100%;min-width:0}
+.nv-about-preview-moves{display:grid;gap:.35rem;align-content:start;font-size:1rem;min-width:0}
+.nv-about-preview-moves>strong{border-bottom:1px solid var(--nv-subtle);padding-bottom:.4rem;font-size:1.07rem}
+.nv-about-preview-moves>div{display:grid;grid-template-columns:1.1rem 1fr 1fr;gap:.25rem;font-weight:700;background:var(--nv-elevated);padding:.35rem .2rem;border-radius:5px}
+.nv-about-preview-selected{background:var(--nv-accent);color:var(--nv-on);border-radius:4px}
+.nv-about-preview-speech{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;font-size:.95rem;color:var(--nv-text);background:var(--nv-selected);padding:.45rem;border-radius:6px;margin-top:.3rem}
+.nv-about-preview figcaption{margin-top:.8rem;font-size:1rem;color:var(--nv-muted);text-align:center}
+.nv-about-feature-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem}
+.nv-about-feature{border:1px solid var(--nv-border);border-radius:14px;padding:clamp(1rem,1.75vw,1.35rem);background:var(--nv-surface);min-width:0}
+.nv-about-feature-icon{width:48px;height:48px;display:grid;place-items:center;font-size:1.5rem;background:var(--nv-selected);color:var(--nv-accent);border-radius:11px}
+.nv-about-feature p{font-size:1.08rem}
+.nv-about-mission,.nv-about-keyboard,.nv-about-sources{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(1rem,3vw,3rem);align-items:start;border-top:1px solid var(--nv-border);padding-top:clamp(1.25rem,3vw,2.5rem)}
+.nv-about-mission p a,.nv-about-sources p a{color:var(--nv-accent);font-weight:700;text-decoration:underline;text-underline-offset:.16em}
+.nv-about-keyboard{scroll-margin-top:calc(var(--nv-header) + 1rem)}
+.nv-about-keyboard .nv-keyboard-help{border:1px solid var(--nv-border);padding:1rem 1.25rem;border-radius:12px;background:var(--nv-surface);min-width:0}
+.nv-about-keyboard .nv-keyboard-help h2{font-size:1.3rem;letter-spacing:0}
+.nv-about-keyboard .nv-keyboard-help dd{max-width:55%;overflow-wrap:anywhere}
+.nv-about-source-links{display:grid;gap:.4rem;padding:1rem;background:var(--nv-surface);border:1px solid var(--nv-border);border-radius:12px;min-width:0}
+.nv-about-source-links a{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:1rem;color:var(--nv-accent);font-weight:700;border-top:1px solid var(--nv-subtle);padding:.5rem 0}
+.nv-about-source-links a svg{flex:none}
+.nv-about-final{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.2rem;border:1px solid var(--nv-border);background:var(--nv-selected);border-radius:14px;flex-wrap:wrap}
+.nv-about-final h2{margin:0}
+@media(max-width:1000px){.nv-about-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nv-about-preview-content{grid-template-columns:minmax(0,1fr)}.nv-about-preview-moves{grid-template-columns:repeat(2,minmax(0,1fr))}.nv-about-preview-moves>strong,.nv-about-preview-speech{grid-column:1/-1}}
+@media(max-width:720px){.nv-about-hero,.nv-about-mission,.nv-about-keyboard,.nv-about-sources{grid-template-columns:minmax(0,1fr)}.nv-about-hero{padding-block:.1rem}.nv-about-feature-grid{grid-template-columns:minmax(0,1fr)}.nv-about-actions>*{flex:1 1 100%}.nv-about-preview-content{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:.55rem}.nv-about-preview-moves{grid-template-columns:minmax(0,1fr);font-size:.95rem}.nv-about-preview-moves>div{gap:.18rem}.nv-about-keyboard .nv-keyboard-help{padding:.8rem}.nv-about-keyboard .nv-keyboard-help dl>div{align-items:flex-start;flex-direction:column;gap:.2rem}.nv-about-keyboard .nv-keyboard-help dd{max-width:100%;text-align:start}.nv-about-final{align-items:start}.nv-about-final a{width:100%}}
+@media(forced-colors:active){.nv-about-feature-icon,.nv-about-cta,.nv-about-final,.nv-about-preview-selected{border:1px solid ButtonText}}
+
+/* Keep category tabs and appearance visible during an ordinary desktop search.
+   A narrow viewport still uses the previous single-row search-focused mode. */
+@media(min-width:1000px){
+ .nv-browse-navbar:has(.nv-inline-search:not([hidden])){grid-template-columns:auto minmax(0,1fr) auto}
+ .nv-browse-navbar:has(.nv-inline-search:not([hidden])) .nv-desktop-nav{display:flex;justify-self:center}
+ .nv-browse-navbar:has(.nv-inline-search:not([hidden])) .nv-brand-wordmark{display:inline}
+ .nv-browse-navbar:has(.nv-inline-search:not([hidden])) .nv-header-actions{width:auto}
+ .nv-browse-navbar:has(.nv-inline-search:not([hidden])) .nv-header-actions>:not(.nv-navbar-search-slot,.nv-menu-toggle){display:grid}
+ .nv-browse-navbar:has(.nv-inline-search:not([hidden])) .nv-navbar-search-slot{flex:none}
+ .nv-navbar-search-slot .nv-inline-search:not([hidden]){flex:0 1 auto}
+ .nv-navbar-search-slot .nv-inline-search input{flex:none;width:clamp(8rem,14vw,18rem)}
+}
+
+
+/* Nested routes center the actual context title in the single site toolbar.
+   Board color and clock remain aligned; full player labels are retained for AT
+   and visually in the compact mobile board strips. */
+.nv-game-header{grid-template-columns:minmax(13rem,1fr) minmax(0,3fr) minmax(13rem,1fr)}
+.nv-game-header-result{display:flex;align-items:center;justify-content:center;gap:.6rem;min-width:0;width:100%;max-width:100%}
+.nv-context-title{font-size:clamp(1.15rem,1.65vw,1.65rem);font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.nv-game-header-result .nv-result-badge{flex:none}
+.nv-player-compact{display:inline}.nv-player-full{display:none}
+.nv-nested-menu-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;padding:1rem}
+.nv-nested-menu-actions button{min-height:48px;border:1px solid var(--nv-border);border-radius:10px;display:flex;align-items:center;justify-content:center;gap:.45rem;font-weight:700}
+@media(max-width:720px){
+ .nv-game-header{grid-template-columns:auto minmax(0,1fr) auto;gap:.2rem}
+ .nv-game-header .nv-header-actions>.nv-theme-toggle,.nv-game-header .nv-header-actions>.nv-contrast-toggle,.nv-game-header .nv-header-actions>.nv-help-toggle{display:none}
+ .nv-game-header-result{display:flex;flex-direction:column;gap:.12rem}
+ .nv-game-header-result .nv-context-title{max-width:100%;font-size:clamp(1.04rem,3.6vw,1.2rem);line-height:1.2}
+ .nv-game-header-result .nv-result-badge{font-size:.95rem;padding:.1rem .4rem;line-height:1.2}
+ .nv-player-compact{display:none}.nv-player-full{display:inline}
+}
+
+
+/* Round/date and match state have a meaningful right-hand column on desktop;
+   narrow rows retain the full text beneath the prominent name. */
+.nv-list .nv-round-link .nv-card>.nv-card-title{flex:1;min-width:0}
+.nv-list .nv-round-link .nv-card>.nv-card-meta{margin-inline-start:auto;text-align:end;font-size:clamp(1.12rem,1.45vw,1.3rem);flex:0 1 auto;min-width:0}
+.nv-round-link .nv-card>.nv-card-meta .nv-card-meta{font-size:inherit;margin:0;text-align:inherit}
+.nv-list .nv-match-link .nv-card>.nv-live-badge{margin-inline-start:auto}
+@media(max-width:720px){
+ .nv-list .nv-round-link .nv-card{align-items:flex-start;flex-direction:column;gap:.35rem}
+ .nv-list .nv-round-link .nv-card>.nv-card-meta{margin-inline-start:0;text-align:start;font-size:1.08rem}
+}

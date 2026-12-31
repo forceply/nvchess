@@ -66,7 +66,7 @@ function MatchItem({
     <Link prefetch={false}
       ref={match_link}
       href={withBrowseOrigin(matchHref,origin)}
-      className="text-display"
+      className="text-display nv-match-link"
     >
       <Card className="card">
         <span className="nv-card-index">{match_id+1}</span><span className="nv-card-title">{title}</span>{live&&<span className="nv-live-badge">Live</span>}
