@@ -17,7 +17,7 @@ useEffect(() => {
   }, [focus]);
 
   return (
-    <Link
+    <Link prefetch={false}
       ref={tournament_link}
       href={`/live/${encodeURIComponent(item.tour.id)}`}
       className="text-display"

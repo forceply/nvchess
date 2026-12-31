@@ -61,7 +61,7 @@ function GameItem({
   const gameHref = resolvedTourId && resolvedRoundId ? `/live/${encodeURIComponent(decodeURIComponent(resolvedTourId))}/${encodeURIComponent(decodeURIComponent(resolvedRoundId))}/${encodeURIComponent(gameIds?.[game_id]??String(game_id))}` : "#";
 
   return (
-    <Link
+    <Link prefetch={false}
       ref={game_link}
       href={gameHref}
       className="text-display"
