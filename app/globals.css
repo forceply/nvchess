@@ -342,3 +342,74 @@ a,button{touch-action:manipulation}
  .nv-variation{padding-inline-start:.35rem}
  .nv-variation-line{padding-inline:.1rem}
 }
+
+/* Low-vision tournament browsing: compact content columns, large names and scores. */
+.nv-browse-head,.nv-list{max-width:82rem;margin-inline:auto}
+.nv-event-hub:not(.nv-settings){max-width:82rem;margin-inline:auto}
+.nv-list .nv-card{min-height:78px;padding:1rem 1.25rem;gap:.7rem 1.1rem}
+.nv-list .nv-card-title{font-size:clamp(1.28rem,1.65vw,1.7rem);line-height:1.35}
+.nv-list .nv-event-card{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:.35rem}
+.nv-list .nv-event-card small{max-width:100%;text-align:start;font-size:1.12rem}
+.nv-list .nv-card-meta{font-size:1.12rem}
+.nv-list .nv-card-index{font-size:1.2rem;min-width:2.6rem}
+.nv-result-source{font-size:1.12rem}
+.nv-event-hub .nv-search-label{max-width:38rem;font-size:1.16rem}
+.nv-event-hub .nv-search-label input{font-size:1.2rem}
+.nv-table-scroll{max-width:min(100%,76rem)}
+.nv-results-table{table-layout:fixed;width:100%;font-size:1.32rem}
+.nv-results-table .nv-col-rank{width:5.5rem}
+.nv-results-table .nv-col-score{width:8.5rem}
+.nv-results-table .nv-col-details{width:10rem}
+.nv-results-table .nv-col-date{width:13rem}
+.nv-results-table .nv-col-status{width:12rem}
+.nv-results-table td,.nv-results-table th{padding:.9rem .8rem}
+.nv-results-table th{font-size:1.12rem;font-weight:800}
+.nv-results-table td{font-weight:650}
+.nv-results-table td strong{font-size:1.42rem;line-height:1.35}
+.nv-results-table td:first-child,.nv-results-table.nv-standings-table td:nth-child(n+3):not(:has(details)),.nv-pairings-table td:last-child{font-size:1.4rem;font-variant-numeric:tabular-nums}
+.nv-result-sub{font-size:1.1rem;font-weight:550}
+.nv-results-table details summary{font-size:1.1rem}
+.nv-results-table details dl{font-size:1.05rem}
+.nv-result-round summary{font-size:1.35rem}
+.nv-result-round>details summary{font-size:1.18rem}
+.nv-event-hub .nv-pagination{max-width:76rem}
+@media(max-width:720px){
+ .nv-list .nv-card{min-height:76px;padding:.8rem;gap:.5rem}
+ .nv-list .nv-card-title{font-size:1.3rem}
+ .nv-list .nv-card-index{font-size:1.05rem;min-width:1.75rem}
+ .nv-list .nv-card-meta,.nv-list .nv-event-card small{font-size:1.05rem}
+ .nv-results-table{min-width:36rem;font-size:1.15rem}
+ .nv-results-table .nv-col-rank{width:3.8rem}
+ .nv-results-table .nv-col-score{width:6rem}
+ .nv-results-table .nv-col-details{width:6.5rem}
+ .nv-results-table .nv-col-date{width:9rem}
+ .nv-results-table .nv-col-status{width:8rem}
+ .nv-results-table th,.nv-results-table td{padding:.65rem .55rem}
+ .nv-results-table th{font-size:1rem}
+ .nv-results-table td strong,.nv-results-table td:first-child,.nv-results-table.nv-standings-table td:nth-child(n+3):not(:has(details)),.nv-pairings-table td:last-child{font-size:1.22rem}
+ .nv-result-sub,.nv-results-table details summary{font-size:1rem}
+ .nv-event-hub .nv-search-label{max-width:100%}
+}
+/* Keep the data columns near one another rather than filling the monitor with
+   padding between names and scores. Long names wrap, not disappear. */
+.nv-list,.nv-browse-head{max-width:68rem}
+.nv-event-hub:not(.nv-settings){max-width:68rem}
+.nv-standings-scroll{width:min(100%,47rem)}
+.nv-standings-scroll[data-match-points=true]{width:min(100%,54rem)}
+.nv-standings-scroll[data-view=starting_list]{width:min(100%,40rem)}
+.nv-standings-table .nv-col-rank{width:4.75rem}
+.nv-standings-table .nv-col-score{width:7rem}
+.nv-standings-table .nv-col-details{width:9rem}
+.nv-standings-table td strong{font-size:1.52rem}
+.nv-standings-table td:first-child,.nv-standings-table td:nth-child(n+3):not(:has(details)),.nv-list .nv-card:has(.nv-card-index)>.nv-card-meta{font-size:1.42rem;font-weight:750;color:var(--nv-text);font-variant-numeric:tabular-nums}
+.nv-list .nv-card:has(.nv-card-index)>.nv-card-meta{min-width:5.5rem;text-align:end}
+.nv-list .nv-card:not(:has(.nv-card-index,.nv-event-card))>.nv-card-title{flex:0 1 auto}
+.nv-list .nv-card:not(:has(.nv-card-index,.nv-event-card))>.nv-card-meta{margin-inline-start:0;text-align:start}
+@media(max-width:720px){
+ .nv-standings-scroll,.nv-standings-scroll[data-match-points=true],.nv-standings-scroll[data-view=starting_list]{width:100%}
+ .nv-standings-table .nv-col-rank{width:3.8rem}
+ .nv-standings-table .nv-col-score{width:6rem}
+ .nv-standings-table .nv-col-details{width:6.5rem}
+ .nv-standings-table td strong,.nv-standings-table td:first-child,.nv-standings-table td:nth-child(n+3):not(:has(details)),.nv-list .nv-card:has(.nv-card-index)>.nv-card-meta{font-size:1.2rem}
+ .nv-list .nv-card:has(.nv-card-index)>.nv-card-meta{min-width:0}
+}

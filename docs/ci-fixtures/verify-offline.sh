@@ -25,3 +25,4 @@ for attempt in $(seq 1 60); do
   sleep 1
 done
 node docs/ci-fixtures/browser-smoke.mjs
+node docs/ci-fixtures/catalogue-browser.mjs

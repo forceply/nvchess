@@ -1,9 +1,14 @@
 ## ADDED Requirements
 ### Requirement: Dense optional-search broadcast browsing
-The browse pages SHALL render accessible one-item-per-row lists with primary text, source/status when present, and hidden initial search.
+The browse pages SHALL render accessible one-item-per-row lists with primary text, source/date/round details when present, and hidden initial search. A single-status page SHALL NOT repeat its heading status on each event; genuinely mixed contexts MAY display per-row status.
 #### Scenario: Open and close search
 - **WHEN** the user activates the search icon or unmodified / outside editing
 - **THEN** focus enters the inline search; Escape returns focus to the icon without discarding its text or filter.
+### Requirement: Readable tournament and round tables
+Tournament results SHALL use legible large names and scores, bounded column widths and only meaningful details; smaller viewports SHALL retain native table semantics and allow the results region itself to scroll rather than shrink or overflow the document.
+#### Scenario: Desktop and mobile standings
+- **WHEN** the user views a standings, pairings or schedule table
+- **THEN** names/scores remain distinct and large, absent detail columns and single-page pagination are omitted, and source/missing-value semantics are unchanged.
 ### Requirement: Compact stable board workbench
 The game SHALL display names on the board, retain an accessible title, and keep fixed viewport desktop widget geometry while providing three columns on wide desktop, two on medium and tabs on mobile.
 #### Scenario: Finished game and engine updates
