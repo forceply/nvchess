@@ -159,6 +159,7 @@ for(const [name,engine,width,height] of cases){
       await page.setViewportSize({width:320,height:700});
       await page.evaluate(()=>{document.documentElement.style.fontSize="22px";document.documentElement.dataset.contrast="high"});
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      assert(await page.getByRole("button",{name:"Information",exact:true}).locator(".nv-view-short").isVisible(),"short visible Info label preserves full accessible name at narrow width");
       const factsColumn=await page.locator(".nv-information-facts dl>div").first().evaluate(el=>({dt:el.querySelector("dt").getBoundingClientRect().left,dd:el.querySelector("dd").getBoundingClientRect().left}));
       assert.equal(factsColumn.dt,factsColumn.dd,"large-text narrow facts stack labels above values");
       await page.screenshot({animations:"disabled",path:`${screenshots}/mobile-information-320-large-high-contrast.png`,fullPage:true});

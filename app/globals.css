@@ -721,3 +721,6 @@ a,button{touch-action:manipulation}
   .nv-event-views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .nv-event-views button{min-width:0;overflow-wrap:break-word;padding:.55rem .35rem}
 }
+
+.nv-view-short{display:none}
+@media(max-width:360px){.nv-view-long{display:none}.nv-view-short{display:inline}}

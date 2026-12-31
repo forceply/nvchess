@@ -46,7 +46,7 @@ function TournamentPage() {
     <section className="nv-event-hub">
       {!detail&&<h1 className="sr-only">{getTournamentTitle(tour_id)||"Tournament"}</h1>}
       {!detail&&<nav aria-label="Tournament views" className="nv-event-views">
-        {([['rounds','Rounds'],['information','Information'],['standings','Standings'],['pairings','Pairings'],['starting_list','Starting list'],['schedule','Schedule']] as const).map(([id,label])=><button key={id} type="button" aria-pressed={view===id} onClick={()=>setView(id)}>{label}</button>)}
+        {([['rounds','Rounds'],['information','Information'],['standings','Standings'],['pairings','Pairings'],['starting_list','Starting list'],['schedule','Schedule']] as const).map(([id,label])=><button key={id} type="button" aria-pressed={view===id} aria-label={id==="information"?label:undefined} onClick={()=>setView(id)}>{id==="information"?<><span className="nv-view-long">{label}</span><span className="nv-view-short" aria-hidden="true">Info</span></>:label}</button>)}
       </nav>}
       {view==='rounds'?<RoundsList tour_id={tour_id}/>:view==='information'&&tour_id?<TournamentInformation tourId={tour_id}/>:tour_id&&view!=='information'?<TournamentResults key={tour_id+":"+view} tourId={tour_id} view={view}/>:<p>Broadcast not found.</p>}
     </section>
