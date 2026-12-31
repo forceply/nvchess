@@ -173,7 +173,7 @@ function getResult(pgn: string): string {
   return result;
 }
 
-function gameTitle(pgn: string): string {
+function gameTitle(pgn: string, includeResult = true): string {
   let title = "";
   if (!pgn || typeof pgn !== "string" || !pgn.trim()) return "No games yet";
 
@@ -221,7 +221,7 @@ function gameTitle(pgn: string): string {
     blackTitle +
     blackName +
     blackElo +
-    result;
+    (includeResult ? result : "");
 
   if (eco && eco !== "? ") title += " " + eco;
 

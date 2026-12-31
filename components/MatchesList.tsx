@@ -74,18 +74,17 @@ function MatchesList({ tour_id, round_id }: { tour_id?: string; round_id?: strin
   const safeTarget = targetMatch < rows.length ? targetMatch : 0;
 
   return (
-    <div className="nv-list">
+    <div className="nv-list" role="list">
       {rows.map((row, i) => {
         return (
-          <MatchItem
-            key={row.key}
+          <div role="listitem" key={row.key}><MatchItem
             match_id={i}
             title={row.title}
             live={row.live}
             tour_id={tour_id}
             round_id={effectiveRoundId}
             focus={sameRound&&curMatch!==null&&i === safeTarget}
-          />
+          /></div>
         );
       })}
     </div>

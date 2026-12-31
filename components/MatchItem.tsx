@@ -61,7 +61,7 @@ function MatchItem({
     resolvedTourId && resolvedRoundId ? `/live/${resolvedTourId}/${resolvedRoundId}/match/${match_id}` : "#";
 
   return (
-    <Link
+    <Link prefetch={false}
       ref={match_link}
       href={matchHref}
       className="text-display"

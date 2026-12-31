@@ -16,10 +16,11 @@ npm run build
 
 # Exercise actual generated Next routes with only local authored/permissive fixtures.
 export NVCHESS_SYNTHETIC_BROWSER=1
-npm run start -- --hostname 127.0.0.1 --port 3839 > /tmp/nvchess-offline-next.log 2>&1 &
+node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3839 > /tmp/nvchess-offline-next.log 2>&1 &
 server=$!
 trap 'kill "$server" 2>/dev/null || true' EXIT
 for attempt in $(seq 1 60); do
+  if ! kill -0 "$server" 2>/dev/null; then cat /tmp/nvchess-offline-next.log; exit 1; fi
   if curl -fsS -A 'Mozilla/5.0' http://127.0.0.1:3839/ >/dev/null; then break; fi
   sleep 1
 done

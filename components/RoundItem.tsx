@@ -76,7 +76,7 @@ function RoundItem({ item, focus, tour_id: tourIdProp }: { item: any; focus?: bo
   const roundHref = resolvedTourId && item?.id ? `/live/${encodeURIComponent(decodeURIComponent(resolvedTourId))}/${encodeURIComponent(item.id)}` : "#";
 
   return (
-    <Link
+    <Link prefetch={false}
       ref={round_link}
       href={roundHref}
       className="text-display"

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useContext, useState, useRef, useCallback } from "react";
+import BrowseSearch from "../../components/BrowseSearch";
 import TournamentsList from "../../components/TournamentsList";
 import TournamentsContext from "../../context/TournamentsContext";
 import Spinner from "../../components/shared/Spinner";
@@ -26,16 +27,12 @@ export default function ArchivePage() {
   const requestGeneration=useRef(0);
   const [focusFirstIndex, setFocusFirstIndex] = useState<number | null>(null);
 
-  const searchInputRef = useRef<HTMLInputElement>(null);
   const shouldFocusFirstResultRef = useRef(false);
 
-  // Auto-focus search input on initial page mount
+  // Browse first; search is opt-in.
   useEffect(() => {
     setPageTitle("Archive");
     setCurRound("");
-    if (searchInputRef.current) {
-      searchInputRef.current.focus();
-    }
   }, [setCurRound, setPageTitle]);
 
   const fetchArchive = useCallback(
@@ -76,9 +73,11 @@ export default function ArchivePage() {
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setPage(1);
+    const query=searchTerm.trim();
+    if(page===1&&activeQuery===query){void fetchArchive(query,1,true);return;}
     shouldFocusFirstResultRef.current = true;
-    setActiveQuery(searchTerm.trim());
+    setPage(1);
+    setActiveQuery(query);
   };
 
   const handlePageChange = (newPage: number) => {
@@ -97,33 +96,7 @@ export default function ArchivePage() {
 
   return (
     <div className="nv-event-hub">
-      <h1 className="nv-page-title">Archive</h1>
-
-      {/* Accessible Search Form */}
-      <form onSubmit={handleSearchSubmit} className="nv-search-form">
-        <div className="nv-search-label">
-          <label htmlFor="archive-search-input" className="">
-            Search archived tournaments
-          </label>
-          <input
-            id="archive-search-input"
-            ref={searchInputRef}
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Tournament name"
-            className=""
-            aria-label="Search archived tournaments"
-          />
-        </div>
-        <button
-          type="submit"
-          className="nv-action nv-action-primary"
-          aria-label="Submit tournament search"
-        >
-          Search
-        </button>
-      </form>
+      <BrowseSearch title="Archive" label="Search archived tournaments" value={searchTerm} onChange={setSearchTerm} onSubmit={handleSearchSubmit}/>
 
       {/* Results Header / Status */}
       <div className="nv-page-caption" role="status" aria-live="polite">
@@ -143,7 +116,7 @@ export default function ArchivePage() {
       {loading ? (
         <Spinner />
       ) : error ? <div className="nv-empty"><p role="status">Archive unavailable.</p><button onClick={()=>fetchArchive(activeQuery,page)}>Try again</button></div> : (
-        <TournamentsList items={itemsWithFocusProp} searchable={false} />
+        <TournamentsList items={itemsWithFocusProp} />
       )}
 
       {/* Accessible Pagination Controls */}

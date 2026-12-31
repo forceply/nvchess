@@ -106,7 +106,7 @@ function MatchPage() {
   }
 
   return (
-    <section className="nv-event-hub"><Link className="nv-back-link" href={`/live/${tour_id}/${round_id}`}>← Round</Link><h1 className="nv-page-title">{title}</h1>
+    <section className="nv-event-hub"><Link prefetch={false} className="nv-back-link" href={`/live/${tour_id}/${round_id}`}>← Round</Link><h1 className="nv-page-title">{title}</h1>
       <GamesList
         tour_id={tour_id}
         round_id={round_id}
