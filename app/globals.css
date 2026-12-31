@@ -559,3 +559,54 @@ a,button{touch-action:manipulation}
  .nv-list .nv-round-link .nv-card{align-items:flex-start;flex-direction:column;gap:.35rem}
  .nv-list .nv-round-link .nv-card>.nv-card-meta{margin-inline-start:0;text-align:start;font-size:1.08rem}
 }
+
+/* Native desktop standings and starting-list tables retain every meaningful
+   source column; mobile uses a compact list with a dedicated detail page. */
+.nv-event-hub:has(.nv-participant-workspace){max-width:none}
+.nv-event-hub:has(.nv-participant-workspace) .nv-event-views{max-width:82rem}
+.nv-standings-scroll.nv-participant-desktop{width:100%;max-width:100%;overflow:auto}
+.nv-participant-table{width:100%;table-layout:fixed;font-size:1.13rem}
+.nv-participant-table th,.nv-participant-table td{padding:.68rem .5rem;overflow-wrap:anywhere}
+.nv-participant-table th{vertical-align:bottom;font-size:1.06rem}
+.nv-participant-table td{font-size:1.15rem}
+.nv-participant-table td strong{font-size:1.25rem}
+.nv-participant-table [data-numeric=true]{text-align:end;font-variant-numeric:tabular-nums}
+.nv-participant-table .nv-column-meaning{display:block;font-size:.82rem;line-height:1.25;font-weight:600;color:var(--nv-muted);margin-top:.22rem}
+.nv-participant-table .nv-participant-link{display:block;color:var(--nv-text);text-decoration:underline;text-decoration-color:var(--nv-border);text-underline-offset:.18em;min-height:44px;padding:.4rem 0}
+.nv-participant-link:hover{background:var(--nv-selected)}
+.nv-participant-mobile{display:none}
+.nv-participant-detail{max-width:58rem;margin:1rem auto}
+.nv-participant-detail dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.7rem}
+.nv-participant-detail dl>div{padding:.9rem;background:var(--nv-surface);border:1px solid var(--nv-border);border-radius:12px;min-width:0}
+.nv-participant-detail dt{font-size:1.05rem;color:var(--nv-muted);font-weight:700}
+.nv-participant-detail dd{font-size:1.6rem;font-weight:800;margin-top:.3rem;overflow-wrap:anywhere}
+@media(max-width:720px){
+ .nv-standings-scroll.nv-participant-desktop{display:none}
+ .nv-participant-mobile{display:block;list-style:none;margin:0;padding:0;border:1px solid var(--nv-border);border-radius:12px;background:var(--nv-surface);overflow:hidden}
+ .nv-participant-mobile li+li{border-top:1px solid var(--nv-subtle)}
+ .nv-participant-mobile .nv-participant-link,.nv-participant-mobile .nv-participant-unlinked{display:grid;grid-template-columns:minmax(2rem,auto) minmax(0,1fr) auto auto;align-items:center;gap:.5rem;padding:.85rem .65rem;min-height:66px}
+ .nv-participant-mobile .nv-participant-link:focus-visible{outline-offset:-3px}
+ .nv-participant-mobile strong{font-size:1.23rem;line-height:1.25;overflow-wrap:anywhere}
+ .nv-participant-rank,.nv-participant-points{font-size:1.16rem;font-weight:750;font-variant-numeric:tabular-nums}
+ .nv-participant-points{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:flex-end;text-align:end}
+ .nv-participant-points small{display:block;font-size:.78rem;font-weight:600}
+ .nv-participant-chevron{font-size:1.5rem;color:var(--nv-muted)}
+ .nv-participant-detail dl{grid-template-columns:minmax(0,1fr)}
+ .nv-participant-detail dl>div{display:flex;gap:.7rem;align-items:baseline;justify-content:space-between}
+ .nv-participant-detail dd{text-align:end;font-size:1.3rem;min-width:0}
+}
+
+.nv-participant-legend{margin:.65rem 0;color:var(--nv-muted);font-size:1.05rem}
+.nv-participant-legend summary{min-height:44px;display:list-item;padding:.55rem 0;color:var(--nv-text);font-weight:700;cursor:pointer}
+.nv-participant-legend dl{display:grid;gap:.35rem}
+.nv-participant-legend dl>div{display:grid;grid-template-columns:7rem minmax(0,1fr);gap:.6rem;align-items:baseline}
+.nv-participant-legend dt{font-weight:750}
+@media(max-width:720px){.nv-participant-legend{display:none}}
+
+.nv-detail-meaning{display:block;font-size:.95rem;font-weight:550;line-height:1.35;margin-top:.25rem;overflow-wrap:anywhere}
+.nv-participant-detail dd[data-numeric=true]{white-space:nowrap;overflow-wrap:normal;font-variant-numeric:tabular-nums}
+@media(max-width:720px){
+ .nv-participant-detail dt{flex:1;min-width:0}
+ .nv-participant-detail dd{flex:0 0 auto;max-width:46%}
+ .nv-participant-detail dd[data-numeric=true]{min-width:max-content;max-width:none}
+}

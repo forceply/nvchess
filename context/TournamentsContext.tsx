@@ -14,6 +14,7 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
 
   // page Title management
   const [pageTitle, setPageTitle] = useState("");
+  const [resultDetailTitle,setResultDetailTitle]=useState<{tourId:string;view:string;key:string;title:string}|null>(null);
 
   // isLoadingTour starts false when server provided data exists
   const [isLoadingTour, setIsLoadingTour] = useState(
@@ -241,7 +242,7 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
         setGameIndex,
         curMatch,
         setCurMatch,
-        pageTitle,
+        pageTitle,resultDetailTitle,setResultDetailTitle,
         setPageTitle,
         getTournamentTitle,
         getRoundTitle,

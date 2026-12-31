@@ -2,13 +2,17 @@
 import RoundsList from "../../../components/RoundsList";
 import TournamentResults from "../../../components/TournamentResults";
 import type {ResultView} from "../../../lib/results/contracts";
-import { useEffect, useContext, useState } from "react";
+import { useEffect, useContext } from "react";
 import TournamentsContext from "../../../context/TournamentsContext";
-import { useParams } from "next/navigation";
+import { useParams,usePathname,useSearchParams,useRouter } from "next/navigation";
 
 function TournamentPage() {
   const params = useParams();
-  const [view,setView]=useState<"rounds"|ResultView>("rounds");
+  const path=usePathname(),query=useSearchParams(),router=useRouter();
+  const asked=query.get("view");
+  const view: "rounds"|ResultView=asked==="standings"||asked==="pairings"||asked==="starting_list"||asked==="schedule"?asked:"rounds";
+  const detail=(view==="standings"||view==="starting_list")&&Boolean(query.get("participant"));
+  const setView=(next:"rounds"|ResultView)=>{const q=new URLSearchParams(query.toString());["participant","q","page","focus"].forEach(k=>q.delete(k));if(next==="rounds")q.delete("view");else q.set("view",next);router.replace(path+(q.size?"?"+q.toString():""),{scroll:false})};
   const rawTourId = params?.tour_id;
   const tour_id = Array.isArray(rawTourId)
     ? decodeURIComponent(rawTourId[0])
@@ -36,10 +40,10 @@ function TournamentPage() {
 
   return (
     <section className="nv-event-hub">
-      <h1 className="sr-only">{getTournamentTitle(tour_id)||"Tournament"}</h1>
-      <nav aria-label="Tournament views" className="nv-event-views">
+      {!detail&&<h1 className="sr-only">{getTournamentTitle(tour_id)||"Tournament"}</h1>}
+      {!detail&&<nav aria-label="Tournament views" className="nv-event-views">
         {([['rounds','Rounds'],['standings','Standings'],['pairings','Pairings'],['starting_list','Starting list'],['schedule','Schedule']] as const).map(([id,label])=><button key={id} type="button" aria-pressed={view===id} onClick={()=>setView(id)}>{label}</button>)}
-      </nav>
+      </nav>}
       {view==='rounds'?<RoundsList tour_id={tour_id}/>:tour_id?<TournamentResults key={tour_id+":"+view} tourId={tour_id} view={view}/>:<p>Broadcast not found.</p>}
     </section>
   );
