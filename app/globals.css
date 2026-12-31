@@ -595,3 +595,10 @@ a,button{touch-action:manipulation}
  .nv-participant-detail dl>div{display:flex;gap:.7rem;align-items:baseline;justify-content:space-between}
  .nv-participant-detail dd{text-align:end;font-size:1.3rem;min-width:0}
 }
+
+.nv-participant-legend{margin:.65rem 0;color:var(--nv-muted);font-size:1.05rem}
+.nv-participant-legend summary{min-height:44px;display:list-item;padding:.55rem 0;color:var(--nv-text);font-weight:700;cursor:pointer}
+.nv-participant-legend dl{display:grid;gap:.35rem}
+.nv-participant-legend dl>div{display:grid;grid-template-columns:7rem minmax(0,1fr);gap:.6rem;align-items:baseline}
+.nv-participant-legend dt{font-weight:750}
+@media(max-width:720px){.nv-participant-legend{display:none}}
