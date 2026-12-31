@@ -4,18 +4,19 @@ import {mkdir} from "node:fs/promises";
 const base=process.env.NVCHESS_CATALOGUE_TEST_URL||"http://127.0.0.1:3839";
 assert(new URL(base).hostname==="127.0.0.1");
 const local=process.env.NVCHESS_TEST_LOCAL_CHROMIUM;
+const agents={desktop:"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/136.0.0.0 Safari/537.36",mobile:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 Version/18.5 Mobile/15E148 Safari/604.1"};
 const cases=local?[["catalogue-desktop",chromium,1440,900],["catalogue-mobile",chromium,390,844]]:[["catalogue-desktop",chromium,1440,900],["catalogue-mobile",webkit,390,844]];
 await mkdir("test-results/nvchess",{recursive:true});
 for(const [name,engine,width,height] of cases){
  const browser=await engine.launch({headless:true,...(local?{executablePath:local}:{})});
  try{
-  const page=await browser.newPage({viewport:{width,height},isMobile:width<800,hasTouch:width<800});
+  const page=await browser.newPage({viewport:{width,height},isMobile:width<800,hasTouch:width<800,userAgent:width<800?agents.mobile:agents.desktop});
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
-  const current=await (await page.request.get(base+"/api/broadcasts?scope=current")).json();
+  const currentResponse=await page.request.get(base+"/api/broadcasts?scope=current");assert.equal(currentResponse.status(),200);const current=await currentResponse.json();assert(Array.isArray(current));
   assert(!current.some(x=>x.status==="finished"||x.tour.id==="chesscom:synthetic-completed-event"));
-  const finished=await (await page.request.get(base+"/api/broadcasts?status=finished")).json();
+  const finishedResponse=await page.request.get(base+"/api/broadcasts?status=finished");assert.equal(finishedResponse.status(),200);const finished=await finishedResponse.json();assert(Array.isArray(finished));
   assert(finished.some(x=>x.tour.id==="chesscom:synthetic-completed-event"&&x.status==="finished"));
-  const archive=await (await page.request.get(base+"/api/broadcasts/archive?search=completed")).json();
+  const archiveResponse=await page.request.get(base+"/api/broadcasts/archive?search=completed");assert.equal(archiveResponse.status(),200);const archive=await archiveResponse.json();
   assert.equal(archive.totalCount,1);assert.equal(archive.items[0].tour.id,"chesscom:synthetic-completed-event");
   await page.goto(base+"/");
   await page.getByText("Synthetic accessibility fixture",{exact:true}).waitFor();
@@ -28,7 +29,10 @@ for(const [name,engine,width,height] of cases){
   assert((await link.textContent()).includes("Chess.com"));
   await page.keyboard.press("/");
   await page.getByRole("searchbox").fill("completed");
+  const completedSearch=page.waitForResponse(r=>r.url().includes("/api/broadcasts/archive?search=completed")&&r.status()===200);
   await page.getByRole("button",{name:"Submit tournament search"}).click();
+  assert.equal((await (await completedSearch).json()).totalCount,1);
+  await page.getByText("Synthetic archived championship",{exact:true}).waitFor({state:"hidden"});
   await page.getByText("Synthetic completed Chess.com event",{exact:true}).waitFor();
   assert.equal(await page.getByText("Synthetic archived championship",{exact:true}).count(),0);
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
