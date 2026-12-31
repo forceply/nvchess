@@ -413,3 +413,10 @@ a,button{touch-action:manipulation}
  .nv-standings-table td strong,.nv-standings-table td:first-child,.nv-standings-table td:nth-child(n+3):not(:has(details)),.nv-list .nv-card:has(.nv-card-index)>.nv-card-meta{font-size:1.2rem}
  .nv-list .nv-card:has(.nv-card-index)>.nv-card-meta{min-width:0}
 }
+
+/* The two player strips share identity and trailing-clock alignment without
+   adding redundant controls. Logical dimensions preserve directionality. */
+.nv-player-back,.nv-player-back-space{inline-size:44px;min-inline-size:44px;flex:none}
+.nv-player-end-action{display:flex;justify-content:flex-end;align-items:center;flex:none;min-inline-size:44px}
+.nv-player-end-action[data-live=true]{inline-size:4rem}
+.nv-player-end-action[data-live=true] .nv-return-live{inline-size:100%}
