@@ -547,3 +547,15 @@ a,button{touch-action:manipulation}
  .nv-game-header-result .nv-result-badge{font-size:.95rem;padding:.1rem .4rem;line-height:1.2}
  .nv-player-compact{display:none}.nv-player-full{display:inline}
 }
+
+
+/* Round/date and match state have a meaningful right-hand column on desktop;
+   narrow rows retain the full text beneath the prominent name. */
+.nv-list .nv-card.nv-round-card>.nv-card-title{flex:1;min-width:0}
+.nv-list .nv-card.nv-round-card>.nv-card-meta{margin-inline-start:auto;text-align:end;font-size:clamp(1.12rem,1.45vw,1.3rem);flex:0 1 auto;min-width:0}
+.nv-round-card>.nv-card-meta .nv-card-meta{font-size:inherit;margin:0;text-align:inherit}
+.nv-list .nv-match-card>.nv-live-badge{margin-inline-start:auto}
+@media(max-width:720px){
+ .nv-list .nv-card.nv-round-card{align-items:flex-start;flex-direction:column;gap:.35rem}
+ .nv-list .nv-card.nv-round-card>.nv-card-meta{margin-inline-start:0;text-align:start;font-size:1.08rem}
+}

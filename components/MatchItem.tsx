@@ -68,7 +68,7 @@ function MatchItem({
       href={withBrowseOrigin(matchHref,origin)}
       className="text-display"
     >
-      <Card className="card">
+      <Card className="card nv-match-card">
         <span className="nv-card-index">{match_id+1}</span><span className="nv-card-title">{title}</span>{live&&<span className="nv-live-badge">Live</span>}
       </Card>
     </Link>

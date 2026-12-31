@@ -84,7 +84,7 @@ function RoundItem({ item, focus, tour_id: tourIdProp }: { item: any; focus?: bo
       className="text-display"
       aria-current={isCurrent ? "true" : undefined}
     >
-      <Card className="card">
+      <Card className="card nv-round-card">
         <span className="nv-card-title">{item.name}</span>
         <div className="nv-card-meta">
           {renderRoundStatus(item)}

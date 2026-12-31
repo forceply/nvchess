@@ -28,3 +28,8 @@ Tournament, round, match, and game pages SHALL center their actual source-derive
 - **THEN** the toolbar displays the correct tournament, round, match or player names
 - **AND** long names truncate visually with the complete accessible text and title
 - **AND** constrained mobile screens retain reachable appearance, settings and guidance in the navigation menu, while player strips preserve names for visual color assignment.
+
+#### Scenario: Read round or match list
+- **WHEN** a round list is viewed on a wide display
+- **THEN** the round name starts at the left and its actual status/date occupies the right column
+- **AND** narrow displays wrap that information beneath the name without truncating the source status.
