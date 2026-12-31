@@ -21,15 +21,14 @@ function TournamentsList({ items, query="", showStatus=false, independent=false 
 
   const effectiveTarget = targetIndex >= 0 ? targetIndex : 0;
 
-  if(catalogueError&&(!list||list.length===0))return <div className="nv-empty"><p role="status">{catalogueError}</p><button onClick={()=>fetchTournaments()}>Try again</button></div>;
+  if(catalogueError&&!supplied.length)return <div className="nv-empty"><p role="status">Broadcasts temporarily unavailable.</p><button onClick={()=>fetchTournaments()}>Try again</button></div>;
   if (!isLoadingTour && supplied.length===0)
     return <p role="status">No broadcasts in this category.</p>;
 
   return isLoadingTour ? (
     <Spinner />
   ) : (
-    <div className="nv-list" role="list" aria-label="Broadcast tournaments">
-      {catalogueError&&<p role="status">{catalogueError}</p>}
+    <div className="nv-list nv-tournament-list" role="list" aria-label="Broadcast tournaments">
       {!list.length&&<p role="status">No matching broadcasts.</p>}
       {list.map((item, i) => (
         <div role="listitem" key={item.tour.id}><TournamentItem

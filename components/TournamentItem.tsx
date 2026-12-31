@@ -1,38 +1,44 @@
-import { useEffect, useContext, useRef } from "react";
-import PropTypes from "prop-types";
-import Card from "./shared/Card";
+import { useContext, useEffect, useRef } from "react";
+import { FaChevronRight } from "react-icons/fa";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
 import {originFromPath,withBrowseOrigin} from "../lib/broadcast/navigation";
+import {tournamentPresentation} from "../lib/broadcast/tournament-metadata";
 import TournamentsContext from "@/context/TournamentsContext";
+import TournamentArtwork from "./TournamentArtwork";
 
-function TournamentItem({ item, focus, showStatus=true }) {
+export default function TournamentItem({ item, focus, showStatus=true }) {
   const origin=originFromPath(usePathname());
-  const { curTournament } = useContext(TournamentsContext);
-  const tournament_link = useRef(null);
-  const isCurrent = curTournament == item.tour.id;
+  const {curTournament}=useContext(TournamentsContext);
+  const tournamentLink=useRef<HTMLAnchorElement>(null);
+  const isCurrent=curTournament===item.tour.id;
+  const view=tournamentPresentation(item);
+  const secondary=[view.location,view.format||view.timeControl].filter(Boolean);
+  const roundCount=view.rounds&&!/\b\d+\s*[- ]?\s*rounds?\b/i.test(view.format||"")?view.rounds:undefined;
+  const statusLabel=showStatus?({live:"Live",upcoming:"Upcoming",finished:"Finished"} as Record<string,string>)[item.status]:undefined;
 
-useEffect(() => {
-    if (focus && tournament_link.current) {
-      tournament_link.current.focus();
-
-    }
-  }, [focus]);
+  useEffect(()=>{
+    if(focus)tournamentLink.current?.focus();
+  },[focus]);
 
   return (
     <Link prefetch={false}
-      ref={tournament_link}
+      ref={tournamentLink}
       href={withBrowseOrigin(`/live/${encodeURIComponent(item.tour.id)}`,origin)}
-      className="text-display"
-      aria-current={isCurrent ? "true" : undefined}
+      className="nv-tournament-link"
+      aria-current={isCurrent?"true":undefined}
     >
-      <Card><div className="nv-event-card"><strong className="nv-card-title">{item.tour.name}</strong><small>{showStatus?(item.status==="live"?"Live · ":item.status==="upcoming"?"Upcoming · ":item.status==="finished"?"Finished · ":""):""}{item.tour.id.startsWith("chesscom:")?"Chess.com":"Lichess"}{Array.isArray(item.rounds)?(" · "+item.rounds.length+" rounds"):""}{(item.tour.startsAt||item.rounds?.[0]?.startsAt)?(" · "+new Date(item.tour.startsAt||item.rounds[0].startsAt).toLocaleDateString()):""}</small></div></Card>
+      <TournamentArtwork src={view.artwork} provider={view.provider}/>
+      <div className="nv-tournament-main">
+        <strong className="nv-tournament-title">{item.tour.name}</strong>
+        {secondary.length>0&&<span className="nv-tournament-secondary">{secondary.join(" · ")}</span>}
+        <span className="nv-tournament-provider">{view.provider}{statusLabel?` · ${statusLabel}`:""}</span>
+      </div>
+      <div className="nv-tournament-trailing">
+        {view.dates&&<span>{view.dates}</span>}
+        {roundCount&&<small>{roundCount} {roundCount===1?"round":"rounds"}</small>}
+      </div>
+      <FaChevronRight className="nv-tournament-arrow" aria-hidden="true"/>
     </Link>
   );
 }
-
-TournamentItem.propTypes = {
-  item: PropTypes.object.isRequired,
-};
-
-export default TournamentItem;

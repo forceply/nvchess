@@ -1,3 +1,4 @@
+import {chesscomTournamentMetadata} from "./broadcast/tournament-metadata";
 import type {ObservedChesscom} from "./broadcast/archive-ingestion.server";
 import { StoredBroadcast, BroadcastStatus } from "./broadcasts";
 
@@ -247,7 +248,8 @@ export function mapRoomToStoredBroadcast(
   rounds: ChesscomRound[] = [],
   indexName?: string,
   games: ChesscomGame[] = [],
-  schedules: ChesscomSchedule[] = []
+  schedules: ChesscomSchedule[] = [],
+  verifiedParent?: unknown
 ): StoredBroadcast {
   const nowMs = Date.now();
   const startMs = room.startAt ? new Date(room.startAt).getTime() : null;
@@ -449,8 +451,7 @@ export function mapRoomToStoredBroadcast(
       startsAt: startMs ?? undefined,
       endsAt: endMs ?? undefined,
       url: `https://www.chess.com/events/${room.slug}`,
-      // Only one explicit source link; ambiguous lists are not guessed.
-      info: {standings: typeof room.chessResultsUrls==="string"&&/^https:\/\/[^\s,;]+$/.test(room.chessResultsUrls)?room.chessResultsUrls:undefined},
+      ...chesscomTournamentMetadata(room,verifiedParent),
     },
     rounds: mappedRounds,
     defaultRoundId: mappedRounds.length > 0 ? mappedRounds[0].id : undefined,
@@ -605,11 +606,12 @@ async function loadCatalogueBucket(filter:CatalogueBucket,force:boolean):Promise
                 if(rooms.length!==data.rooms.length||rooms.length!==ev.roomIds.split("|").filter(Boolean).length)markPartial(ev);
                 for(const room of rooms){
                   if(Array.isArray(ev.schedules))schedulesCache.set(room.slug,ev.schedules);
-                  const item=mapRoomToStoredBroadcast(room,[],data.index?.name||ev.name,[],ev.schedules);
+                  const member=numericId(room.id)!==null&&ev.roomIds.split("|").some(id=>numericId(id)===numericId(room.id));
+                  const item=mapRoomToStoredBroadcast(room,[],data.index?.name||ev.name,[],ev.schedules,member?ev:undefined);
                   output.push(item);
                   // A returned stable numeric room must also be advertised by
                   // its parent when the parent lists room IDs.
-                  if(ev.roomIds.split("|").some(id=>numericId(id)===numericId(room.id))&&numericId(room.id)!==null)observe(item,"room",room.id);else identityComplete=false;
+                  if(member)observe(item,"room",room.id);else identityComplete=false;
                 }
                 continue;
               }
@@ -622,7 +624,7 @@ async function loadCatalogueBucket(filter:CatalogueBucket,force:boolean):Promise
         const startMs=Number.isFinite(start)?start:null;
         const endMs=Number.isFinite(end)?end:null;
         const item:StoredBroadcast={
-          tour:{id:"chesscom:"+ev.slug,name:ev.name,slug:ev.slug,startsAt:startMs??undefined,endsAt:endMs??undefined,url:"https://www.chess.com/events/"+ev.slug},
+          tour:{id:"chesscom:"+ev.slug,name:ev.name,slug:ev.slug,startsAt:startMs??undefined,endsAt:endMs??undefined,url:"https://www.chess.com/events/"+ev.slug,...chesscomTournamentMetadata(ev)},
           rounds:[],status:deriveChesscomStatus(ev.startAt,ev.endAt),startsAt:startMs,endsAt:endMs,
         };
         output.push(item);

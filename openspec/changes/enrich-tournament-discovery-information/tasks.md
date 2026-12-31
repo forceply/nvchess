@@ -1,0 +1,5 @@
+- [x] Inspect actual provider and beta database metadata without writes; identify no-migration data path.
+- [x] Implement responsive list, Information tab and source-attributed optional fields.
+- [x] Preserve same-ID metadata and serve archive Information from stored catalogue only.
+- [ ] Run strict OpenSpec, unit/type/build and existing browser gates; add negative and visual qualification.
+- [ ] Independently review actual provider media success and native assistive technology; obtain owner approval before beta integration/deployment.
