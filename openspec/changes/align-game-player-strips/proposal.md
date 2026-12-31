@@ -10,3 +10,5 @@ The leading Back control offsets the top player's identity from the lower player
 
 ## Impact
 Presentation only; no source, game or shortcut changes.
+
+Archive presentation remains independent of the current catalogue; real archive retrieval errors or database fallback remain explicit without unrelated Chess.com status notices.

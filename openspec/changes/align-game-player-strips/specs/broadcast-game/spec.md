@@ -25,3 +25,9 @@ Nested tournament, round, match, and game pages SHALL expose one compact context
 - **WHEN** there is no originating category in the URL
 - **THEN** the parent route is deterministic
 - **AND** tournament parent uses the known event status, with Live as a safe fallback until the source is known.
+
+#### Scenario: View archive with a current provider outage
+- **WHEN** the archive request returns records independently of the current catalogue
+- **THEN** the archive list uses its own loading and error state
+- **AND** no current-provider notice is displayed
+- **AND** actual archive retrieval failures and archive database fallback remain actionable and explicit.
