@@ -17,11 +17,11 @@ describe("completed provider discovery and bounded archive",()=>{
   let phase=0,calls=0;
   const fetch=jest.spyOn(globalThis,"fetch").mockImplementation(async(url,options)=>{
    calls++;
-   if(String(url).includes("/index/"))return phase===3?new Response("{} operational",{status:502}):jsonResponse({index:{name:"Synthetic Blitz"},rooms:phase===4?[{slug:"blitz-open",name:"Open",startAt:past,endAt:end}]:[{slug:"blitz-open",name:"Open",startAt:past,endAt:end},{slug:"blitz-women",name:"Women",startAt:past,endAt:end}]});
+   if(String(url).includes("/index/"))return phase===5&&String(url).endsWith("/future")?new Response("",{status:404}):phase===3?new Response("{} operational",{status:502}):jsonResponse({index:{name:"Synthetic Blitz"},rooms:phase===4?[{slug:"blitz-open",name:"Open",startAt:past,endAt:end}]:[{slug:"blitz-open",name:"Open",startAt:past,endAt:end},{slug:"blitz-women",name:"Women",startAt:past,endAt:end}]});
    const body=JSON.parse(String(options?.body));
    if(phase===2||phase===1&&body.home)return new Response("",{status:429});
    if(body.home)return jsonResponse({results:[event("blitz",past,end,"1|2"),...(phase===4?[event("no-dates","invalid","invalid")]:[])]});
-   if(body.timeFilter==="upcoming")return jsonResponse({results:phase===0?[event("future",future,new Date(now+172800000).toISOString())]:[]});
+   if(body.timeFilter==="upcoming")return jsonResponse({results:phase===0||phase===5?[event("future",future,new Date(now+172800000).toISOString(),phase===5?"3|4":undefined)]:[]});
    return jsonResponse({results:[]});
   });
   try{
@@ -36,6 +36,10 @@ describe("completed provider discovery and bounded archive",()=>{
    const before=calls;await fetchChesscomCatalogue("all");expect(calls).toBe(before);
    phase=4;const incomplete=await fetchChesscomCatalogue("all",true);expect(incomplete.coverage).toBe("partial");expect(incomplete.items.map(x=>x.tour.id)).toEqual(["chesscom:blitz-open","chesscom:blitz-women"]);
    phase=3;const indexFailure=await fetchChesscomCatalogue("all",true);expect(indexFailure.coverage).toBe("partial");expect(indexFailure.items.map(x=>x.tour.id)).toEqual(expect.arrayContaining(["chesscom:blitz","chesscom:blitz-open","chesscom:blitz-women"]));
+   phase=5;const scoped=await fetchChesscomCatalogue("all",true);
+   expect(scoped.coverage).toBe("partial");
+   expect(scoped.coverageByStatus).toEqual({live:"fresh",upcoming:"partial",finished:"fresh"});
+   expect(scoped.items.find(x=>x.tour.id==="chesscom:future")?.status).toBe("upcoming");
   }finally{fetch.mockRestore();clock.mockRestore();}
  });
  it("normalizes ended provider status and never conflates matching names",()=>{

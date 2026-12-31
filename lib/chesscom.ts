@@ -401,6 +401,7 @@ export function mapRoomToStoredBroadcast(
       isOngoing =
         roundStartMs !== null &&
         nowMs > roundStartMs &&
+        (endMs === null || endMs > nowMs) &&
         (roundEndMs === null || roundEndMs > nowMs);
       isFinished = roundEndMs !== null && roundEndMs <= nowMs;
     } else {
@@ -430,7 +431,11 @@ export function mapRoomToStoredBroadcast(
       status = "live";
     } else if (allRoundsFinished) {
       status = "finished";
-    } else if (hasAnyFinished) {
+    } else if (hasAnyFinished && status !== "finished") {
+      // A knockout may retain unused, scheduled placeholder rounds after
+      // the event's declared end. They do not reopen a completed event.
+      // Keep actual ongoing rounds authoritative above; do not fabricate
+      // completion of the unused individual round.
       status = "live";
     }
   }
@@ -527,12 +532,14 @@ export async function fetchChesscomRoom(roomSlug: string): Promise<any> {
 
 type CatalogueBucket = "live"|"upcoming"|"past";
 export type ProviderCoverage = "fresh"|"partial"|"stale"|"unavailable";
-export type ChesscomCatalogue = {items:StoredBroadcast[];coverage:ProviderCoverage;observedAt:string|null};
-type Bucket = {items:StoredBroadcast[];timestamp:number;checkedAt?:number;coverage:ProviderCoverage};
+export type CoverageByStatus = Record<BroadcastStatus,ProviderCoverage>;
+export type ChesscomCatalogue = {items:StoredBroadcast[];coverage:ProviderCoverage;coverageByStatus:CoverageByStatus;observedAt:string|null};
+type Bucket = {items:StoredBroadcast[];timestamp:number;checkedAt?:number;coverage:ProviderCoverage;affected:BroadcastStatus[]};
 const broadcastsCache = new Map<CatalogueBucket,Bucket>();
 const pendingBuckets = new Map<CatalogueBucket,Promise<Bucket>>();
 const CACHE_TTL_MS = 2 * 60 * 1000;
 const FAILURE_RETRY_MS = 90_000;
+const bucketScope:Record<CatalogueBucket,BroadcastStatus[]>={live:["live","finished"],upcoming:["upcoming"],past:["finished"]};
 const failuresAt = new Map<CatalogueBucket,number>();
 const indexRequests = new Map<string,Promise<any>>();
 
@@ -557,7 +564,7 @@ async function loadCatalogueBucket(filter:CatalogueBucket,force:boolean):Promise
   const now=Date.now();
   const lastFailure=failuresAt.get(filter);
   if (!force && lastFailure!==undefined && now-lastFailure<FAILURE_RETRY_MS)
-    return previous ? {...previous,coverage:"stale"} : {items:[],timestamp:0,coverage:"unavailable"};
+    return previous ? {...previous,coverage:"stale",affected:[...new Set([...bucketScope[filter],...previous.items.map(x=>x.status)])]} : {items:[],timestamp:0,coverage:"unavailable",affected:bucketScope[filter]};
   if (!force && previous && now-(previous.checkedAt??previous.timestamp)<CACHE_TTL_MS) return previous;
   const running=pendingBuckets.get(filter);if(running)return running;
   const promise=(async()=>{
@@ -567,11 +574,21 @@ async function loadCatalogueBucket(filter:CatalogueBucket,force:boolean):Promise
       const output:StoredBroadcast[]=[];
       const seen=new Set<string>();
       let partial=false;
+      const affected=new Set<BroadcastStatus>();
+      const markPartial=(event?:{startAt?:string;endAt?:string})=>{
+        partial=true;
+        if(event&&knownCatalogueWindow(event)){
+          const status=deriveChesscomStatus(event.startAt,event.endAt);
+          // A multi-day current parent may have ended or upcoming sibling
+          // rooms; an explicitly future or ended parent is narrower.
+          for(const s of status==="live"?["live","upcoming","finished"] as const:[status])affected.add(s);
+        }else for(const s of bucketScope[filter])affected.add(s);
+      };
       // "home" can contain recently finished featured events. Classify from
       // actual room windows, not from the feed's label.
       for(const entry of raw){
         const ev=entry?.event;
-        if(typeof ev?.slug!=="string"||!ev.slug||typeof ev.name!=="string"){partial=true;continue;}
+        if(typeof ev?.slug!=="string"||!ev.slug||typeof ev.name!=="string"){markPartial();continue;}
         if(seen.has(ev.slug))continue;seen.add(ev.slug);
         if(Array.isArray(ev.schedules))schedulesCache.set(ev.slug,ev.schedules);
         if(typeof ev.roomIds==="string"&&ev.roomIds.includes("|")){
@@ -580,7 +597,7 @@ async function loadCatalogueBucket(filter:CatalogueBucket,force:boolean):Promise
             if(Array.isArray(data?.rooms)&&data.rooms.length){
               const rooms=data.rooms.filter(r=>typeof r?.slug==="string"&&r.slug&&typeof r.name==="string"&&knownCatalogueWindow(r));
               if(rooms.length){
-                if(rooms.length!==data.rooms.length||rooms.length!==ev.roomIds.split("|").filter(Boolean).length)partial=true;
+                if(rooms.length!==data.rooms.length||rooms.length!==ev.roomIds.split("|").filter(Boolean).length)markPartial(ev);
                 for(const room of rooms){
                   if(Array.isArray(ev.schedules))schedulesCache.set(room.slug,ev.schedules);
                   output.push(mapRoomToStoredBroadcast(room,[],data.index?.name||ev.name,[],ev.schedules));
@@ -589,9 +606,9 @@ async function loadCatalogueBucket(filter:CatalogueBucket,force:boolean):Promise
               }
             }
           }catch{/* The genuine parent event remains a limited fallback. */}
-          partial=true;
+          markPartial(ev);
         }
-        if(!knownCatalogueWindow(ev)){partial=true;continue;}
+        if(!knownCatalogueWindow(ev)){markPartial();continue;}
         const start=ev.startAt?Date.parse(ev.startAt):NaN,end=ev.endAt?Date.parse(ev.endAt):NaN;
         const startMs=Number.isFinite(start)?start:null;
         const endMs=Number.isFinite(end)?end:null;
@@ -606,12 +623,12 @@ async function loadCatalogueBucket(filter:CatalogueBucket,force:boolean):Promise
         output.push(...previous.items.filter(e=>!observed.has(e.tour.id)));
       }
       const checkedAt=Date.now();
-      const bucket:Bucket={items:output,timestamp:partial&&previous?previous.timestamp:checkedAt,checkedAt,coverage:partial?"partial":"fresh"};
+      const bucket:Bucket={items:output,timestamp:partial&&previous?previous.timestamp:checkedAt,checkedAt,coverage:partial?"partial":"fresh",affected:[...affected]};
       broadcastsCache.set(filter,bucket);failuresAt.delete(filter);return bucket;
     }catch(err){
       console.warn("[fetchChesscomCatalogue] bucket unavailable",filter);
       failuresAt.set(filter,Date.now());
-      return previous?{...previous,coverage:"stale" as const}:{items:[],timestamp:0,coverage:"unavailable" as const};
+      return previous?{...previous,coverage:"stale" as const,affected:[...new Set([...bucketScope[filter],...previous.items.map(x=>x.status)])]}:{items:[],timestamp:0,coverage:"unavailable" as const,affected:bucketScope[filter]};
     }finally{pendingBuckets.delete(filter);}
   })();
   pendingBuckets.set(filter,promise);return promise;
@@ -626,11 +643,19 @@ export async function fetchChesscomCatalogue(
   const coverage:ProviderCoverage=buckets.every(b=>b.coverage==="fresh")?"fresh":
     buckets.every(b=>b.coverage==="unavailable")?"unavailable":
     buckets.every(b=>b.coverage==="stale")?"stale":"partial";
+  const coverageByStatus={} as CoverageByStatus;
+  for(const status of ["live","upcoming","finished"] as const){
+    const eligible=buckets.filter((b,i)=>bucketScope[filters[i]].includes(status)||b.affected.includes(status));
+    const issues=eligible.filter(b=>b.coverage!=="fresh"&&b.affected.includes(status));
+    coverageByStatus[status]=!issues.length?"fresh":
+      issues.length===eligible.length&&issues.every(b=>b.coverage==="unavailable")?"unavailable":
+      issues.length===eligible.length&&issues.every(b=>b.coverage==="stale")?"stale":"partial";
+  }
   const ordered=[...buckets].sort((a,b)=>Number(b.coverage==="fresh")-Number(a.coverage==="fresh"));
   const byId=new Map<string,StoredBroadcast>();
   for(const bucket of ordered)for(const item of bucket.items)if(!byId.has(item.tour.id))byId.set(item.tour.id,item);
   const times=buckets.map(b=>b.timestamp).filter(Boolean);
-  return {items:[...byId.values()],coverage,observedAt:times.length?new Date(Math.min(...times)).toISOString():null};
+  return {items:[...byId.values()],coverage,coverageByStatus,observedAt:times.length?new Date(Math.min(...times)).toISOString():null};
 }
 export async function fetchChesscomBroadcasts(
   filter: "live" | "upcoming" | "past" | "finished" | "all" = "all",
