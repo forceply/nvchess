@@ -167,13 +167,16 @@ for(const [name,engine,width,height] of cases){
     await page.getByRole("list",{name:"Broadcast tournaments"}).getByRole("link").first().waitFor();
     await page.unroute("**/api/broadcasts?scope=current");
     const beforeResume=requests.filter(u=>u.includes("/api/broadcasts?scope=current")).length;
+    const resumed=page.waitForResponse(r=>r.url().includes("/api/broadcasts?scope=current")&&r.status()===200);
     if(name==="mobile"){
       await page.getByRole("button",{name:"Open navigation"}).click();
       await page.getByRole("dialog",{name:"Navigation"}).getByRole("link",{name:"Live",exact:true}).click();
     }else{
       await page.getByRole("navigation",{name:"Broadcasts"}).getByRole("link",{name:"Live",exact:true}).click();
     }
-    await page.getByRole("list",{name:"Broadcast tournaments"}).getByRole("link",{name:new RegExp(names[0])}).waitFor();
+    await page.waitForURL(base+"/");
+    await resumed;
+    await page.locator('a[href="/live/fixture1?from=live"]').waitFor();
     assert.equal(requests.filter(u=>u.includes("/api/broadcasts?scope=current")).length,beforeResume+1,"SPA return to Live loads current catalogue on demand");
     if(name==="mobile"){
       await page.evaluate(()=>{document.documentElement.style.fontSize="22px";document.documentElement.dataset.contrast="high"});
