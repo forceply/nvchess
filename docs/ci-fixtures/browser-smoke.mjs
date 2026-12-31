@@ -28,7 +28,7 @@ for(const [name,engine,width,height,mobile] of cases){
     assert(await p.locator('.nv-participant-table th').filter({hasText:'Federation'}).count()===1);
     assert(await p.locator('.nv-participant-table th').filter({hasText:'TB2'}).count()===1);
     assert.equal(await p.locator('.nv-participant-table details').count(),0,'no per-row accordion');
-    if(!mobile){assert(await p.locator('.nv-standings-table tbody td').first().evaluate(td=>parseFloat(getComputedStyle(td).fontSize)>=18),'large rank typography');assert(await p.locator('.nv-standings-table').evaluate(table=>getComputedStyle(table).tableLayout==='fixed'));}
+    if(!mobile){const federationHeader=p.getByRole("columnheader",{name:"Federation",exact:true});assert(await federationHeader.evaluate(el=>{const range=document.createRange();range.selectNodeContents(el);const rects=[...range.getClientRects()].filter(r=>r.width>1&&r.height>1);return rects.length>0&&rects.every(r=>Math.abs(r.top-rects[0].top)<=1)}),"Federation header is not broken across lines");assert(await p.locator('.nv-standings-table tbody td').first().evaluate(td=>parseFloat(getComputedStyle(td).fontSize)>=18),'large rank typography');assert(await p.locator('.nv-standings-table').evaluate(table=>getComputedStyle(table).tableLayout==='fixed'));}
     await p.screenshot({path:'test-results/nvchess/'+name+'-standings.png',fullPage:true});
     const search=p.getByRole('searchbox',{name:'Find team'});await search.fill('Cuba');
     const teamLink=participantRow.getByRole('link',{name:/Cuba/});await wait(teamLink);const target=await teamLink.getAttribute('href');assert(target.includes('participant='));
