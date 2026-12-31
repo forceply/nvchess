@@ -1,6 +1,6 @@
 ## ADDED Requirements
 ### Requirement: Dense optional-search broadcast browsing
-The browse pages SHALL render accessible one-item-per-row lists with primary text, source/status when present, and hidden initial search.
+The browse pages SHALL render accessible one-item-per-row lists with primary text, source/date/round details when present, and hidden initial search. A single-status page SHALL NOT repeat its heading status on each event; genuinely mixed contexts MAY display per-row status.
 #### Scenario: Open and close search
 - **WHEN** the user activates the search icon or unmodified / outside editing
 - **THEN** focus enters the inline search; Escape returns focus to the icon without discarding its text or filter.

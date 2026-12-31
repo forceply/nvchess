@@ -5,7 +5,7 @@ import TournamentItem from "./TournamentItem";
 import TournamentsContext from "../context/TournamentsContext";
 import Spinner from "./shared/Spinner";
 
-function TournamentsList({ items, query="" }) {
+function TournamentsList({ items, query="", showStatus=false }) {
   const { curTournament, tournaments, isLoadingTour,catalogueError,fetchTournaments } =
     useContext(TournamentsContext);
 
@@ -32,6 +32,7 @@ function TournamentsList({ items, query="" }) {
       {list.map((item, i) => (
         <div role="listitem" key={item.tour.id}><TournamentItem
           item={item}
+          showStatus={showStatus}
           focus={item.focus || (targetIndex>=0&&i===effectiveTarget)}
         /></div>
       ))}
