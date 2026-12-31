@@ -111,7 +111,7 @@ export default function ArchivePage() {
                   data.totalCount
                 )} of ${data.totalCount} archived tournaments`}
           </p>
-          {data.coverage&&<p>Chess.com: {data.coverage.chesscom==="fresh"?"recent available broadcasts only":data.coverage.chesscom==="partial"?"partial recent catalogue":data.coverage.chesscom==="stale"?"last known recent broadcasts":"catalogue unavailable"}.{data.coverage.lichess!=="database"?" Lichess full archive unavailable.":""}</p>}
+          {data.coverage&&data.coverage.lichess!=="database"&&<p>Archive database is unavailable; results may be incomplete.</p>}
           </>
         )}
       </div>
@@ -120,7 +120,7 @@ export default function ArchivePage() {
       {loading ? (
         <Spinner />
       ) : error ? <div className="nv-empty"><p role="status">Archive unavailable.</p><button onClick={()=>fetchArchive(activeQuery,page)}>Try again</button></div> : (
-        <TournamentsList items={itemsWithFocusProp} />
+        <TournamentsList items={itemsWithFocusProp} independent />
       )}
 
       {/* Accessible Pagination Controls */}

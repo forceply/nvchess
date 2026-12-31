@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useRef, useContext } from "react";
 import Link from "next/link";
+import {validOrigin,withBrowseOrigin} from "../lib/broadcast/navigation";
 import Card from "./shared/Card";
-import { useParams } from "next/navigation";
+import { useParams,useSearchParams } from "next/navigation";
 import TournamentsContext from "../context/TournamentsContext";
 
 function MatchItem({
@@ -21,6 +22,7 @@ function MatchItem({
   round_id?: string;
 }) {
   const params = useParams();
+  const origin=validOrigin(useSearchParams().get("from"));
   const rawTourId = params?.tour_id;
   const rawRoundId = params?.round_id;
   const tourIdFromParam = Array.isArray(rawTourId) ? rawTourId[0] : rawTourId;
@@ -63,7 +65,7 @@ function MatchItem({
   return (
     <Link prefetch={false}
       ref={match_link}
-      href={matchHref}
+      href={withBrowseOrigin(matchHref,origin)}
       className="text-display"
     >
       <Card className="card">

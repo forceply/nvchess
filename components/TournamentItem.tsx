@@ -2,9 +2,12 @@ import { useEffect, useContext, useRef } from "react";
 import PropTypes from "prop-types";
 import Card from "./shared/Card";
 import Link from "next/link";
+import {usePathname} from "next/navigation";
+import {originFromPath,withBrowseOrigin} from "../lib/broadcast/navigation";
 import TournamentsContext from "@/context/TournamentsContext";
 
 function TournamentItem({ item, focus, showStatus=true }) {
+  const origin=originFromPath(usePathname());
   const { curTournament } = useContext(TournamentsContext);
   const tournament_link = useRef(null);
   const isCurrent = curTournament == item.tour.id;
@@ -19,7 +22,7 @@ useEffect(() => {
   return (
     <Link prefetch={false}
       ref={tournament_link}
-      href={`/live/${encodeURIComponent(item.tour.id)}`}
+      href={withBrowseOrigin(`/live/${encodeURIComponent(item.tour.id)}`,origin)}
       className="text-display"
       aria-current={isCurrent ? "true" : undefined}
     >

@@ -2,13 +2,15 @@
 import { useContext, useEffect, useRef } from "react";
 import { format } from "date-fns";
 import Link from "next/link";
+import {validOrigin,withBrowseOrigin} from "../lib/broadcast/navigation";
 import Card from "./shared/Card";
-import { useParams } from "next/navigation";
+import { useParams,useSearchParams } from "next/navigation";
 import TournamentsContext from "@/context/TournamentsContext";
 import { isBroadcastRoundFinished, isBroadcastRoundLive } from "@/utils/broadcastStatus";
 
 function RoundItem({ item, focus, tour_id: tourIdProp }: { item: any; focus?: boolean; tour_id?: string }) {
   const params = useParams();
+  const origin=validOrigin(useSearchParams().get("from"));
   const rawTourId = params?.tour_id;
   const tourIdFromParam = Array.isArray(rawTourId) ? rawTourId[0] : rawTourId;
 
@@ -78,7 +80,7 @@ function RoundItem({ item, focus, tour_id: tourIdProp }: { item: any; focus?: bo
   return (
     <Link prefetch={false}
       ref={round_link}
-      href={roundHref}
+      href={withBrowseOrigin(roundHref,origin)}
       className="text-display"
       aria-current={isCurrent ? "true" : undefined}
     >

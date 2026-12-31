@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useRef, useContext } from "react";
 import Link from "next/link";
+import {validOrigin,withBrowseOrigin} from "../lib/broadcast/navigation";
 import Card from "./shared/Card";
-import { useParams } from "next/navigation";
+import { useParams,useSearchParams } from "next/navigation";
 import TournamentsContext from "../context/TournamentsContext";
 
 function GameItem({
@@ -21,6 +22,7 @@ function GameItem({
   round_id?: string;
 }) {
   const params = useParams();
+  const origin=validOrigin(useSearchParams().get("from"));
   const rawTourId = params?.tour_id;
   const rawRoundId = params?.round_id;
   const tourIdFromParam = Array.isArray(rawTourId) ? rawTourId[0] : rawTourId;
@@ -63,7 +65,7 @@ function GameItem({
   return (
     <Link prefetch={false}
       ref={game_link}
-      href={gameHref}
+      href={withBrowseOrigin(gameHref,origin,Array.isArray(params?.match_id)?params.match_id[0]:params?.match_id)}
       className="text-display"
       aria-current={isCurrent ? "true" : undefined}
     >

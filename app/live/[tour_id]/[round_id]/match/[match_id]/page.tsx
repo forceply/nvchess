@@ -1,12 +1,10 @@
 "use client";
-import Link from "next/link";
 import { useEffect, useContext } from "react";
 import TournamentsContext from "../../../../../../context/TournamentsContext";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import GamesList from "../../../../../../components/GamesList";
 import Spinner from "../../../../../../components/shared/Spinner";
 import Card from "../../../../../../components/shared/Card";
-import { FaBackward } from "react-icons/fa";
 import {
   groupRoundByMatch,
   matchTitle,
@@ -34,7 +32,6 @@ function MatchPage() {
     RENDER_DEBUG,
   } = useContext(TournamentsContext);
 
-  const router = useRouter();
 
   useEffect(() => {
     if (round_id) {
@@ -93,20 +90,13 @@ function MatchPage() {
       <Card>
         <div className="grid place-items-center">
           <p className="mb-4">Match not found in this round</p>
-          <button
-            onClick={() => router.back()}
-            className="nv-action nv-action-primary"
-          >
-            <FaBackward className="mr-2" />
-            <span>Go Back</span>
-          </button>
         </div>
       </Card>
     );
   }
 
   return (
-    <section className="nv-event-hub"><Link prefetch={false} className="nv-back-link" href={`/live/${tour_id}/${round_id}`}>← Round</Link><h1 className="nv-page-title">{title}</h1>
+    <section className="nv-event-hub"><h1 className="nv-page-title">{title}</h1>
       <GamesList
         tour_id={tour_id}
         round_id={round_id}
