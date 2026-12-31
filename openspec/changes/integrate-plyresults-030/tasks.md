@@ -1,0 +1,6 @@
+- [x] Pin verified published 0.3.0 and integrity, preserve other dependencies.
+- [x] Native bounded envelope, identity/ranking and three-tier provenance regressions.
+- [x] Server-only raw/canonical time-control and historic archive regressions.
+- [x] Explicit unpaired/awarded/bye UI semantics, no fabricated ranks or source notices.
+- [x] Exact unit, typecheck, strict OpenSpec, production build and desktop/mobile fixture browser checks; server-only WASM admission.
+- [ ] Owner review and protected beta qualification (not production).

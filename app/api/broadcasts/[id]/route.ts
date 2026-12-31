@@ -1,3 +1,4 @@
+import {withCanonicalTimeControl} from "@/lib/broadcast/time-control.server";
 import {fixtureMode,fixtureEvent,fixtureUpcoming,fixtureArchive,fixtureChesscomArchive} from "@/lib/broadcast/synthetic-ci";
 import { NextResponse } from "next/server";
 import { getDirectBroadcastById } from "@/lib/directBroadcasts";
@@ -14,7 +15,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const archiveOnly=catalogueMode==="archive";
   if(fixtureMode()){
     const item=[fixtureEvent,fixtureUpcoming,fixtureArchive,fixtureChesscomArchive].find(x=>x.tour.id===id);
-    return item?NextResponse.json(item):NextResponse.json({error:"Broadcast not found"},{status:404});
+    return item?NextResponse.json(withCanonicalTimeControl(item)):NextResponse.json({error:"Broadcast not found"},{status:404});
   }
   let stored:StoredBroadcast|undefined;
   if(!id.startsWith("chesscom:")||archiveOnly||catalogueMode==="archive-detail"){
@@ -22,7 +23,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       const { rows } = await pool.query("SELECT status, payload FROM broadcasts WHERE id = $1", [id]);
       if (rows[0]) {
         stored={ ...rows[0].payload, status: rows[0].status };
-        if(archiveOnly||!id.startsWith("chesscom:"))return NextResponse.json(stored, {
+        if(archiveOnly||!id.startsWith("chesscom:"))return NextResponse.json(withCanonicalTimeControl(stored), {
           headers: { "Cache-Control": "no-store" },
         });
       }
@@ -34,7 +35,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
   // Information for archived events must come from the stored catalogue only.
   if(archiveOnly)return NextResponse.json({error:"Broadcast not found"},{status:404});
-  const response=(item:StoredBroadcast)=>NextResponse.json(item,{headers:{"Cache-Control":"no-store"}});
+  const response=(item:StoredBroadcast)=>NextResponse.json(withCanonicalTimeControl(item),{headers:{"Cache-Control":"no-store"}});
   try {
     const tournament = await getDirectBroadcastById(id);
     if (tournament) return response(mergeTournamentMetadata(stored,tournament));

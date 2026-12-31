@@ -89,7 +89,9 @@ export function tournamentPresentation(item: Tournament) {
   const info = asRecord(item.tour.info);
   const location = plain(info.location);
   const format = plain(info.format);
-  const timeControl = plain(info.tc) ?? ({standard:"Classical",rapid:"Rapid",blitz:"Blitz"} as Record<string,string>)[plain(info.fideTC ?? info.fideTc) ?? ""];
+  const clock = asRecord(info.timeControl);
+  const canonicalClock = provider === "Chess.com" && clock.state === "value" ? plain(asRecord(clock.value).compact) : undefined;
+  const timeControl = canonicalClock ?? plain(info.tc) ?? ({standard:"Classical",rapid:"Rapid",blitz:"Blitz"} as Record<string,string>)[plain(info.fideTC ?? info.fideTc) ?? ""];
   const participants = count(info.playerCount);
   // The top-feed preview can contain only one round of a larger event.
   // Prefer an explicit source count; omit a potentially incomplete single preview.
@@ -105,7 +107,7 @@ export function tournamentPresentation(item: Tournament) {
     ...(format ? [{label:"Format",value:format}] : []),
     ...(timeControl ? [{label:"Time control",value:timeControl}] : []),
     ...(participants ? [{label:"Players",value:String(participants)}] : []),
-    ...(displayRounds ? [{label:"Rounds", value:String(displayRounds)}] : []),
+    ...(displayRounds ? [{label:count(info.roundCount)?"Rounds":"Published rounds", value:String(displayRounds)}] : []),
   ];
   const links: SourceLink[] = [];
   const seen = new Set<string>();
@@ -136,7 +138,9 @@ export function chesscomTournamentMetadata(data: unknown, verifiedParent?: unkno
   const info: Record<string,unknown> = {};
   const put=(key:string,value:unknown)=>{if(value!==undefined)info[key]=value;};
   put("format",format);
-  put("tc",plain(room.timeControl));
+  put("tc",plain(room.timeControl)??plain(room.timeControls));
+  const alternate=plain(room.timeControls);
+  if(plain(room.timeControl)&&alternate&&alternate!==plain(room.timeControl))put("tcAlternate",alternate);
   put("location",plain(room.location));
   // Keep display-only website metadata separate from the results adapter's
   // established website/standings admission keys.
@@ -153,7 +157,9 @@ export function chesscomTournamentMetadata(data: unknown, verifiedParent?: unkno
 export function mergeTournamentMetadata<T extends Tournament>(previous: Tournament|undefined, next:T):T {
   if (!previous || previous.tour.id!==next.tour.id) return next;
   const info={...asRecord(previous.tour.info)};
-  for(const [key,value] of Object.entries(asRecord(next.tour.info))){
+  const nextInfo=asRecord(next.tour.info);
+  if(plain(nextInfo.tc)){delete info.tcAlternate;delete info.timeControl;}
+  for(const [key,value] of Object.entries(nextInfo)){
     if(value!==undefined && value!==null && value!=="")info[key]=value;
   }
   return {

@@ -1,0 +1,3 @@
+# Integrate published PlyResults 0.3.0 canonical metadata and results
+
+Upgrade the isolated NVChess beta to the qualified published 0.3.0 package. Use the native canonical room-envelope parser instead of projecting away player IDs, byes, alternate metadata and lifecycle information. Retain official Chess-results precedence. Keep raw provider clock labels while presenting canonical clocks. Keep parser admission separate from source fact authority. This change does not authorize any new provider transport, official rankings, Neon schema mutation, production rollout, or publication of real provider payloads.

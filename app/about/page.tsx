@@ -45,7 +45,7 @@ export default function AboutPage(){
    <KeyboardHelp/>
   </section>
   <section className="nv-about-sources" aria-labelledby="nv-about-sources">
-   <div><p className="nv-about-kicker">Open and transparent</p><h2 id="nv-about-sources">Built with the chess community.</h2><p>Public broadcasts come from <a href="https://lichess.org/broadcast">Lichess</a> and <a href="https://www.chess.com/events">Chess.com</a>. Results retain source attribution; experimental and unavailable standings are identified separately.</p></div>
+   <div><p className="nv-about-kicker">Open and transparent</p><h2 id="nv-about-sources">Built with the chess community.</h2><p>Public broadcasts come from <a href="https://lichess.org/broadcast">Lichess</a> and <a href="https://www.chess.com/events">Chess.com</a>. Results retain source attribution; provisional standings and unofficial integrations are identified separately.</p></div>
    <div className="nv-about-source-links"><strong>GPL-3.0-or-later</strong><a href="https://github.com/forceply/nvchess">Application source and license <FaArrowRight aria-hidden="true"/></a><a href="/stockfish/SOURCE.md">Stockfish corresponding source and build instructions <FaArrowRight aria-hidden="true"/></a><a href="https://github.com/forceply/nvchess/blob/beta/THIRD_PARTY_NOTICES.md">Third-party notices <FaArrowRight aria-hidden="true"/></a></div>
   </section>
   <section className="nv-about-final" aria-label="Explore NVChess"><h2>Ready to follow a game?</h2><Link prefetch={false} className="nv-about-cta nv-primary" href="/">Browse live broadcasts <FaArrowRight aria-hidden="true"/></Link></section>

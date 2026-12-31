@@ -41,7 +41,8 @@ for(const [name,engine,width,height,mobile] of cases){
     await p.screenshot({path:'test-results/nvchess/'+name+'-starting-list.png',fullPage:true});
     const deep=await player.getAttribute('href');await p.goto(base+deep);await wait(p.getByRole('region',{name:/Alpha, First, starting list details/}));assert.equal(await p.locator('.nv-context-title').innerText(),'Alpha, First');await noOverflow();await p.screenshot({path:'test-results/nvchess/'+name+'-starting-detail.png',fullPage:true});await p.getByRole('link',{name:'Back to starting list'}).click();await wait(p.getByRole('button',{name:'Starting list',exact:true}));await p.waitForFunction(()=>document.activeElement?.textContent?.includes('Alpha, First'));
    }
-  }else await wait(p.getByRole('table').first());
+  }else if(view==='Pairings'&&mobile)await wait(p.getByRole('list',{name:'Game pairings'}).first());
+  else await wait(p.getByRole('table').first());
  }
  // Independently exercise the view contract: a known individual event never gains
  // a Match pts column, even if an unexpected source field happens to exist.

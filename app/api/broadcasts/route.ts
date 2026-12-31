@@ -1,3 +1,4 @@
+import {withCanonicalTimeControl} from "@/lib/broadcast/time-control.server";
 import {NextResponse} from "next/server";
 import {fixtureMode,fixtureEvent,fixtureUpcoming,fixtureArchive,fixtureChesscomArchive} from "@/lib/broadcast/synthetic-ci";
 import {getCachedBroadcasts} from "@/lib/broadcastsCache";
@@ -7,7 +8,7 @@ export async function GET(request:Request){
   try{
     const result=fixtureMode()?{items:[fixtureEvent,fixtureUpcoming,fixtureArchive,fixtureChesscomArchive],observedAt:new Date().toISOString(),stale:false,chesscomCoverage:"fresh",chesscomCoverageByStatus:{live:"fresh",upcoming:"fresh",finished:"fresh"},chesscomObservedAt:null}:await getCachedBroadcasts();
     const tournaments=result.items.filter(x=>status?x.status===status:params.get("scope")!=="current"||x.status!=="finished");
-    return NextResponse.json(tournaments,{headers:{
+    return NextResponse.json(tournaments.map(withCanonicalTimeControl),{headers:{
       "Cache-Control":result.stale||result.chesscomCoverage!=="fresh"?"no-store":"public, s-maxage=60, stale-while-revalidate=90",
       "X-NVChess-Stale":String(result.stale),
       "X-NVChess-Observed-At":result.observedAt,

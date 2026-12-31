@@ -1,2 +1,4 @@
 Upstream: https://github.com/forceply/plyresults/tree/bc60ee0c03f0edae672689d5f99cb376c35f3816/fixtures/admitted
 Original synthetic fixtures, MIT; no proprietary data.
+
+PlyResults 0.3.0 integration: files chesscom-events-id-only-knockout.json and chesscom-events-swiss-bye-override.json copied unchanged from MIT synthetic corpus at https://github.com/forceply/plyresults/tree/99d7656ac2237b14b0072a1fd7f39864df418e60/fixtures/room (events-id-only-knockout.json, events-swiss-bye-override.json). No real third-party raw payload or identifying data.
