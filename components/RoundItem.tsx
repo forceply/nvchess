@@ -81,10 +81,10 @@ function RoundItem({ item, focus, tour_id: tourIdProp }: { item: any; focus?: bo
     <Link prefetch={false}
       ref={round_link}
       href={withBrowseOrigin(roundHref,origin)}
-      className="text-display"
+      className="text-display nv-round-link"
       aria-current={isCurrent ? "true" : undefined}
     >
-      <Card className="card nv-round-card">
+      <Card className="card">
         <span className="nv-card-title">{item.name}</span>
         <div className="nv-card-meta">
           {renderRoundStatus(item)}
