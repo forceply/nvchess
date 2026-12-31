@@ -305,3 +305,40 @@ a,button{touch-action:manipulation}
  .nv-theme-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
  .nv-theme-picker button{justify-content:flex-start;min-height:52px}
 }
+
+/* Game context belongs in the player's board chrome, never a second header. */
+.nv-player-actions{display:flex;align-items:center;gap:.35rem;flex:none}
+.nv-player-back{display:grid;place-items:center;flex:none;min-width:44px;min-height:44px;border:1px solid var(--nv-border);border-radius:9px;background:var(--nv-surface);font-size:1rem}
+.nv-player-back:hover{background:var(--nv-selected)}
+.nv-player-actions .nv-return-live{min-height:44px;padding:.35rem .7rem;font-size:1rem}
+.nv-player-actions .nv-return-live[aria-pressed=false]{background:var(--nv-surface);color:var(--nv-text);border:1px solid var(--nv-border)}
+.nv-board-wrap{position:relative;width:100%;min-width:0;flex:none}
+.nv-board-typing{pointer-events:none;position:absolute;left:50%;top:.45rem;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:.3rem;justify-content:center;max-width:96%;padding:.2rem .4rem;background:var(--nv-surface);border:1px solid var(--nv-border);border-radius:8px;color:var(--nv-text);z-index:3}
+.nv-board-typing:not(:has(span:not(:empty))){display:none}
+.nv-board-typing .nv-typed-buffer,.nv-board-typing .nv-typed-feedback{overflow-wrap:anywhere;white-space:normal}
+.nv-engine-time-control{color:var(--nv-muted);font-size:1rem;margin:.2rem 0 .4rem}
+.nv-variation{margin:.2rem .1rem .3rem;padding-inline-start:.6rem;border-inline-start-width:2px}
+.nv-variation summary{display:list-item;min-height:44px;padding:.45rem .25rem;font-size:1rem;color:var(--nv-muted)}
+.nv-variation[open]>.nv-variation-preview,.nv-variation[open]>summary>.nv-variation-preview{display:none}
+.nv-variation summary .nv-variation-kind{font-weight:700;font-size:.97rem}
+.nv-variation-line{display:flex;align-items:center;flex-wrap:wrap;gap:.2rem .45rem;padding:0 .3rem .25rem}
+.nv-variation-pair{display:inline-flex;align-items:center;gap:.15rem;min-width:0;max-width:100%;flex-wrap:wrap}
+.nv-variation-number{color:var(--nv-muted);font-size:1rem;font-weight:700;padding:.2rem .1rem}
+.nv-variation .nv-variation-move{display:inline-flex;min-height:44px;padding:.2rem .45rem;font-size:1.05rem;border:0;min-width:0;border-radius:6px}
+.nv-variation .nv-variation-move[aria-current=true]{background:var(--nv-accent);color:var(--nv-on)}
+.nv-variation-line>.nv-variation,.nv-variation-line>.nv-move-comment{flex:1 0 100%;max-width:100%}
+.nv-variation-line>.nv-move-comment{margin-inline:0}
+@media(min-width:950px) and (min-height:720px){
+ .nv-game-main{--nv-board-side:min(calc(100cqh - 9.5rem),calc(100cqw - 24rem))}
+ .nv-player-strip{min-height:44px;height:44px}
+}
+@media(max-width:720px){
+ .nv-player-strip{min-height:44px}
+ .nv-player-back{min-width:44px;min-height:44px}
+ .nv-player-identity{gap:.3rem}
+ .nv-player-identity>span:last-child{font-size:1rem}
+ .nv-player-actions{gap:.2rem}
+ .nv-player-actions .nv-clock{font-size:1rem;padding:.2rem .35rem}
+ .nv-variation{padding-inline-start:.35rem}
+ .nv-variation-line{padding-inline:.1rem}
+}

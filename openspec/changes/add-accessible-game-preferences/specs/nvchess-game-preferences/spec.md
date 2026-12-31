@@ -14,3 +14,11 @@ NVChess SHALL offer an accessible About and keyboard shortcut control and full s
 #### Scenario: Close help
 - **WHEN** a keyboard user opens and closes help
 - **THEN** Escape closes without trapping focus, restoring trigger focus outside games, or replay focus in a game.
+### Requirement: Board-integrated controls and compact variations
+The game SHALL omit a separate secondary header, retain its accessible title, integrate back, entry, result and live controls in board player chrome, and keep the idle engine pane free from duplicate shortcut instructions. Variations SHALL use compact selectable move runs with indentation, concise disclosure and distinct personal/official identity.
+#### Scenario: Continue the existing official line
+- **WHEN** a legal typed move matches one already observed official child
+- **THEN** navigation reuses that immutable child rather than making a duplicate personal branch; personal lines already created remain independent and a different move creates a personal branch.
+#### Scenario: Expand a variation
+- **WHEN** a user expands or selects a variation
+- **THEN** the first move appears once in the expanded line, move numbers are compact and navigation/selection and commentary remain available.
