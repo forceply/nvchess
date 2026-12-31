@@ -94,6 +94,10 @@ export function tournamentPresentation(item: Tournament) {
   // The top-feed preview can contain only one round of a larger event.
   // Prefer an explicit source count; omit a potentially incomplete single preview.
   const rounds = count(info.roundCount) ?? (item.rounds&&item.rounds.length>1?item.rounds.length:undefined);
+  // Suppress only a confirmed repetition, not a distinct/ambiguous provider count.
+  const formatCounts = [...(format ?? "").matchAll(/\b(\d+)\s*[- ]?\s*rounds?\b/gi)];
+  const displayRounds = rounds && formatCounts.length === 1 && Number(formatCounts[0][1]) === rounds
+    ? undefined : rounds;
   const dates = schedule(item, info);
   const facts: Fact[] = [
     ...(location ? [{label:"Location", value:location}] : []),
@@ -101,7 +105,7 @@ export function tournamentPresentation(item: Tournament) {
     ...(format ? [{label:"Format",value:format}] : []),
     ...(timeControl ? [{label:"Time control",value:timeControl}] : []),
     ...(participants ? [{label:"Players",value:String(participants)}] : []),
-    ...(rounds ? [{label:"Rounds", value:String(rounds)}] : []),
+    ...(displayRounds ? [{label:"Rounds", value:String(displayRounds)}] : []),
   ];
   const links: SourceLink[] = [];
   const seen = new Set<string>();
@@ -114,7 +118,7 @@ export function tournamentPresentation(item: Tournament) {
     if (href && !seen.has(href)) { links.push({label, href}); seen.add(href); }
   }
   return { provider, artwork: providerArtwork(provider,item.tour.image), location, format, timeControl,
-    dates: dates?.value, dateZone: dates?.zone, facts, links, featuredPlayers:plain(info.players), rounds };
+    dates: dates?.value, dateZone: dates?.zone, facts, links, featuredPlayers:plain(info.players), rounds, displayRounds };
 }
 
 /** Chess.com catalogue images and room facts are explicitly supplied fields.

@@ -26,6 +26,17 @@ describe("provider tournament presentation",()=>{
     expect(result.dates).toMatch(/Dec 30.*31, 2026/);
     expect(result.links.map(x=>x.label)).toEqual(["Tournament website","Official standings","Regulations","Broadcast on Lichess"]);
   });
+  it("suppresses only an identical round count already present in the format",()=>{
+    const same=tournamentPresentation(event);
+    expect(same.rounds).toBe(9);
+    expect(same.displayRounds).toBeUndefined();
+    expect(same.facts.some(f=>f.label==="Rounds")).toBe(false);
+    for (const format of ["11-round Swiss","Swiss","9-round qualifying and 4-round final"]) {
+      const distinct=tournamentPresentation({...event,tour:{...event.tour,info:{...event.tour.info,format}}});
+      expect(distinct.displayRounds).toBe(9);
+      expect(distinct.facts).toContainEqual({label:"Rounds",value:"9"});
+    }
+  });
   it("does not fabricate archive metadata or count missing rounds",()=>{
     const metadata=tournamentPresentation({tour:{id:"chesscom:empty",name:"Empty"},status:"finished"});
     expect(metadata).toMatchObject({provider:"Chess.com",facts:[],links:[]});

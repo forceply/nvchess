@@ -119,6 +119,7 @@ for(const [name,engine,width,height] of cases){
     assert(await info.evaluate(el=>el===document.activeElement),"keyboard focus remains on selected Information control");
     assert(page.url().includes("view=information")&&page.url().includes("from=live"));
     assert(await section.getByText("9-round Swiss",{exact:true}).isVisible());
+    assert.equal(await section.getByText("Rounds",{exact:true}).count(),0);
     assert(await section.getByText("90 min + 30 sec / move",{exact:true}).isVisible());
     assert(await section.getByRole("link",{name:/Tournament website/}).isVisible());
     assert.equal(await section.getByRole("link",{name:/Tournament website/}).getAttribute("rel"),"noopener noreferrer");

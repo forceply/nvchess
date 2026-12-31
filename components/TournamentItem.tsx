@@ -14,7 +14,7 @@ export default function TournamentItem({ item, focus, showStatus=true }) {
   const isCurrent=curTournament===item.tour.id;
   const view=tournamentPresentation(item);
   const secondary=[view.location,view.format||view.timeControl].filter(Boolean);
-  const roundCount=view.rounds&&!/\b\d+\s*[- ]?\s*rounds?\b/i.test(view.format||"")?view.rounds:undefined;
+  const roundCount=view.displayRounds;
   const statusLabel=showStatus?({live:"Live",upcoming:"Upcoming",finished:"Finished"} as Record<string,string>)[item.status]:undefined;
 
   useEffect(()=>{
