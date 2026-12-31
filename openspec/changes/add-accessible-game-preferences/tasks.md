@@ -1,0 +1,5 @@
+- [x] Validate and persist independent game preferences; meaningful settings controls and About help.
+- [x] Native board/promotion labels, notation/PV and move announcements honor preferences without duplicate independent speech.
+- [x] Self-contained themes/sound and no remote piece assets.
+- [ ] Local and hosted production-built browser persistence, actual labels, theme/sound, help focus, keyboard/geometry and mobile/contrast regressions.
+- [ ] Protected beta deployment verification; physical-device AT acceptance separately open.

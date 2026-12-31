@@ -2,13 +2,16 @@
 import {useContext,useEffect,useMemo,useRef,useState,useCallback,type KeyboardEvent,type ReactNode} from 'react';
 import {Chessboard,useChessGame,algebraicOf,type PackedMove} from 'gigaboard';
 import {gigaDiagram} from 'gigaboard/pieces/giga-diagram';
-import {brown} from 'gigaboard/themes/brown';
+import {availableBoardThemes} from '../lib/viewer/boardThemes';
+import {colorOf,pieceTypeOf,isEmptyCell} from 'gigaboard/core';
+import {useGamePreferences} from './hooks/useGamePreferences';
+import {boardSquareSpeech,pieceSpeech,preferredMoveAnnouncement,preferenceBoardDescription,pvSpeech} from '../lib/viewer/preferenceSpeech';
 import {Chess} from 'gigachess/chessjs';
 import {unpackMove} from 'gigachess/core';
 import {FaStepBackward,FaChevronLeft,FaExchangeAlt,FaChevronRight,FaStepForward,FaVolumeUp,FaVolumeMute,FaCog,FaDownload,FaList,FaChessBoard,FaInfoCircle,FaKeyboard} from 'react-icons/fa';
 import TournamentsContext from '../context/TournamentsContext';
 import {parseViewerGame,type ViewerMoveData} from '../lib/viewer/pgnParser';
-import {buildBoardDescription,formatClock,formatMoveAnnouncement,formatPlayerAriaLabel,type BoardColor} from '../lib/viewer/nvAnnouncer';
+import {formatClock,formatPlayerAriaLabel,type BoardColor} from '../lib/viewer/nvAnnouncer';
 import {initialWorkspace,reconcileWorkspace,inspectNode,leaveFollow,returnLive,navigate,tryPersonalMove,promotePersonal,removePersonal,exportWithPersonal,type Workspace} from '../lib/viewer/workspace';
 import useStockfish from '../hooks/useStockfish';
 import Spinner from './shared/Spinner';
@@ -28,18 +31,21 @@ export default function PgnViewer({gameIndex,spinner=true,backHref}:{gameIndex:n
  const game=useMemo(()=>pgn?parseViewerGame(pgn,roundSnapshot?.provider==='chess.com'?false:'https://lichess.org'):null,[pgn,roundSnapshot?.provider]);
  const live=Boolean(streaming&&roundSnapshot?.games?.[gameIndex]?.result==='*');
  const [state,setState]=useState<Workspace|null>(()=>game?initialWorkspace(gameKey,pgn,game,live):null);
- const [orientation,setOrientation]=useState<BoardColor>('white'),[sound,setSound]=useState(true),[settings,setSettings]=useState(false),[description,setDescription]=useState(false),[moveEntry,setMoveEntry]=useState(''),[message,setMessage]=useState(''),[confirmRemove,setConfirmRemove]=useState<string|null>(null),[engine,setEngine]=useState(false),[moveDialogOpen,setMoveDialogOpen]=useState(false);
+ const {prefs,patch}=useGamePreferences();
+ const [orientation,setOrientation]=useState<BoardColor>('white'),[settings,setSettings]=useState(false),[description,setDescription]=useState(false),[moveEntry,setMoveEntry]=useState(''),[message,setMessage]=useState(''),[confirmRemove,setConfirmRemove]=useState<string|null>(null),[engine,setEngine]=useState(false),[moveDialogOpen,setMoveDialogOpen]=useState(false);
  const [pane,setPane]=useState<'moves'|'analysis'>('moves');
  const [preview,setPreview]=useState<{anchor:string;moves:string[];step:number}|null>(null);
  const replay=useRef<HTMLDivElement>(null),board=useRef<HTMLDivElement>(null),notation=useRef<HTMLDivElement>(null),engineRegion=useRef<HTMLDivElement>(null),settingsDialog=useRef<HTMLDialogElement>(null),descriptionDialog=useRef<HTMLDialogElement>(null),moveDialog=useRef<HTMLDialogElement>(null),moveInput=useRef<HTMLInputElement>(null);
  const lastAnnounced=useRef('');
+ const boardSpeech=useCallback<NonNullable<import('gigaboard').ChessboardProps['getSquareAriaLabel']>>((square,cell)=>boardSquareSpeech(algebraicOf(square),isEmptyCell(cell)?null:{color:colorOf(cell)===0?'white':'black',type:['p','n','b','r','q','k'][pieceTypeOf(cell)]},prefs),[prefs]);
+ const promotionSpeech=useCallback<NonNullable<import('gigaboard').ChessboardProps['getPromotionPieceAriaLabel']>>((piece,color)=>(color===0?'White ':'Black ')+pieceSpeech(['p','n','b','r','q','k'][piece],prefs),[prefs]);
  const boardModel=useChessGame(),sf=useStockfish(engine);
  useEffect(()=>{if(!game)return;setState(prior=>{const next=!prior||prior.gameKey!==gameKey?initialWorkspace(gameKey,pgn,game,live):reconcileWorkspace(prior,pgn,game);return live?next:leaveFollow(next)});},[game,gameKey,pgn,live]);
  const active=state?.nodes[state.current],actualFen=active?.fen??game?.initial.fen;
  const previewFen=useMemo(()=>{if(!preview||!state)return null;try{const chess=new Chess(state.nodes[preview.anchor].fen);for(const uci of preview.moves.slice(0,preview.step))chess.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]});return chess.fen();}catch{return null}},[preview,state]);
  const fen=previewFen??actualFen;
  useEffect(()=>{if(engine&&actualFen&&!preview)sf.startAnalysis(actualFen);},[engine,actualFen,preview,sf.startAnalysis]);
- useEffect(()=>{if(!active||!state||lastAnnounced.current===state.current)return;lastAnnounced.current=state.current;const d=active.data as ViewerMoveData;if(!active.uci){setMessage('Initial position');return;}setMessage(formatMoveAnnouncement({ply:d.ply,color:d.turn==='white'?'b':'w',san:d.san,uci:d.uci,promotion:d.promotion,check:d.check,comments:d.comments,lastMove:state.current===state.latest,gameResult:roundSnapshot?.games?.[gameIndex]?.result??'*',config:{comments:true}}));},[active,state,roundSnapshot,gameIndex]);
+ useEffect(()=>{if(!active||!state||lastAnnounced.current===state.current)return;lastAnnounced.current=state.current;const d=active.data as ViewerMoveData;if(!active.uci){setMessage('Initial position');return;}setMessage(preferredMoveAnnouncement({ply:d.ply,color:d.turn==='white'?'b':'w',san:d.san,uci:d.uci,promotion:d.promotion,check:d.check,comments:d.comments,lastMove:state.current===state.latest,gameResult:roundSnapshot?.games?.[gameIndex]?.result??'*',},prefs));},[active,state,roundSnapshot,gameIndex,prefs]);
  const play=useCallback((move:string|{from:string;to:string;promotion?:string})=>{setPreview(null);setState(s=>{if(!s)return s;const result=tryPersonalMove(s,move);if(!result.ok)setMessage('Illegal move');return result.state;});},[]);
  const beginTyping=useCallback(()=>{setState(s=>s?leaveFollow(s):s)},[]);
  const typed=useTypedMove(actualFen,play,beginTyping,setMessage);
@@ -89,7 +95,7 @@ export default function PgnViewer({gameIndex,spinner=true,backHref}:{gameIndex:n
   <div className="nv-game-geometry"><div className="nv-game-main">
    <section className="nv-board-column" aria-label="Game board">
     {player(top)}
-    <div ref={board} className="nv-board-surface" onKeyDownCapture={regionReturn}><Chessboard game={boardModel} positionFen={fen} fallbackFen={fen} orientation={orientation} pieces={gigaDiagram} theme={brown} showCoordinates sound={sound} haptics={false} viewOnly={Boolean(preview)} onMove={playPacked} onIllegalMove={()=>{setState(s=>s?leaveFollow(s):s);setMessage('Illegal move')}} ariaLabel="Chess board"/></div>
+    <div ref={board} className="nv-board-surface" onKeyDownCapture={regionReturn}><Chessboard game={boardModel} positionFen={fen} fallbackFen={fen} orientation={orientation} pieces={gigaDiagram} theme={availableBoardThemes[prefs.boardTheme]} showCoordinates sound={prefs.sound} getSquareAriaLabel={boardSpeech} getPromotionPieceAriaLabel={promotionSpeech} haptics={false} viewOnly={Boolean(preview)} onMove={playPacked} onIllegalMove={()=>{setState(s=>s?leaveFollow(s):s);setMessage('Illegal move')}} ariaLabel="Chess board"/></div>
     {player(orientation)}
     <div ref={replay} tabIndex={0} className="nv-replay" aria-label="Replay controls. Left and Right previous and next move; Up and Down first and last position.">
      {icon('First position',<FaStepBackward aria-hidden="true"/>,()=>step('first'),!active.parent)}
@@ -105,7 +111,7 @@ export default function PgnViewer({gameIndex,spinner=true,backHref}:{gameIndex:n
     <div className="nv-workbench-tabs" role="group" aria-label="Game panels"><button type="button" aria-pressed={pane==='moves'} onClick={()=>setPane('moves')}>Moves</button><button type="button" aria-pressed={pane==='analysis'} onClick={()=>setPane('analysis')}>Analysis</button></div>
     <section className="nv-score-panel" aria-label="Moves">
      <div className="nv-panel-heading"><h2>Moves</h2><div className="nv-panel-tools"><button type="button" title="Explore board" aria-label="Explore board" onClick={enterBoard}><FaChessBoard aria-hidden="true"/></button><button type="button" title="Notation" aria-label="Notation" onClick={enterNotation}><FaList aria-hidden="true"/></button><button type="button" title="Describe board" aria-label="Describe board" onClick={()=>setDescription(true)}><FaInfoCircle aria-hidden="true"/></button></div></div>
-     <ScoreSheet state={state} moveTo={moveTo} notation={notation} onKeyDown={notationKeys}/>
+     <ScoreSheet preferences={prefs} state={state} moveTo={moveTo} notation={notation} onKeyDown={notationKeys}/>
      {active.kind==='personal'&&<div className="nv-personal-actions"><button onClick={()=>setState(s=>s?promotePersonal(s,active.id):s)}>Promote variation</button><button onClick={()=>setConfirmRemove(active.id)}>Remove variation</button></div>}
      {confirmRemove&&<div role="alertdialog" aria-label="Remove personal variation" className="nv-confirm"><p>Remove this personal branch and its descendants?</p><button onClick={()=>{setState(s=>s?removePersonal(s,confirmRemove):s);setConfirmRemove(null);focusReplay()}}>Remove</button><button onClick={()=>{setConfirmRemove(null);focusReplay()}}>Cancel</button></div>}
     </section>
@@ -116,7 +122,7 @@ export default function PgnViewer({gameIndex,spinner=true,backHref}:{gameIndex:n
 
       {engine&&!sf.isReady&&<p role="status" className="nv-engine-wait">Loading engine…</p>}
       {engine&&sf.isReady&&!sf.evaluation.lines.length&&<p role="status" className="nv-engine-wait">Calculating…</p>}
-      <div className="nv-engine-lines">{engine&&sf.evaluation.lines.map(line=><button key={line.id} type="button" className="nv-engine-line" data-depth={line.depth} onClick={()=>enginePreview(line.pv)}><strong>{line.mate!==undefined?`Mate ${line.mate}`:line.cp!==undefined?(line.cp/100).toFixed(2):'Calculating'}</strong><span>{line.pvSan}</span></button>)}</div>
+      <div className="nv-engine-lines">{engine&&sf.evaluation.lines.map(line=><button key={line.id} type="button" className="nv-engine-line" data-depth={line.depth} aria-label={(line.mate!==undefined?'Mate '+line.mate:line.cp!==undefined?(line.cp/100).toFixed(2):'Calculating')+': '+pvSpeech(line.pvSan,prefs)} onClick={()=>enginePreview(line.pv)}><strong>{line.mate!==undefined?`Mate ${line.mate}`:line.cp!==undefined?(line.cp/100).toFixed(2):'Calculating'}</strong><span>{line.pvSan}</span></button>)}</div>
       {preview&&<div className="nv-preview-actions" data-engine-preview><button onClick={()=>setPreview(p=>p?{...p,step:Math.max(0,p.step-1)}:p)}>Previous preview move</button><span>{preview.step}/{preview.moves.length}</span><button onClick={()=>setPreview(p=>p?{...p,step:Math.min(p.moves.length,p.step+1)}:p)}>Next preview move</button><button onClick={insertPreview}>Add personal variation</button><button onClick={()=>setPreview(null)}>Close preview</button></div>}
       {game.metadata.externalLink&&<a className="nv-official-source" href={game.metadata.externalLink} target="_blank" rel="noopener noreferrer">Official broadcast source</a>}
      </div>
@@ -124,7 +130,7 @@ export default function PgnViewer({gameIndex,spinner=true,backHref}:{gameIndex:n
    </aside>
   </div></div>
   <dialog ref={moveDialog} className="nv-context-dialog" aria-label="Enter personal move" onCancel={e=>{e.preventDefault();returnFocus()}} onClose={()=>setMoveDialogOpen(false)}><div className="nv-dialog-heading"><h2>Enter move</h2><button type="button" onClick={returnFocus}>Close</button></div><form className="nv-move-entry" onSubmit={e=>{e.preventDefault();const r=typed.resolve(moveEntry);if(r.kind==="complete"){play(r.san);returnFocus();setPane("moves")}else setMessage(r.kind==="ambiguous"?"Ambiguous move: "+r.candidates.join(", "):"Illegal move")}}><label htmlFor="nv-move-input">Personal move</label><input ref={moveInput} id="nv-move-input" autoComplete="off" autoCapitalize="off" spellCheck={false} value={moveEntry} placeholder="SAN or UCI" onChange={e=>setMoveEntry(e.target.value)} onKeyDown={e=>{if(e.key==="Escape"&&!e.nativeEvent.isComposing){e.preventDefault();returnFocus()}}}/><button type="submit">Play</button></form><p role="status">{message}</p></dialog>
-  <dialog ref={settingsDialog} className="nv-context-dialog" aria-label="Board settings" onCancel={e=>{e.preventDefault();returnFocus()}} onClose={()=>setSettings(false)} onKeyDown={regionReturn}><div className="nv-dialog-heading"><h2>Board settings</h2><button type="button" onClick={returnFocus}>Close</button></div><div className="nv-dialog-actions"><button aria-label={sound?'Mute board sounds':'Enable board sounds'} type="button" onClick={()=>setSound(x=>!x)}>{sound?<FaVolumeUp aria-hidden="true"/>:<FaVolumeMute aria-hidden="true"/>} {sound?'Sound on':'Sound off'}</button><button type="button" onClick={()=>navigator.clipboard?.writeText(fen)}>Copy FEN</button><button type="button" onClick={()=>download(state.officialPgn,'official.pgn')}><FaDownload aria-hidden="true"/> Official PGN</button><button type="button" onClick={()=>download(exportWithPersonal(state),'broadcast-and-personal.pgn')}>Official + personal PGN</button></div><details><summary>Keyboard controls</summary><p>Replay anywhere: Left/Right move, Up/Down first/last. Explore board: arrows, Enter or Space. Notation: arrows select, Enter opens. Escape or Backspace returns to replay. Type a legal SAN or UCI move in replay mode to explore a personal variation. Enter confirms an exact move; Backspace edits a partial move, Escape clears it. Normal text editing is unchanged.</p></details></dialog>
-  <dialog ref={descriptionDialog} className="nv-context-dialog" aria-label="Board description" onCancel={e=>{e.preventDefault();returnFocus()}} onClose={()=>setDescription(false)} onKeyDown={regionReturn}><div className="nv-dialog-heading"><h2>Board description</h2><button type="button" onClick={returnFocus}>Close</button></div>{(['white','black'] as const).map(color=><p key={color}>{color}: {buildBoardDescription(fen)[color].join(', ')}</p>)}</dialog>
+  <dialog ref={settingsDialog} className="nv-context-dialog" aria-label="Board settings" onCancel={e=>{e.preventDefault();returnFocus()}} onClose={()=>setSettings(false)} onKeyDown={regionReturn}><div className="nv-dialog-heading"><h2>Board settings</h2><button type="button" onClick={returnFocus}>Close</button></div><div className="nv-dialog-actions"><button aria-label={prefs.sound?'Mute board sounds':'Enable board sounds'} type="button" onClick={()=>patch({sound:!prefs.sound})}>{prefs.sound?<FaVolumeUp aria-hidden="true"/>:<FaVolumeMute aria-hidden="true"/>} {prefs.sound?'Sound on':'Sound off'}</button><button type="button" onClick={()=>navigator.clipboard?.writeText(fen)}>Copy FEN</button><button type="button" onClick={()=>download(state.officialPgn,'official.pgn')}><FaDownload aria-hidden="true"/> Official PGN</button><button type="button" onClick={()=>download(exportWithPersonal(state),'broadcast-and-personal.pgn')}>Official + personal PGN</button></div><a className="nv-official-source" href="/settings">Game preferences</a> · <a className="nv-official-source" href="/about#keyboard-shortcuts">Keyboard shortcuts</a></dialog>
+  <dialog ref={descriptionDialog} className="nv-context-dialog" aria-label="Board description" onCancel={e=>{e.preventDefault();returnFocus()}} onClose={()=>setDescription(false)} onKeyDown={regionReturn}><div className="nv-dialog-heading"><h2>Board description</h2><button type="button" onClick={returnFocus}>Close</button></div>{(['white','black'] as const).map(color=><p key={color}>{color}: {preferenceBoardDescription(fen,prefs)[color].join(', ')}</p>)}</dialog>
  </article>;
 }

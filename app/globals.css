@@ -266,3 +266,42 @@ a,button{touch-action:manipulation}
 .nv-typed-feedback{font-size:1rem;font-weight:700;color:var(--nv-live);min-width:0;overflow-wrap:anywhere}.nv-typed-feedback:empty,.nv-typed-buffer:empty{display:none}
 
 .nv-analysis-idle{padding:.5rem .15rem .8rem;max-width:30rem}.nv-analysis-idle h3{font-size:1.18rem;font-weight:750;margin-bottom:.55rem}.nv-analysis-idle dl{display:grid;gap:.3rem}.nv-analysis-idle dl>div{display:flex;align-items:center;justify-content:space-between;gap:.5rem;border-bottom:1px solid var(--nv-subtle);padding:.45rem 0;font-size:1.03rem}.nv-analysis-idle dt{font-weight:650}.nv-analysis-idle dd{color:var(--nv-muted);text-align:end}.nv-analysis-idle kbd{display:inline-flex;align-items:center;justify-content:center;min-width:1.8rem;min-height:1.65rem;background:var(--nv-elevated);border:1px solid var(--nv-border);border-radius:5px;font:inherit;font-weight:700}
+
+/* Preferences are genuine game controls, not repeated appearance toggles. */
+.nv-help-toggle{display:grid;place-items:center;min-width:48px;min-height:48px;border-radius:10px;font-size:1.3rem}
+.nv-settings{max-width:76rem;margin-inline:auto}
+.nv-settings-group{background:var(--nv-surface);border:1px solid var(--nv-border);border-radius:14px;padding:1rem 1.25rem;margin-bottom:1rem;min-width:0}
+.nv-settings-group>h2{font-size:1.5rem;font-weight:800;margin-bottom:.6rem}
+.nv-setting-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem 0;border-top:1px solid var(--nv-subtle);min-width:0;font-size:1.12rem}
+.nv-setting-row legend{float:left;width:min(35%,18rem);font-weight:700;margin-right:1rem;padding:0}
+.nv-setting-row>span:first-child{font-weight:700}
+.nv-setting-options,.nv-theme-picker{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.45rem;min-width:0}
+.nv-setting-options button,.nv-setting-toggle,.nv-theme-picker button{min-height:48px;padding:.55rem .9rem;border:1px solid var(--nv-border);border-radius:10px;background:var(--nv-bg);font-size:1.05rem;font-weight:650}
+.nv-setting-options button[aria-pressed=true],.nv-setting-toggle[aria-pressed=true],.nv-theme-picker button[aria-pressed=true]{background:var(--nv-accent);color:var(--nv-on);border-color:var(--nv-accent)}
+.nv-theme-picker button{display:flex;align-items:center;gap:.55rem}
+.nv-theme-sample{width:30px;height:30px;border:1px solid var(--nv-border);border-radius:4px;flex:none}
+.nv-speech-example{background:var(--nv-elevated);border-radius:10px;padding:.85rem 1rem;font-size:1.1rem}
+.nv-speech-example strong{font-size:1rem;color:var(--nv-muted)}
+.nv-keyboard-help h2{font-size:1.25rem;font-weight:800;margin:.7rem 0}
+.nv-keyboard-help dl{display:grid;gap:0}
+.nv-keyboard-help dl>div{display:flex;justify-content:space-between;align-items:center;gap:.7rem;padding:.55rem 0;border-bottom:1px solid var(--nv-subtle)}
+.nv-keyboard-help dt{font-weight:650}
+.nv-keyboard-help dd{text-align:end;color:var(--nv-muted);flex-shrink:0}
+.nv-keyboard-help kbd{display:inline-flex;min-width:1.8rem;min-height:1.65rem;align-items:center;justify-content:center;border:1px solid var(--nv-border);border-radius:5px;padding:.15rem .4rem;font:inherit;background:var(--nv-elevated);color:var(--nv-text)}
+.nv-keyboard-help p{font-size:1rem;line-height:1.5;margin:.9rem 0;color:var(--nv-muted)}
+@media(max-width:720px){
+ .nv-header-actions .nv-help-toggle{min-width:43px;min-height:46px}
+ .nv-settings-group{padding:.8rem}
+ .nv-setting-row{flex-wrap:wrap;gap:.5rem}
+ .nv-setting-row legend{float:none;width:100%;margin:0 0 .45rem}
+ .nv-setting-options,.nv-theme-picker{justify-content:stretch;width:100%}
+ .nv-setting-options button,.nv-theme-picker button{flex:1;min-width:0;padding:.55rem .6rem}
+ .nv-keyboard-help dl>div{align-items:flex-start;flex-wrap:wrap}
+}
+.nv-skip{top:.25rem;clip-path:inset(50%)}
+.nv-skip:focus{clip-path:none}
+.nv-theme-picker button>span:last-child{min-width:0;overflow-wrap:anywhere;text-align:start}
+@media(max-width:720px){
+ .nv-theme-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .nv-theme-picker button{justify-content:flex-start;min-height:52px}
+}
