@@ -86,6 +86,27 @@ export interface ChesscomSchedule {
 }
 
 export const schedulesCache = new Map<string, ChesscomSchedule[]>();
+const MAX_SCHEDULE_CACHE_ENTRIES=512;
+// An observed absence is useful: a room detail should not start both live
+// search requests again when its catalogue observation already lacked schedules.
+function rememberSchedules(slug:string,schedules:unknown){
+  if(!slug)return;
+  if(Array.isArray(schedules)){
+    schedulesCache.delete(slug);schedulesCache.set(slug,schedules);
+  }else if(!schedulesCache.has(slug)){
+    schedulesCache.set(slug,[]);
+  }
+  while(schedulesCache.size>MAX_SCHEDULE_CACHE_ENTRIES){
+    const oldest=schedulesCache.keys().next().value;
+    if(oldest===undefined)break;
+    schedulesCache.delete(oldest);
+  }
+}
+// A negative room-cache observation must not mask known parent schedules.
+function cachedSchedules(roomSlug:string,parentSlug?:string){
+  const room=schedulesCache.get(roomSlug),parent=parentSlug?schedulesCache.get(parentSlug):undefined;
+  return room?.length?room:parent?.length?parent:room??parent;
+}
 
 /**
  * Matches a round with its schedule entry by numeric slug, name, or index.
@@ -262,9 +283,7 @@ export function mapRoomToStoredBroadcast(
   const effectiveSchedules =
     schedules && schedules.length > 0
       ? schedules
-      : schedulesCache.get(room.slug) ||
-        (room.indexSlug ? schedulesCache.get(room.indexSlug) : undefined) ||
-        [];
+      : cachedSchedules(room.slug,room.indexSlug) || [];
 
   // Group games by roundId
   const gamesByRound = new Map<string | number, ChesscomGame[]>();
@@ -466,45 +485,91 @@ const PAST_EVENTS_SIZE = 20;
 const MAX_CURRENT_EVENT_WINDOW_MS = 2 * 366 * 24 * 60 * 60 * 1000;
 const MAX_INDEX_EXPANSIONS_PER_BUCKET = 12;
 
-export function isQualifyingCurrentChesscomEvent(event: any): boolean {
-  if (!event || typeof event.slug !== "string" || !event.slug || typeof event.name !== "string" || !event.name) {
-    return false;
-  }
-  if (typeof event.playerCount !== "number" || !Number.isFinite(event.playerCount) || event.playerCount <= 0) {
-    return false;
-  }
-  const startMs = typeof event.startAt === "string" ? Date.parse(event.startAt) : NaN;
-  const endMs = typeof event.endAt === "string" ? Date.parse(event.endAt) : NaN;
-  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) {
-    return false;
-  }
-  return endMs - startMs <= MAX_CURRENT_EVENT_WINDOW_MS;
+const numericCatalogueId=(value:unknown):number|null=>{
+  const id=typeof value==="string"&&/^[1-9][0-9]*$/.test(value)?Number(value):value;
+  return typeof id==="number"&&Number.isSafeInteger(id)&&id>0?id:null;
+};
+type CurrentAdmission="accepted"|"excluded"|"malformed";
+function currentAdmission(event:any,now=Date.now()):CurrentAdmission {
+  if(!event||typeof event.slug!=="string"||!event.slug.trim()||typeof event.name!=="string"||!event.name.trim())return "malformed";
+  // Missing player count is not evidence that a legitimate event is empty.
+  // The provider has reported counts both as numbers and decimal strings.
+  const raw=event.playerCount;
+  const players=typeof raw==="number"?raw:typeof raw==="string"&&/^[+-]?[0-9]+$/.test(raw.trim())?Number(raw.trim()):undefined;
+  if(players!==undefined&&Number.isFinite(players)&&players<=0)return "excluded";
+  if(players!==undefined&&(!Number.isFinite(players)||!Number.isSafeInteger(players)))return "malformed";
+  const parse=(x:unknown):number|null=>x==null||x===""?null:typeof x==="string"?Date.parse(x):NaN;
+  const start=parse(event.startAt),end=parse(event.endAt);
+  if((start!==null&&!Number.isFinite(start))||(end!==null&&!Number.isFinite(end)))return "malformed";
+  if(start===null&&(end===null||end>now))return "malformed";
+  if(start!==null&&end!==null){
+    if(end<start)return "malformed";
+    if(end-start>MAX_CURRENT_EVENT_WINDOW_MS)return "excluded";
+  }else if(Math.abs(now-(start??end!))>MAX_CURRENT_EVENT_WINDOW_MS)return "excluded";
+  return "accepted";
 }
 
-/**
- * Merges curated `home: true` entries with filtered `timeFilter: "current"`
- * entries, keeping featured home items first (including concluded ones for
- * archive discovery) and deduplicating by slug.
- */
-export function mergeChesscomLiveResults(homeResults: any[], currentResults: any[]): any[] {
-  const merged: any[] = [];
-  const seen = new Set<string>();
-  for (const entry of homeResults) {
-    const slug = entry?.event?.slug;
-    if (typeof slug === "string" && slug) {
-      if (seen.has(slug)) continue;
-      seen.add(slug);
+export function isQualifyingCurrentChesscomEvent(event:any):boolean {
+  return currentAdmission(event)==="accepted";
+}
+
+function normalizedMembership(value:unknown):string|null{
+  if(value===undefined||value===null||value==="")return null;
+  const ids=String(value).split("|").map(numericCatalogueId);
+  return ids.length&&ids.every(id=>id!==null)?[...new Set(ids)].sort((a,b)=>a!-b!).join("|"):null;
+}
+
+type SearchMerge={results:any[];partial:boolean;conflictedSlugs:Set<string>};
+function mergeLiveSearch(homeResults:any[],currentResults:any[]):SearchMerge{
+  const results:any[]=[];
+  const positions=new Map<string,number>(),conflictedSlugs=new Set<string>();
+  let partial=false;
+  const add=(entry:any,fromCurrent:boolean)=>{
+    const ev=entry?.event,slug=ev?.slug;
+    if(fromCurrent){
+      const admission=currentAdmission(ev);
+      if(admission==="excluded")return;
+      if(admission==="malformed"){partial=true;return;}
     }
-    merged.push(entry);
-  }
-  for (const entry of currentResults) {
-    const ev = entry?.event;
-    if (!isQualifyingCurrentChesscomEvent(ev)) continue;
-    if (seen.has(ev.slug)) continue;
-    seen.add(ev.slug);
-    merged.push(entry);
-  }
-  return merged;
+    if(typeof slug!=="string"||!slug.trim()){
+      // Keep malformed curated entries visible to the existing bucket's shape
+      // checks; a bad current entry already marked the slice partial.
+      if(!fromCurrent)results.push(entry);
+      return;
+    }
+    const position=positions.get(slug);
+    if(position===undefined){positions.set(slug,results.length);results.push(entry);return;}
+    const prior=results[position].event;
+    const a=numericCatalogueId(prior?.id),b=numericCatalogueId(ev.id);
+    const roomsA=normalizedMembership(prior?.roomIds),roomsB=normalizedMembership(ev.roomIds);
+    if((a!==null&&b!==null&&a!==b)||(roomsA!==null&&roomsB!==null&&roomsA!==roomsB)){
+      // A slug collision must not become durable identity evidence.
+      conflictedSlugs.add(slug);partial=true;return;
+    }
+    if(fromCurrent&&(typeof prior?.name!=="string"||!prior.name.trim()||!knownCatalogueWindow(prior))){
+      // Retain the curated position, but don't let an incomplete featured
+      // record hide a valid current occurrence.
+      results[position]=entry;partial=true;return;
+    }
+    if(a!==null&&a===b&&(roomsA===roomsB||roomsA===null||roomsB===null)){
+      // Retain home identity/window and order. Only fill genuinely missing
+      // optional presentation detail from the same verified event.
+      const next={...prior};
+      for(const key of ["mainV2ImageUrl","imageUrl","bannerImageUrl","playerCount","roundCount","schedules","location","timeControl","officialUrl","eventType"]){
+        if((next[key]===undefined||next[key]===null||next[key]==="")&&ev[key]!==undefined&&ev[key]!==null&&ev[key]!=="")next[key]=ev[key];
+      }
+      results[position]={...results[position],event:next};
+    }
+  };
+  for(const entry of homeResults)add(entry,false);
+  for(const entry of currentResults)add(entry,true);
+  return {results,partial,conflictedSlugs};
+}
+
+/** Home-first deterministic list order; completed featured events stay
+ * discoverable alongside the bounded current slice. */
+export function mergeChesscomLiveResults(homeResults:any[],currentResults:any[]):any[] {
+  return mergeLiveSearch(homeResults,currentResults).results;
 }
 
 async function postChesscomSearch(bodyPayload: Record<string, any>): Promise<any[]> {
@@ -529,7 +594,7 @@ async function postChesscomSearch(bodyPayload: Record<string, any>): Promise<any
 
 async function fetchChesscomSearchSlice(
   filter: "live" | "upcoming" | "past"
-): Promise<{ results: any[]; partial: boolean }> {
+): Promise<SearchMerge> {
   if (filter === "live") {
     const [homeRes, currentRes] = await Promise.allSettled([
       postChesscomSearch({ home: true }),
@@ -540,15 +605,14 @@ async function fetchChesscomSearchSlice(
     }
     const homeItems = homeRes.status === "fulfilled" ? homeRes.value : [];
     const currentItems = currentRes.status === "fulfilled" ? currentRes.value : [];
-    return {
-      results: mergeChesscomLiveResults(homeItems, currentItems),
-      partial: homeRes.status === "rejected" || currentRes.status === "rejected",
-    };
+    const merged=mergeLiveSearch(homeItems,currentItems);
+    return {...merged,partial:merged.partial||homeRes.status==="rejected"||currentRes.status==="rejected"};
   }
   if (filter === "upcoming") {
     return {
       results: await postChesscomSearch({ timeFilter: "upcoming" }),
       partial: false,
+      conflictedSlugs:new Set(),
     };
   }
   return {
@@ -558,6 +622,7 @@ async function fetchChesscomSearchSlice(
       size: PAST_EVENTS_SIZE,
     }),
     partial: false,
+    conflictedSlugs:new Set(),
   };
 }
 
@@ -615,7 +680,8 @@ const broadcastsCache = new Map<CatalogueBucket,Bucket>();
 const pendingBuckets = new Map<CatalogueBucket,Promise<Bucket>>();
 const CACHE_TTL_MS = 2 * 60 * 1000;
 const FAILURE_RETRY_MS = 90_000;
-const bucketScope:Record<CatalogueBucket,BroadcastStatus[]>={live:["live","finished"],upcoming:["upcoming"],past:["finished"]};
+// Current/featured indexes can contain completed and future sibling rooms.
+const bucketScope:Record<CatalogueBucket,BroadcastStatus[]>={live:["live","upcoming","finished"],upcoming:["upcoming"],past:["finished"]};
 const failuresAt = new Map<CatalogueBucket,number>();
 const indexRequests = new Map<string,Promise<any>>();
 
@@ -646,12 +712,12 @@ async function loadCatalogueBucket(filter:CatalogueBucket,force:boolean):Promise
   const promise=(async()=>{
     try {
       const deadline=Date.now()+15_000;
-      const {results:raw,partial:sourcePartial}=await fetchChesscomSearchSlice(filter);
+      const {results:raw,partial:sourcePartial,conflictedSlugs}=await fetchChesscomSearchSlice(filter);
       const output:StoredBroadcast[]=[];
       const observations:ObservedChesscom[]=[];
       let identityComplete=!sourcePartial;
       let indexExpansions=0;
-      const numericId=(value:unknown):number|null=>{const id=typeof value==="string"&&/^[1-9][0-9]*$/.test(value)?Number(value):value;return typeof id==="number"&&Number.isSafeInteger(id)&&id>0?id:null;};
+      const numericId=numericCatalogueId;
       const observe=(item:StoredBroadcast,kind:"room"|"event",id:unknown)=>{const numeric=numericId(id);if(numeric===null){identityComplete=false;return;}observations.push({item,identity:{kind,numericId:numeric},observedAt:new Date(Date.now()).toISOString()});};
       const seen=new Set<string>();
       let partial=sourcePartial;
@@ -669,26 +735,28 @@ async function loadCatalogueBucket(filter:CatalogueBucket,force:boolean):Promise
       // actual room windows, not from the feed's label.
       for(const entry of raw){
         const ev=entry?.event;
-        if(typeof ev?.slug!=="string"||!ev.slug||typeof ev.name!=="string"){markPartial();continue;}
+        if(typeof ev?.slug!=="string"||!ev.slug.trim()||typeof ev.name!=="string"||!ev.name.trim()){markPartial();continue;}
         if(seen.has(ev.slug))continue;seen.add(ev.slug);
-        if(Array.isArray(ev.schedules))schedulesCache.set(ev.slug,ev.schedules);
+        rememberSchedules(ev.slug,ev.schedules);
+        const conflict=conflictedSlugs.has(ev.slug);
+        if(conflict)identityComplete=false;
         if(typeof ev.roomIds==="string"&&ev.roomIds.includes("|")){
           if(indexExpansions<MAX_INDEX_EXPANSIONS_PER_BUCKET&&Date.now()<deadline){
             indexExpansions++;
             try{
               const data=await catalogueIndex(ev.slug,deadline);
               if(Array.isArray(data?.rooms)&&data.rooms.length){
-                const rooms=data.rooms.filter(r=>typeof r?.slug==="string"&&r.slug&&typeof r.name==="string"&&knownCatalogueWindow(r));
+                const rooms=data.rooms.filter(r=>typeof r?.slug==="string"&&r.slug.trim()&&typeof r.name==="string"&&r.name.trim()&&knownCatalogueWindow(r));
                 if(rooms.length){
                   if(rooms.length!==data.rooms.length||rooms.length!==ev.roomIds.split("|").filter(Boolean).length)markPartial(ev);
                   for(const room of rooms){
-                    if(Array.isArray(ev.schedules))schedulesCache.set(room.slug,ev.schedules);
+                    rememberSchedules(room.slug,ev.schedules);
                     const member=numericId(room.id)!==null&&ev.roomIds.split("|").some(id=>numericId(id)===numericId(room.id));
-                    const item=mapRoomToStoredBroadcast(room,[],data.index?.name||ev.name,[],ev.schedules,member?ev:undefined);
+                    const item=mapRoomToStoredBroadcast(room,[],data.index?.name||ev.name,[],ev.schedules,member&&!conflict?ev:undefined);
                     output.push(item);
                     // A returned stable numeric room must also be advertised by
                     // its parent when the parent lists room IDs.
-                    if(member)observe(item,"room",room.id);else identityComplete=false;
+                    if(member&&!conflict)observe(item,"room",room.id);else {identityComplete=false;markPartial(ev);}
                   }
                   continue;
                 }
@@ -707,7 +775,7 @@ async function loadCatalogueBucket(filter:CatalogueBucket,force:boolean):Promise
         };
         output.push(item);
         // The limited fallback parent may be displayed, but is never durable.
-        if(typeof ev.roomIds==="string"&&ev.roomIds.includes("|"))identityComplete=false;
+        if(conflict||typeof ev.roomIds==="string"&&ev.roomIds.includes("|"))identityComplete=false;
         else if(numericId(ev.roomIds)!==null)observe(item,"room",ev.roomIds);
         else observe(item,"event",ev.id);
       }
@@ -769,17 +837,16 @@ export async function fetchChesscomTournament(
   if (!roomData?.room) return null;
 
   const eventSlug = roomData.room.indexSlug || roomData.room.slug;
-  let schedules = schedulesCache.get(cleanSlug) || schedulesCache.get(eventSlug);
+  let schedules = cachedSchedules(cleanSlug,eventSlug);
 
   if (!schedules) {
     try {
       const rawEvents = await fetchChesscomRawEvents("live");
       for (const item of rawEvents) {
-        if (item.event?.slug && Array.isArray(item.event.schedules)) {
-          schedulesCache.set(item.event.slug, item.event.schedules);
-        }
+        if(item.event?.slug)rememberSchedules(item.event.slug,item.event.schedules);
       }
-      schedules = schedulesCache.get(cleanSlug) || schedulesCache.get(eventSlug);
+      rememberSchedules(eventSlug,undefined);
+      schedules = cachedSchedules(cleanSlug,eventSlug);
     } catch {}
   }
 

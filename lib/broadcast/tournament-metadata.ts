@@ -13,7 +13,8 @@ function plain(value: unknown): string | undefined {
   return text;
 }
 function count(value: unknown): number | undefined {
-  return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : undefined;
+  const n=typeof value==="string"&&/^[0-9]+$/.test(value)?Number(value):value;
+  return typeof n==="number"&&Number.isSafeInteger(n)&&n>0?n:undefined;
 }
 function asRecord(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)

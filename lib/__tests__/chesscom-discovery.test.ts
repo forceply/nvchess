@@ -4,6 +4,9 @@ import {
   mergeChesscomLiveResults,
   fetchChesscomRawEvents,
   fetchChesscomCatalogue,
+  fetchChesscomTournament,
+  mapRoomToStoredBroadcast,
+  schedulesCache,
 } from "../chesscom";
 
 const jsonResponse = (value: unknown) =>
@@ -52,11 +55,16 @@ describe("Chess.com live/past discovery", () => {
       )
     ).toBe(true);
 
-    // Spam / empty / bogus-duration entries are excluded
+    // Optional counts may be absent or encoded as a decimal string.
+    for(const playerCount of [undefined,null,"251"])expect(isQualifyingCurrentChesscomEvent(ev({playerCount}).event)).toBe(true);
+    const clock=jest.spyOn(Date,"now").mockReturnValue(Date.parse("2026-12-31T12:22:00Z"));
+    try{expect(isQualifyingCurrentChesscomEvent(ev({playerCount:undefined,endAt:undefined}).event)).toBe(true);}
+    finally{clock.mockRestore();}
+    // Explicit zero/spam or malformed windows are excluded.
     for (const bad of [
       { slug: "10-minute-rapid", playerCount: 0, startAt: "2025-01-01T08:00:00+00:00", endAt: "2125-01-02T07:59:00+00:00" },
       { slug: "kietdeptrai777", playerCount: 0, startAt: "2025-12-30T08:00:00+00:00", endAt: "2042-12-07T14:02:00+00:00" },
-      { slug: "no-player-count", playerCount: undefined },
+      { slug: "explicit-zero-string", playerCount: "0" },
       { slug: "i-am-doing-stuff", playerCount: 2, startAt: "2026-01-26T00:00:00+00:00", endAt: "2028-11-30T00:00:00+00:00" },
       { slug: "invalid-dates", playerCount: 10, startAt: "not-a-date", endAt: "2027-01-05T20:00:00+00:00" },
       { slug: "inverted-dates", playerCount: 10, startAt: "2027-02-01T00:00:00+00:00", endAt: "2027-01-01T00:00:00+00:00" },
@@ -81,6 +89,13 @@ describe("Chess.com live/past discovery", () => {
       ["2026-fide-world-blitz-championships", "2026 FIDE World Blitz Championships"],
       ["2026-hastings-international-chess-congress", "Hastings International Chess Congress 2026"],
     ]);
+    const art="https://images.chesscomfiles.com/uploads/v1/event_index/fixture.320x180o.png";
+    const exactIdentity=mergeChesscomLiveResults([home[0]],[
+      {event:{...current[0].event,mainV2ImageUrl:art}}]);
+    expect(exactIdentity[0].event.name).toBe(home[0].event.name);
+    expect(exactIdentity[0].event.mainV2ImageUrl).toBe(art);
+    const conflicting=mergeChesscomLiveResults([home[0]],[{event:{...current[0].event,id:999,mainV2ImageUrl:art}}]);
+    expect(conflicting[0].event).not.toHaveProperty("mainV2ImageUrl");
   });
 
   it("requests current + home for live and sortBy endDate for past", async () => {
@@ -172,4 +187,123 @@ describe("Chess.com live/past discovery", () => {
       clock.mockRestore();
     }
   });
+
+  it("admits a Hastings-shaped index, preserving genuine zero-count upcoming rooms and verified parent art",async()=>{
+    const now=Date.parse("2026-12-31T12:45:00Z");
+    const clock=jest.spyOn(Date,"now").mockReturnValue(now);
+    const art="https://images.chesscomfiles.com/uploads/v1/event_index/fixture.320x180o.png";
+    const fixture=ev({id:400,slug:"hastings-shaped-fixture",name:"Synthetic Congress",playerCount:251,roomIds:"401|402",mainV2ImageUrl:art});
+    const fetchMock=jest.spyOn(globalThis,"fetch").mockImplementation(async(url,options)=>{
+      if(String(url).includes("/index/"))return jsonResponse({index:{name:"Synthetic Congress"},rooms:[
+        {id:401,slug:"hastings-shaped-masters",name:"Masters",playerCount:"144",startAt:"2026-12-28T14:15:00Z",endAt:"2027-01-05T15:30:00Z",eventType:"swiss"},
+        {id:402,slug:"hastings-shaped-upcoming",name:"Weekend Open",playerCount:0,startAt:"2027-01-01T14:15:00Z",endAt:"2027-01-03T15:30:00Z"},
+      ]});
+      const body=JSON.parse(String(options?.body));
+      return jsonResponse({results:body.timeFilter==="current"?[fixture]:[]});
+    });
+    try{
+      const cat=await fetchChesscomCatalogue("live",true);
+      expect(cat.coverage).toBe("fresh");
+      expect(cat.ingestionComplete).toBe(true);
+      const masters=cat.items.find(x=>x.tour.id==="chesscom:hastings-shaped-masters");
+      const upcoming=cat.items.find(x=>x.tour.id==="chesscom:hastings-shaped-upcoming");
+      expect(masters).toMatchObject({status:"live",tour:{image:art,info:{playerCount:144,format:"Swiss"}}});
+      expect(upcoming).toMatchObject({status:"upcoming",tour:{image:art}});
+      expect(upcoming?.tour.info?.playerCount).toBeUndefined();
+      expect(cat.observations.map(x=>x.identity.numericId)).toEqual([401,402]);
+    }finally{fetchMock.mockRestore();clock.mockRestore();}
+  });
+
+  it("retains valid sparse-current events but marks malformed/conflicting source observations partial",async()=>{
+    const clock=jest.spyOn(Date,"now").mockReturnValue(Date.parse("2026-12-31T12:45:00Z"));
+    const fetchMock=jest.spyOn(globalThis,"fetch").mockImplementation(async(_url,options)=>{
+      const body=JSON.parse(String(options?.body));
+      if(body.home)return jsonResponse({results:[ev({id:700,slug:"conflicting-source",name:"Featured event"})]});
+      return jsonResponse({results:[
+        ev({id:701,slug:"conflicting-source",name:"Conflicting current event"}),
+        ev({id:702,slug:"sparse-valid-current",name:"Sparse valid event",playerCount:undefined}),
+        ev({id:703,slug:"malformed-current",name:"Malformed",startAt:"not a date"}),
+        ev({id:704,slug:"explicit-empty-current",playerCount:0}),
+      ]});
+    });
+    try{
+      const cat=await fetchChesscomCatalogue("live",true);
+      expect(cat.coverage).toBe("partial");
+      expect(cat.ingestionComplete).toBe(false);
+      expect(cat.coverageByStatus).toEqual({live:"partial",upcoming:"partial",finished:"partial"});
+      expect(cat.items.find(x=>x.tour.id==="chesscom:conflicting-source")?.tour.name).toBe("Featured event");
+      expect(cat.items.some(x=>x.tour.id==="chesscom:sparse-valid-current")).toBe(true);
+      expect(cat.items.some(x=>x.tour.id==="chesscom:malformed-current"||x.tour.id==="chesscom:explicit-empty-current")).toBe(false);
+      expect(cat.observations.map(x=>x.identity.numericId)).toEqual([702]);
+    }finally{fetchMock.mockRestore();clock.mockRestore();}
+  });
+
+  it("honors the shared deadline and never durably promotes unexpanded parent fallback",async()=>{
+    let now=Date.parse("2026-12-31T12:45:00Z");
+    const clock=jest.spyOn(Date,"now").mockImplementation(()=>now);
+    let indexCalls=0;
+    const fetchMock=jest.spyOn(globalThis,"fetch").mockImplementation(async(url,options)=>{
+      if(String(url).includes("/index/")){indexCalls++;return jsonResponse({rooms:[]});}
+      const body=JSON.parse(String(options?.body));
+      if(body.home)return jsonResponse({results:[]});
+      now+=15001;
+      return jsonResponse({results:[ev({id:800,slug:"deadline-index",roomIds:"801|802"})]});
+    });
+    try{
+      const cat=await fetchChesscomCatalogue("live",true);
+      expect(indexCalls).toBe(0);
+      expect(cat.coverage).toBe("partial");
+      expect(cat.ingestionComplete).toBe(false);
+      expect(cat.items.some(x=>x.tour.id==="chesscom:deadline-index")).toBe(true);
+      expect(cat.observations.some(x=>x.item.tour.id==="chesscom:deadline-index")).toBe(false);
+    }finally{fetchMock.mockRestore();clock.mockRestore();}
+  });
+
+  it("does not send an unrelated second live search for an already observed no-schedule room",async()=>{
+    const clock=jest.spyOn(Date,"now").mockReturnValue(Date.parse("2026-12-31T12:45:00Z"));
+    const room={id:900,slug:"observed-no-schedules",name:"Known room",startAt:"2026-12-28T14:15:00Z",endAt:"2027-01-05T20:00:00Z"};
+    let searches=0,rooms=0;
+    const fetchMock=jest.spyOn(globalThis,"fetch").mockImplementation(async(url,options)=>{
+      if(String(url).includes("/room/")){rooms++;return jsonResponse({room,rounds:[],games:[]});}
+      searches++;
+      const body=JSON.parse(String(options?.body));
+      return jsonResponse({results:body.timeFilter==="current"?[ev(room)]:[]});
+    });
+    try{
+      await fetchChesscomCatalogue("live",true);
+      expect(await fetchChesscomTournament(room.slug)).toMatchObject({tour:{id:"chesscom:"+room.slug}});
+      expect(searches).toBe(2);
+      expect(rooms).toBe(1);
+      // An earlier negative room observation cannot mask later parent detail.
+      schedulesCache.set("schedule-parent",[{name:"Round 1",localTimezoneStartAt:"2026-12-31T17:00:00Z"}]);
+      schedulesCache.set("schedule-child",[]);
+      const mapped=mapRoomToStoredBroadcast({...room,indexSlug:"schedule-parent",slug:"schedule-child"},[{id:5,slug:"1",name:"Round 1"}]);
+      expect(mapped.rounds[0].startsAt).toBe(Date.parse("2026-12-31T17:00:00Z"));
+    }finally{fetchMock.mockRestore();clock.mockRestore();schedulesCache.delete("schedule-parent");schedulesCache.delete("schedule-child");}
+  });
+
+
+  it("keeps curated home when current fails, then returns only stale observations if both slices fail",async()=>{
+    const clock=jest.spyOn(Date,"now").mockReturnValue(Date.parse("2026-12-31T12:45:00Z"));
+    let bothFail=false;
+    const fetchMock=jest.spyOn(globalThis,"fetch").mockImplementation(async(_url,options)=>{
+      const body=JSON.parse(String(options?.body));
+      if(bothFail||!body.home)return new Response("",{status:503});
+      return jsonResponse({results:[ev({id:990,slug:"home-survives-current-failure",name:"Featured survivor"})]});
+    });
+    try{
+      const cat=await fetchChesscomCatalogue("live",true);
+      expect(cat.coverage).toBe("partial");
+      expect(cat.ingestionComplete).toBe(false);
+      expect(cat.items.some(x=>x.tour.id==="chesscom:home-survives-current-failure")).toBe(true);
+      expect(cat.observations.map(x=>x.identity.numericId)).toEqual([990]);
+      bothFail=true;
+      const stale=await fetchChesscomCatalogue("live",true);
+      expect(stale.coverage).toBe("stale");
+      expect(stale.ingestionComplete).toBe(false);
+      expect(stale.observations).toEqual([]);
+      expect(stale.items).toEqual(cat.items);
+    }finally{fetchMock.mockRestore();clock.mockRestore();}
+  });
+
 });
