@@ -1,0 +1,3 @@
+- [x] Qualify the exact diagnostic URL allowlist, fixed identity, bounded body and failure behavior.
+- [ ] Test in protected preview only without attempting provider challenge bypass.
+- [ ] Record observed result; no beta alias/main change. Discuss provider permission before any UI integration.
