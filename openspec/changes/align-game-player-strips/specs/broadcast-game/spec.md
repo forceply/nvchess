@@ -31,3 +31,13 @@ Nested tournament, round, match, and game pages SHALL expose one compact context
 - **THEN** the archive list uses its own loading and error state
 - **AND** no current-provider notice is displayed
 - **AND** actual archive retrieval failures and archive database fallback remain actionable and explicit.
+
+### Requirement: Category search in the navigation bar
+Top-level Live, Upcoming and Archive pages SHALL keep their accessible heading without displaying a duplicate title. Search SHALL open inside the main navigation bar and preserve existing filtering or archive submission behavior.
+
+#### Scenario: Expand and close search
+- **WHEN** the visitor chooses Search or presses slash outside editable contexts
+- **THEN** the labelled input appears in the navigation bar and receives focus
+- **AND** the page does not overflow horizontally even on narrow screens
+- **WHEN** Escape closes search
+- **THEN** focus returns to the Search control, the category navigation is restored, and the query is retained.
