@@ -29,3 +29,4 @@ node docs/ci-fixtures/catalogue-browser.mjs
 
 node docs/ci-fixtures/palette-contrast.mjs
 node docs/ci-fixtures/tournament-information-browser.mjs
+node docs/ci-fixtures/plyresults-030-browser.mjs

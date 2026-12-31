@@ -1,4 +1,4 @@
-import {describe,expect,it} from "@jest/globals";
+import {describe,expect,it,jest} from "@jest/globals";
 import {
   chesscomTournamentMetadata,mergeTournamentMetadata,providerArtwork,
   tournamentExternalLink,tournamentPresentation,
@@ -83,4 +83,28 @@ describe("provider tournament presentation",()=>{
     const result=tournamentPresentation({...event,tour:{...event.tour,info:{website:"https://tournament.example.org/",standings:"https://tournament.example.org/"}}});
     expect(result.links.map(x=>x.label)).toEqual(["Tournament website","Broadcast on Lichess"]);
   });
+});
+
+jest.unstable_mockModule("server-only",()=>({}),{virtual:true});
+const {withCanonicalTimeControl}=await import("../broadcast/time-control.server");
+describe("server-only clock projection, no schema migration or browser parser",()=>{
+ const room=(tc:string)=>({tour:{id:"chesscom:fixture",name:"Synthetic",info:{tc}},rounds:[],status:"finished" as const});
+ for(const [raw,display] of [["180","3+0"],["180+2","3+2"],["900+10","15+10"],["150+2","2m 30s+2s"],["unknown clock","unknown clock"]]){
+  it(`preserves raw "${raw}" while displaying "${display}"`,()=>{
+   const old=room(raw),canonical=withCanonicalTimeControl(old);
+   expect(old.tour.info).toEqual({tc:raw});
+   expect(canonical.tour.info).toMatchObject({tc:raw});
+   expect(tournamentPresentation(canonical).timeControl).toBe(display);
+   expect(withCanonicalTimeControl(canonical)).toEqual(canonical);
+  });
+ }
+ it("preserves conflicting alternate clock metadata without coercing either",()=>{const previous=room("180");const conflicting={...previous,tour:{...previous.tour,info:{tc:"180",tcAlternate:"300"}}};const canonical=withCanonicalTimeControl(conflicting);expect(canonical.tour.info).toMatchObject({tc:"180",tcAlternate:"300",timeControl:{state:"unknown"}});expect(mergeTournamentMetadata(conflicting,room("300")).tour.info).toEqual({tc:"300"});expect(chesscomTournamentMetadata({timeControls:"180"}).info).toEqual({tc:"180"});});
+ it("does not guess Lichess numeric labels or mutate historical rows",()=>{
+  expect(withCanonicalTimeControl(event)).toBe(event);
+  expect(tournamentPresentation(event).timeControl).toBe("90 min + 30 sec / move");
+ });
+ it("labels inferred observed schedule count as published rather than total",()=>{
+  const observed={...event,tour:{...event.tour,info:{format:"Swiss"}},rounds:[{id:"a"},{id:"b"}]};
+  expect(tournamentPresentation(observed).facts).toContainEqual({label:"Published rounds",value:"2"});
+ });
 });

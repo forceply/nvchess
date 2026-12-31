@@ -70,6 +70,7 @@ export interface ChesscomRoom {
   startAt?: string;
   endAt?: string;
   timeControl?: string;
+  timeControls?: string;
   chessResultsUrls?: string|string[];
   eventType?: string;
   roundCount?: number;
@@ -556,7 +557,7 @@ function mergeLiveSearch(homeResults:any[],currentResults:any[]):SearchMerge{
       // Retain home identity/window and order. Only fill genuinely missing
       // optional presentation detail from the same verified event.
       const next={...prior};
-      for(const key of ["mainV2ImageUrl","imageUrl","bannerImageUrl","playerCount","roundCount","schedules","location","timeControl","officialUrl","eventType"]){
+      for(const key of ["mainV2ImageUrl","imageUrl","bannerImageUrl","playerCount","roundCount","schedules","location","timeControl","timeControls","officialUrl","eventType"]){
         if((next[key]===undefined||next[key]===null||next[key]==="")&&ev[key]!==undefined&&ev[key]!==null&&ev[key]!=="")next[key]=ev[key];
       }
       results[position]={...results[position],event:next};

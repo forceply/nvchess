@@ -24,8 +24,10 @@ const coreFields:{key:keyof Participant;label:string;numeric?:boolean;format?:(f
 export function participantColumns(view:ParticipantView):ParticipantColumn[]{
  const standing=view.kind==="standings",team=view.participant_kind==="team";
  const rows:ParticipantRow[]=view.rows;
+ const rank:ParticipantColumn={key:"rank",label:standing?"Rank":"No.",numeric:true,primary:true,cell:r=>standing?present((r as Standing).rank):
+  ["chess_results_start_number","fide_trf_seed","swiss_manager_start_number"].includes(factValue(r.participant.id_namespace)??"")?present(r.participant.provider_id):absent()};
  const columns:ParticipantColumn[]=[
- {key:"rank",label:standing?"Rank":"No.",numeric:true,primary:true,cell:r=>standing?present((r as Standing).rank):present(r.participant.provider_id)},
+ ...(rows.some(r=>valid(rank.cell(r)))?[rank]:[]),
  {key:"name",label:team?"Team":"Player",primary:true,cell:r=>({text:participantName(r.participant)})},
  ];
  const add=(column:ParticipantColumn)=>{if(rows.some(r=>valid(column.cell(r))))columns.push(column)};

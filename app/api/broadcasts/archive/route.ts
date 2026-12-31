@@ -1,3 +1,4 @@
+import {withCanonicalTimeControl} from "@/lib/broadcast/time-control.server";
 import {fixtureMode,fixtureArchive,fixtureChesscomArchive} from "@/lib/broadcast/synthetic-ci";
 import { NextResponse } from "next/server";
 import { getDirectBroadcastsByStatus } from "@/lib/directBroadcasts";
@@ -19,7 +20,7 @@ export async function GET(request: Request) {
   const term = (params.get("search") || "").trim().toLowerCase();
   const offset = (page - 1) * limit;
   const response = (items: unknown[], totalCount: number, source: string,coverage?:unknown) =>
-    NextResponse.json({items,page,limit,totalCount,totalPages:Math.max(1,Math.ceil(totalCount/limit)),source,...(coverage?{coverage}:{})}, { headers: { "Cache-Control": "no-store" } });
+    NextResponse.json({items:items.map(withCanonicalTimeControl),page,limit,totalCount,totalPages:Math.max(1,Math.ceil(totalCount/limit)),source,...(coverage?{coverage}:{})}, { headers: { "Cache-Control": "no-store" } });
 
   if(fixtureMode()){const items=[fixtureArchive,fixtureChesscomArchive].filter(item=>item.tour.name.toLowerCase().includes(term));return response(items.slice(offset,offset+limit),items.length,"synthetic-fixture")}
   // Cutover requires an explicit verified operator marker in existing schema.
