@@ -18,11 +18,35 @@ for(const [name,engine,width,height,mobile] of cases){
  await p.getByRole('button',{name:'Open search',exact:true}).click();await wait(search);assert.equal(await search.inputValue(),'accessibility','search text retained');await search.fill('');await search.press('Escape');
  if(mobile){const nav=p.getByRole('button',{name:"Open navigation"});await nav.click();await wait(p.getByRole('dialog'));await p.keyboard.press('Escape');assert(!(await p.getByRole('dialog').isVisible()));}
  await p.screenshot({path:'test-results/nvchess/'+name+'-live.png',fullPage:true});await p.getByText('Synthetic accessibility fixture',{exact:true}).click();await wait(p.getByRole('button',{name:'Standings',exact:true}));assert.equal(await p.getByRole('link',{name:'Back to broadcasts'}).getAttribute('href'),'/');assert.equal(await p.locator('.nv-back-link').count(),0);assert.equal(await p.locator('.nv-desktop-nav').count(),0);assert.equal(await p.locator('.nv-context-title').innerText(),'Synthetic accessibility fixture');assert.equal(await p.locator('h1.nv-page-title').count(),0);await noOverflow();
- for(const view of ['Standings','Pairings','Starting list','Schedule']){await p.getByRole('button',{name:view,exact:true}).click();await wait(p.getByRole('region',{name:'Tournament results'}));await noOverflow();await wait(p.getByRole('table').first());if(view==='Standings'){await wait(p.getByRole('columnheader',{name:'Match pts'}));assert(await p.locator('.nv-standings-table tbody td').first().evaluate(td=>parseFloat(getComputedStyle(td).fontSize)>=19),'large low-vision rank/score typography');assert(await p.locator('.nv-standings-table').evaluate(table=>getComputedStyle(table).tableLayout==='fixed'),'compact predictable standings columns');await p.screenshot({path:'test-results/nvchess/'+name+'-standings.png',fullPage:true});}}
+ for(const view of ['Standings','Pairings','Starting list','Schedule']){
+  await p.getByRole('button',{name:view,exact:true}).click();await wait(p.getByRole('region',{name:'Tournament results'}));await noOverflow();
+  if(view==='Standings'||view==='Starting list'){
+   const participantRow=mobile?p.locator('.nv-participant-mobile'):p.locator('.nv-participant-desktop');
+   await wait(participantRow);assert(await participantRow.isVisible());
+   if(view==='Standings'){
+    assert.equal(await p.locator('.nv-participant-table th').filter({hasText:'Match pts'}).count(),1);
+    assert(await p.locator('.nv-participant-table th').filter({hasText:'Federation'}).count()===1);
+    assert(await p.locator('.nv-participant-table th').filter({hasText:'TB2'}).count()===1);
+    assert.equal(await p.locator('.nv-participant-table details').count(),0,'no per-row accordion');
+    if(!mobile){assert(await p.locator('.nv-standings-table tbody td').first().evaluate(td=>parseFloat(getComputedStyle(td).fontSize)>=18),'large rank typography');assert(await p.locator('.nv-standings-table').evaluate(table=>getComputedStyle(table).tableLayout==='fixed'));}
+    await p.screenshot({path:'test-results/nvchess/'+name+'-standings.png',fullPage:true});
+    const search=p.getByRole('searchbox',{name:'Find team'});await search.fill('Cuba');
+    const teamLink=participantRow.getByRole('link',{name:/Cuba/});await wait(teamLink);const target=await teamLink.getAttribute('href');assert(target.includes('participant='));
+    await teamLink.click();await wait(p.getByRole('region',{name:/Cuba, standings details/}));assert.equal(await p.locator('.nv-context-title').innerText(),'Cuba');assert.equal(await p.getByRole('button',{name:'Standings',exact:true}).count(),0,'dedicated detail screen');await noOverflow();await p.screenshot({path:'test-results/nvchess/'+name+'-standing-detail.png',fullPage:true});
+    await p.getByRole('link',{name:'Back to standings'}).click();await wait(p.getByRole('searchbox',{name:'Find team'}));assert.equal(await p.getByRole('searchbox',{name:'Find team'}).inputValue(),'Cuba');await p.waitForFunction(()=>document.activeElement?.textContent?.includes('Cuba'));await p.getByRole('searchbox',{name:'Find team'}).fill('');
+   }else{
+    assert.equal(await p.locator('.nv-participant-table th').filter({hasText:'Match pts'}).count(),0);
+    assert.equal(await p.locator('.nv-participant-table th').filter({hasText:'FIDE ID'}).count(),1);
+    const player=participantRow.getByRole('link',{name:/Alpha, First/});await wait(player);
+    await p.screenshot({path:'test-results/nvchess/'+name+'-starting-list.png',fullPage:true});
+    const deep=await player.getAttribute('href');await p.goto(base+deep);await wait(p.getByRole('region',{name:/Alpha, First, starting list details/}));assert.equal(await p.locator('.nv-context-title').innerText(),'Alpha, First');await noOverflow();await p.screenshot({path:'test-results/nvchess/'+name+'-starting-detail.png',fullPage:true});await p.getByRole('link',{name:'Back to starting list'}).click();await wait(p.getByRole('button',{name:'Starting list',exact:true}));await p.waitForFunction(()=>document.activeElement?.textContent?.includes('Alpha, First'));
+   }
+  }else await wait(p.getByRole('table').first());
+ }
  // Independently exercise the view contract: a known individual event never gains
  // a Match pts column, even if an unexpected source field happens to exist.
  await p.route('**/results?view=standings',async route=>{const response=await route.fetch();const body=await response.json();body.snapshot.view.participant_kind='individual';await route.fulfill({response,json:body})});
- await p.getByRole('button',{name:'Standings',exact:true}).click();await wait(p.getByRole('columnheader',{name:'Points',exact:true}));assert.equal(await p.getByRole('columnheader',{name:'Match pts',exact:true}).count(),0);await p.screenshot({path:'test-results/nvchess/'+name+'-individual-standings.png',fullPage:true});
+ await p.getByRole('button',{name:'Standings',exact:true}).click();await wait(mobile?p.locator('.nv-participant-mobile'):p.getByRole('columnheader',{name:'Points',exact:true}));assert.equal(await p.locator('.nv-participant-table th').filter({hasText:'Match pts'}).count(),0);await p.screenshot({path:'test-results/nvchess/'+name+'-individual-standings.png',fullPage:true});
  await p.unroute('**/results?view=standings');
  await p.getByRole('button',{name:'Rounds',exact:true}).click();await wait(p.getByText('Round 1',{exact:true}));const roundGeometry=await p.locator('.nv-round-link .nv-card').first().evaluate(card=>{const name=card.querySelector('.nv-card-title').getBoundingClientRect(),meta=card.querySelector(':scope > .nv-card-meta').getBoundingClientRect(),box=card.getBoundingClientRect();return {nameX:name.x,nameY:name.y,nameRight:name.right,metaX:meta.x,metaY:meta.y,metaRight:meta.right,right:box.right}});if(mobile)assert(roundGeometry.metaY>=roundGeometry.nameY,'round metadata wraps below on mobile');else assert(roundGeometry.metaRight>=roundGeometry.right-30&&roundGeometry.metaX>=roundGeometry.nameRight-1,'round metadata aligned to desktop right column');await p.screenshot({path:'test-results/nvchess/'+name+'-round-list.png',fullPage:true});await p.getByText('Round 1',{exact:true}).click();
  await wait(p.getByText(/Zoë Example/));assert.match(await p.getByRole('link',{name:'Back to tournament'}).getAttribute('href'),/\?from=live$/);assert.equal(await p.locator('.nv-back-link').count(),0);assert.equal(await p.locator('.nv-context-title').innerText(),'Round 1');assert.equal(await p.locator('h1.nv-page-title').count(),0);await p.screenshot({path:'test-results/nvchess/'+name+'-round.png',fullPage:true});

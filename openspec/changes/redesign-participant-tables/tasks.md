@@ -1,0 +1,4 @@
+- [x] Shared meaningful column planner, score/rating distinction and exact identity refusal.
+- [x] Wide native tables, compact mobile links, query-addressable detail and contextual return.
+- [ ] Qualify synthetic and actual reviewed source semantics, full production browser desktop/mobile and hosted CI.
+- [ ] Protected beta qualification and deployment; no production change.
