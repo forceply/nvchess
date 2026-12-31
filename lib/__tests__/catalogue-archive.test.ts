@@ -26,7 +26,7 @@ describe("completed provider discovery and bounded archive",()=>{
   });
   try{
    const [a,b]=await Promise.all([fetchChesscomCatalogue("all",true),fetchChesscomCatalogue("all",true)]);
-   expect(calls).toBe(4);expect(a).toEqual(b);
+   expect(calls).toBe(5);expect(a).toEqual(b);
    expect(a.coverage).toBe("fresh");expect(a.ingestionComplete).toBe(true);expect(a.observations.map(x=>x.identity.numericId)).toEqual([1,2,3]);expect(a.items.map(x=>[x.tour.id,x.status])).toEqual([
     ["chesscom:blitz-open","finished"],["chesscom:blitz-women","finished"],["chesscom:future","upcoming"]]);
    expect(archiveCandidates(a.items,"blitz",now).map(x=>x.tour.id)).toEqual(["chesscom:blitz-open","chesscom:blitz-women"]);
