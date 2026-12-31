@@ -492,7 +492,7 @@ export async function fetchChesscomRawEvents(
 /**
  * Fetches rooms for a multi-room index event (e.g. Open + Women).
  */
-export async function fetchChesscomIndex(indexSlug: string): Promise<any> {
+export async function fetchChesscomIndex(indexSlug: string,timeoutMs=10_000): Promise<any> {
   const response = await fetch(`${CHESSCOM_API_BASE}/index/${encodeURIComponent(indexSlug)}`, {
     method: "POST",
     headers: {
@@ -500,7 +500,7 @@ export async function fetchChesscomIndex(indexSlug: string): Promise<any> {
       "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
     },
     body: JSON.stringify({}),
-    signal: AbortSignal.timeout(10_000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
 
   if (!response.ok) return null;
@@ -536,16 +536,22 @@ const FAILURE_RETRY_MS = 90_000;
 const failuresAt = new Map<CatalogueBucket,number>();
 const indexRequests = new Map<string,Promise<any>>();
 
-async function catalogueIndex(slug:string) {
+async function catalogueIndex(slug:string,deadline:number) {
+  if(Date.now()>=deadline)return null;
   let pending=indexRequests.get(slug);
   if (!pending) {
-    pending=fetchChesscomIndex(slug);
+    pending=fetchChesscomIndex(slug,Math.min(10_000,Math.max(1,deadline-Date.now())));
     indexRequests.set(slug,pending);
     pending.finally(()=>{ if(indexRequests.get(slug)===pending) indexRequests.delete(slug); }).catch(()=>{});
   }
   return pending;
 }
 
+function knownCatalogueWindow(event:{startAt?:string;endAt?:string},now=Date.now()):boolean{
+  const start=event.startAt?Date.parse(event.startAt):NaN;
+  const end=event.endAt?Date.parse(event.endAt):NaN;
+  return Number.isFinite(start)||(Number.isFinite(end)&&end<=now);
+}
 async function loadCatalogueBucket(filter:CatalogueBucket,force:boolean):Promise<Bucket> {
   const previous=broadcastsCache.get(filter);
   const now=Date.now();
@@ -556,6 +562,7 @@ async function loadCatalogueBucket(filter:CatalogueBucket,force:boolean):Promise
   const running=pendingBuckets.get(filter);if(running)return running;
   const promise=(async()=>{
     try {
+      const deadline=Date.now()+15_000;
       const raw=await fetchChesscomRawEvents(filter);
       const output:StoredBroadcast[]=[];
       const seen=new Set<string>();
@@ -564,24 +571,30 @@ async function loadCatalogueBucket(filter:CatalogueBucket,force:boolean):Promise
       // actual room windows, not from the feed's label.
       for(const entry of raw){
         const ev=entry?.event;
-        if(!ev?.slug||typeof ev.name!=="string"){partial=true;continue;}
+        if(typeof ev?.slug!=="string"||!ev.slug||typeof ev.name!=="string"){partial=true;continue;}
         if(seen.has(ev.slug))continue;seen.add(ev.slug);
         if(Array.isArray(ev.schedules))schedulesCache.set(ev.slug,ev.schedules);
         if(typeof ev.roomIds==="string"&&ev.roomIds.includes("|")){
           try{
-            const data=await catalogueIndex(ev.slug);
-            if(Array.isArray(data?.rooms)&&data.rooms.length&&data.rooms.every(r=>r?.slug&&typeof r.name==="string")){
-              for(const room of data.rooms){
-                if(Array.isArray(ev.schedules))schedulesCache.set(room.slug,ev.schedules);
-                output.push(mapRoomToStoredBroadcast(room,[],data.index?.name||ev.name,[],ev.schedules));
+            const data=await catalogueIndex(ev.slug,deadline);
+            if(Array.isArray(data?.rooms)&&data.rooms.length){
+              const rooms=data.rooms.filter(r=>typeof r?.slug==="string"&&r.slug&&typeof r.name==="string"&&knownCatalogueWindow(r));
+              if(rooms.length){
+                if(rooms.length!==data.rooms.length||rooms.length!==ev.roomIds.split("|").filter(Boolean).length)partial=true;
+                for(const room of rooms){
+                  if(Array.isArray(ev.schedules))schedulesCache.set(room.slug,ev.schedules);
+                  output.push(mapRoomToStoredBroadcast(room,[],data.index?.name||ev.name,[],ev.schedules));
+                }
+                continue;
               }
-              continue;
             }
           }catch{/* The genuine parent event remains a limited fallback. */}
           partial=true;
         }
-        const startMs=ev.startAt?new Date(ev.startAt).getTime():null;
-        const endMs=ev.endAt?new Date(ev.endAt).getTime():null;
+        if(!knownCatalogueWindow(ev)){partial=true;continue;}
+        const start=ev.startAt?Date.parse(ev.startAt):NaN,end=ev.endAt?Date.parse(ev.endAt):NaN;
+        const startMs=Number.isFinite(start)?start:null;
+        const endMs=Number.isFinite(end)?end:null;
         output.push({
           tour:{id:"chesscom:"+ev.slug,name:ev.name,slug:ev.slug,startsAt:startMs??undefined,endsAt:endMs??undefined,url:"https://www.chess.com/events/"+ev.slug},
           rounds:[],status:deriveChesscomStatus(ev.startAt,ev.endAt),startsAt:startMs,endsAt:endMs,
