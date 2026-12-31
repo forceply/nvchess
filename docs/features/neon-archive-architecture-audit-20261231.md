@@ -52,7 +52,7 @@ Official API documentation: https://lichess.org/api#tag/Broadcasts . Immutable c
 - Tournament metadata by stable tournament ID and round metadata by round ID can recover canonical links; documented scopes must be respected. Slugs are SEO labels, not identity. Tournament/round PGN endpoints are useful for current and historical games; the docs recommend streaming ongoing rounds. Optional contributor credentials may expose private rounds and must never be used for public backfill.
 - Public calendar https://lichess.org/broadcast/calendar is useful for human source review, not an assumed stable undocumented bulk API. Published rate policy https://lichess.org/page/api-tips requests one at a time and at least a full minute pause after HTTP 429.
 
-An optional historical enrichment can acquire published monthly files in a bounded offline job, verify checksums, stream only needed public PGN headers (no need to keep all games), deduplicate actual round/game IDs, resolve missing stable tour IDs through authorized documented metadata, and admit only canonical verified records. Never make N requests for N games; cache resolved round→tour identity and stop at missing credentials/rate-limit. The source licence and attribution must accompany any derived dataset. Separate observed historical source coverage from current calendar coverage. No automatic ingest of all 83 files is proposed by this change.
+A **deferred future option, explicitly out of current scope**, could acquire published monthly files in a bounded offline job, verify checksums, stream only needed public PGN headers (no need to keep all games), deduplicate actual round/game IDs, resolve missing stable tour IDs through authorized documented metadata, and admit only canonical verified records. Never make N requests for N games; cache resolved round→tour identity and stop at missing credentials/rate-limit. The source licence and attribution must accompany any derived dataset. Separate observed historical source coverage from current calendar coverage. No automatic ingest of all 83 files is proposed by this change.
 
 ## Architecture choice
 
@@ -68,3 +68,22 @@ Use one existing authenticated daily refresh, independent Lichess and Chess.com 
 Keep the current archive bridge until approved actual bounded backfill of genuine source entries demonstrates durable coverage. Then route Archive through Neon alone; external catalogue availability must not be presented as an archive error. Database failure remains a distinct honest error. Detail games/PGNs are not promised offline. This recommendation does not claim full historic coverage of either provider.
 
 See proposed OpenSpec `persist-provider-catalogue-archive` for acceptance and rollout gates.
+
+## Disposable query measurement
+
+The committed [synthetic-only harness](../ci-fixtures/archive-query-audit.mjs) and [raw receipt](neon-archive-query-audit-synthetic-20261231.json) use the actual schema and 3,559 authored public-shaped rows, PostgreSQL 17 in an isolated Unix socket, 25 rotated warm Node/postgres query repetitions after three warmups per lane. Values include local query execution and Node JSON decoding; not actual Neon WAN latency or total production route latency, and not a benchmark on stored real player/event records.
+
+| Query | Median ms | Rows | Encoded result bytes |
+|---|---:|---:|---:|
+| Current full list | 10.80 | 216 | 600,822 |
+| Same IDs/order slim selected tour/group (no rounds) | 23.40 | 216 | 85,878 |
+| Active-only slim (different contract) | 4.09 | 116 | 45,998 |
+| Archive first page, existing expression | 55.41 | 30 / 3,443 total | 10,762 |
+| Archive first page, page-first hydration | 4.42 | 30 / 3,443 total | 10,762 |
+| Archive term page, existing expression | 20.26 | 30 / 688 total | 10,737 |
+| Archive term page, page-first hydration | 9.81 | 30 / 688 total | 10,737 |
+
+The archive candidate materializes only IDs, dates and existing ordering fields for global count/order/paging, then hydrates the 30 selected items. Entire responses match the old query on six distinct contracts (empty search, selective search, out-of-page, genuine additional namespaced item and duplicate, boundary page, missing-term). Repeated exact order digests match. First-page local median improves 12.5x, searched page 2.1x on this synthetic workload, without changing an index or schema. Retain one snapshot, stable order, exact counts, null date handling, identity and projection; do not generalize the ratio to production without measuring the actual qualified rollout. More edge tests and source-ingestion integration are required before admission.
+
+Simply selecting fewer JSON fields reduces bytes by 85.7% for the same listing identities but is slower locally; do not adopt it as a performance improvement without network/consumer parity evidence. Removing unneeded recent finished entries from active-only listing has a different output contract and requires freshness/round/detail/retirement tests before implementation. The **page-first archive hydration** is the strongest measured narrow optimization.
+

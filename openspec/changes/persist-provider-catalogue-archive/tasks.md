@@ -5,5 +5,7 @@
 - [ ] 1.4 Owner-approved bounded actual beta backfill, recovery/readback and exact CI. Verify durable provider rows before switching normal archive.
 - [ ] 1.5 Deploy beta DB-only archive and verify real source identity, status, search and no provider network dependency.
 - [x] 2.1 Assess actual Neon size/fields/status age and public Lichess monthly PGN/API coverage, ids, attribution and licence.
-- [ ] 2.2 Measure equivalent DB-only page/query and optional slim projection on synthetic public-shaped disposable PostgreSQL; retain current indexes unless data justifies change.
-- [ ] 2.3 Separately propose any historic monthly source backfill, documented stable round→tour resolution, per-source coverage and cadence once owner approves.
+- [x] 2.2 Measure current archive query and exact page-first hydration candidate, list projection tradeoff on synthetic public-shaped disposable PostgreSQL; no index change justified.
+- [ ] 2.3 Qualify late archive page hydration against edge cases and exact provider ingestion contract during implementation.
+
+Deferred/out of scope: replacement of Neon or monthly PGN historical backfill; retain actual stable tournament IDs and direct provider reads.
