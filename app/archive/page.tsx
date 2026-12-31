@@ -12,6 +12,7 @@ interface ArchiveResponse {
   limit: number;
   totalCount: number;
   totalPages: number;
+  coverage?: {lichess:string;chesscom:string;chesscomScope:string};
 }
 
 export default function ArchivePage() {
@@ -101,6 +102,7 @@ export default function ArchivePage() {
       {/* Results Header / Status */}
       <div className="nv-page-caption" role="status" aria-live="polite">
         {data && (
+          <>
           <p>
             {data.totalCount === 0
               ? "No tournaments found"
@@ -109,6 +111,8 @@ export default function ArchivePage() {
                   data.totalCount
                 )} of ${data.totalCount} archived tournaments`}
           </p>
+          {data.coverage&&<p>Chess.com: {data.coverage.chesscom==="fresh"?"recent available broadcasts only":data.coverage.chesscom==="partial"?"partial recent catalogue":data.coverage.chesscom==="stale"?"last known recent broadcasts":"catalogue unavailable"}.{data.coverage.lichess!=="database"?" Lichess full archive unavailable.":""}</p>}
+          </>
         )}
       </div>
 

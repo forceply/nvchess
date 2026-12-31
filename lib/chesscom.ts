@@ -477,6 +477,7 @@ export async function fetchChesscomRawEvents(
       "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
     },
     body: JSON.stringify(bodyPayload),
+    signal: AbortSignal.timeout(10_000),
   });
 
   if (!response.ok) {
@@ -484,7 +485,8 @@ export async function fetchChesscomRawEvents(
   }
 
   const data = await response.json();
-  return data?.results || [];
+  if (!Array.isArray(data?.results)) throw new Error('Invalid Chess.com search response');
+  return data.results;
 }
 
 /**
@@ -498,6 +500,7 @@ export async function fetchChesscomIndex(indexSlug: string): Promise<any> {
       "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
     },
     body: JSON.stringify({}),
+    signal: AbortSignal.timeout(10_000),
   });
 
   if (!response.ok) return null;
@@ -522,108 +525,105 @@ export async function fetchChesscomRoom(roomSlug: string): Promise<any> {
   return response.json();
 }
 
-const broadcastsCache = new Map<string, { timestamp: number; data: StoredBroadcast[] }>();
-const CACHE_TTL_MS = 2 * 60 * 1000; // 2 minutes
+type CatalogueBucket = "live"|"upcoming"|"past";
+export type ProviderCoverage = "fresh"|"partial"|"stale"|"unavailable";
+export type ChesscomCatalogue = {items:StoredBroadcast[];coverage:ProviderCoverage;observedAt:string|null};
+type Bucket = {items:StoredBroadcast[];timestamp:number;checkedAt?:number;coverage:ProviderCoverage};
+const broadcastsCache = new Map<CatalogueBucket,Bucket>();
+const pendingBuckets = new Map<CatalogueBucket,Promise<Bucket>>();
+const CACHE_TTL_MS = 2 * 60 * 1000;
+const FAILURE_RETRY_MS = 90_000;
+const failuresAt = new Map<CatalogueBucket,number>();
+const indexRequests = new Map<string,Promise<any>>();
 
-/**
- * Fetches all Chess.com broadcasts, expanding index events and mapping them to StoredBroadcast[].
- */
-export async function fetchChesscomBroadcasts(
-  filter: "live" | "upcoming" | "past" | "finished" | "all" = "all",
-  forceRefresh = false
-): Promise<StoredBroadcast[]> {
-  const cacheKey = filter;
-  const cached = broadcastsCache.get(cacheKey);
-  if (!forceRefresh && cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
-    return cached.data;
+async function catalogueIndex(slug:string) {
+  let pending=indexRequests.get(slug);
+  if (!pending) {
+    pending=fetchChesscomIndex(slug);
+    indexRequests.set(slug,pending);
+    pending.finally(()=>{ if(indexRequests.get(slug)===pending) indexRequests.delete(slug); }).catch(()=>{});
   }
+  return pending;
+}
 
-  try {
-    const rawFilter: "live" | "upcoming" | "past" =
-      filter === "finished" ? "past" : (filter as any);
-
-    const filtersToRun: ("live" | "upcoming" | "past")[] =
-      filter === "all" ? ["live", "upcoming", "past"] : [rawFilter];
-
-    const resultsBatches = await Promise.allSettled(
-      filtersToRun.map((f) => fetchChesscomRawEvents(f))
-    );
-
-    const rawEvents: any[] = [];
-    const seenEventSlugs = new Set<string>();
-
-    for (const batch of resultsBatches) {
-      if (batch.status === "fulfilled" && Array.isArray(batch.value)) {
-        for (const item of batch.value) {
-          const ev = item.event;
-          if (ev?.slug && !seenEventSlugs.has(ev.slug)) {
-            seenEventSlugs.add(ev.slug);
-            rawEvents.push(ev);
-            if (Array.isArray(ev.schedules)) {
-              schedulesCache.set(ev.slug, ev.schedules);
-            }
-          }
-        }
-      }
-    }
-
-    const output: StoredBroadcast[] = [];
-
-    for (const ev of rawEvents) {
-      // If event has multiple rooms, try expanding its index
-      let expandedRooms = false;
-      if (ev.roomIds && ev.roomIds.includes("|")) {
-        try {
-          const indexData = await fetchChesscomIndex(ev.slug);
-          if (indexData?.rooms && Array.isArray(indexData.rooms)) {
-            expandedRooms = true;
-            for (const r of indexData.rooms) {
-              if (Array.isArray(ev.schedules)) {
-                schedulesCache.set(r.slug, ev.schedules);
+async function loadCatalogueBucket(filter:CatalogueBucket,force:boolean):Promise<Bucket> {
+  const previous=broadcastsCache.get(filter);
+  const now=Date.now();
+  const lastFailure=failuresAt.get(filter);
+  if (!force && lastFailure!==undefined && now-lastFailure<FAILURE_RETRY_MS)
+    return previous ? {...previous,coverage:"stale"} : {items:[],timestamp:0,coverage:"unavailable"};
+  if (!force && previous && now-(previous.checkedAt??previous.timestamp)<CACHE_TTL_MS) return previous;
+  const running=pendingBuckets.get(filter);if(running)return running;
+  const promise=(async()=>{
+    try {
+      const raw=await fetchChesscomRawEvents(filter);
+      const output:StoredBroadcast[]=[];
+      const seen=new Set<string>();
+      let partial=false;
+      // "home" can contain recently finished featured events. Classify from
+      // actual room windows, not from the feed's label.
+      for(const entry of raw){
+        const ev=entry?.event;
+        if(!ev?.slug||typeof ev.name!=="string"){partial=true;continue;}
+        if(seen.has(ev.slug))continue;seen.add(ev.slug);
+        if(Array.isArray(ev.schedules))schedulesCache.set(ev.slug,ev.schedules);
+        if(typeof ev.roomIds==="string"&&ev.roomIds.includes("|")){
+          try{
+            const data=await catalogueIndex(ev.slug);
+            if(Array.isArray(data?.rooms)&&data.rooms.length&&data.rooms.every(r=>r?.slug&&typeof r.name==="string")){
+              for(const room of data.rooms){
+                if(Array.isArray(ev.schedules))schedulesCache.set(room.slug,ev.schedules);
+                output.push(mapRoomToStoredBroadcast(room,[],data.index?.name||ev.name,[],ev.schedules));
               }
-              output.push(
-                mapRoomToStoredBroadcast(
-                  r,
-                  [],
-                  indexData.index?.name || ev.name,
-                  [],
-                  ev.schedules
-                )
-              );
+              continue;
             }
-          }
-        } catch {}
-      }
-
-      // Default single event room
-      if (!expandedRooms) {
-        const startMs = ev.startAt ? new Date(ev.startAt).getTime() : null;
-        const endMs = ev.endAt ? new Date(ev.endAt).getTime() : null;
-        const status = deriveChesscomStatus(ev.startAt, ev.endAt);
-
+          }catch{/* The genuine parent event remains a limited fallback. */}
+          partial=true;
+        }
+        const startMs=ev.startAt?new Date(ev.startAt).getTime():null;
+        const endMs=ev.endAt?new Date(ev.endAt).getTime():null;
         output.push({
-          tour: {
-            id: `chesscom:${ev.slug}`,
-            name: ev.name,
-            slug: ev.slug,
-            startsAt: startMs ?? undefined,
-            endsAt: endMs ?? undefined,
-            url: `https://www.chess.com/events/${ev.slug}`,
-          },
-          rounds: [],
-          status,
-          startsAt: startMs,
-          endsAt: endMs,
+          tour:{id:"chesscom:"+ev.slug,name:ev.name,slug:ev.slug,startsAt:startMs??undefined,endsAt:endMs??undefined,url:"https://www.chess.com/events/"+ev.slug},
+          rounds:[],status:deriveChesscomStatus(ev.startAt,ev.endAt),startsAt:startMs,endsAt:endMs,
         });
       }
-    }
+      // Partial observations never delete previously observed sibling rooms.
+      if(partial&&previous){
+        const observed=new Set(output.map(e=>e.tour.id));
+        output.push(...previous.items.filter(e=>!observed.has(e.tour.id)));
+      }
+      const checkedAt=Date.now();
+      const bucket:Bucket={items:output,timestamp:partial&&previous?previous.timestamp:checkedAt,checkedAt,coverage:partial?"partial":"fresh"};
+      broadcastsCache.set(filter,bucket);failuresAt.delete(filter);return bucket;
+    }catch(err){
+      console.warn("[fetchChesscomCatalogue] bucket unavailable",filter);
+      failuresAt.set(filter,Date.now());
+      return previous?{...previous,coverage:"stale" as const}:{items:[],timestamp:0,coverage:"unavailable" as const};
+    }finally{pendingBuckets.delete(filter);}
+  })();
+  pendingBuckets.set(filter,promise);return promise;
+}
 
-    broadcastsCache.set(cacheKey, { timestamp: Date.now(), data: output });
-    return output;
-  } catch (err) {
-    console.error("[fetchChesscomBroadcasts] Error:", err);
-    return cached?.data || [];
-  }
+export async function fetchChesscomCatalogue(
+  filter: "live" | "upcoming" | "past" | "finished" | "all" = "all",
+  forceRefresh=false,
+):Promise<ChesscomCatalogue>{
+  const filters:CatalogueBucket[]=filter==="all"?["live","upcoming","past"]:[filter==="finished"?"past":filter];
+  const buckets=await Promise.all(filters.map(f=>loadCatalogueBucket(f,forceRefresh)));
+  const coverage:ProviderCoverage=buckets.every(b=>b.coverage==="fresh")?"fresh":
+    buckets.every(b=>b.coverage==="unavailable")?"unavailable":
+    buckets.every(b=>b.coverage==="stale")?"stale":"partial";
+  const ordered=[...buckets].sort((a,b)=>Number(b.coverage==="fresh")-Number(a.coverage==="fresh"));
+  const byId=new Map<string,StoredBroadcast>();
+  for(const bucket of ordered)for(const item of bucket.items)if(!byId.has(item.tour.id))byId.set(item.tour.id,item);
+  const times=buckets.map(b=>b.timestamp).filter(Boolean);
+  return {items:[...byId.values()],coverage,observedAt:times.length?new Date(Math.min(...times)).toISOString():null};
+}
+export async function fetchChesscomBroadcasts(
+  filter: "live" | "upcoming" | "past" | "finished" | "all" = "all",
+  forceRefresh=false,
+):Promise<StoredBroadcast[]> {
+  return (await fetchChesscomCatalogue(filter,forceRefresh)).items;
 }
 
 /**

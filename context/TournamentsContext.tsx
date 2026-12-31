@@ -29,6 +29,7 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
   const [roundSnapshot,setRoundSnapshot]=useState<RoundSnapshot|null>(null);
   const [roundError,setRoundError]=useState<string|null>(null);
   const [catalogueError,setCatalogueError]=useState<string|null>(null);
+  const [chesscomCoverage,setChesscomCoverage]=useState<string|null>(null);
   const tournamentGeneration=useRef(0);
   const generation=useRef(0), roundRequest=useRef<AbortController|null>(null), activeRound=useRef("");
   const [streaming, setStreaming] = useState(false);
@@ -51,6 +52,7 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
 
       if (Array.isArray(tournamentsData)) {
         setCatalogueError(response.headers.get("X-NVChess-Stale")==="true"?"Showing the last verified catalogue. Source unavailable.":null);
+        setChesscomCoverage(response.headers.get("X-NVChess-Chesscom-Coverage"));
         if (RENDER_DEBUG)
           console.log("updating tournaments with downloaded data");
         setTournaments(tournamentsData);
@@ -223,7 +225,7 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
         fetchRoundGames,
         gamesPGN,
         setGamesPGN,
-        gameIds, roundSnapshot, roundError, catalogueError,
+        gameIds, roundSnapshot, roundError, catalogueError, chesscomCoverage,
         curTournament,
         curRound,
         setCurRound,

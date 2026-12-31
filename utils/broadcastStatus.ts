@@ -91,6 +91,9 @@ export function deriveBroadcastStatus(
 
 export function deriveClientStatus(payload: BroadcastPayload, nowMs = Date.now()): BroadcastStatus {
   if (payload.tour.id?.startsWith("chesscom:") && payload.status) {
+    if(payload.status==="finished")return "finished";
+    const end=payload.tour.endsAt;
+    if(isTimestamp(end)&&end<=nowMs&&!payload.rounds?.some(r=>isBroadcastRoundLive(r,nowMs)))return "finished";
     return payload.status;
   }
   return deriveBroadcastStatus(payload, nowMs).status;
