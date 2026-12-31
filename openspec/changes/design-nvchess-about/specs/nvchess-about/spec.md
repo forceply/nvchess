@@ -11,3 +11,11 @@ The About page SHALL communicate the broadcast-first product purpose and genuine
 #### Scenario: Learn how to navigate
 - **WHEN** the visitor follows the keyboard guide action
 - **THEN** the existing shared shortcut guide is reachable, and links to browsing and game settings work.
+
+### Requirement: Compact desktop category search
+On desktop the expanded category search SHALL be a modest field between the category navigation and appearance controls. The logo, selected category and appearance controls remain visible when there is room; narrow layouts use the existing single-row search-focused mode.
+
+#### Scenario: Search in a desktop viewport
+- **WHEN** search is opened on a desktop wide enough for normal category tabs
+- **THEN** the category tabs, active state, logo and appearance controls remain usable
+- **AND** search does not consume an entire row or introduce horizontal overflow.
