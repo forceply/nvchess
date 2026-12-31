@@ -23,9 +23,15 @@ try {
  await pool.query('ANALYZE broadcasts');
  const source=await readFile('lib/broadcast/archive-database.server.ts','utf8');
  const where=source.match(/const where = "([^"]+)"/)[1];
- const archive=source.match(/const sql = `([\s\S]+?)`;/)[1].replace('${where}',where);
- const archiveLate = `WITH combined AS (
-      SELECT id, ends_at, updated_at, NULL::jsonb AS extra_item
+ const archiveLate=source.match(/const sql = `([\s\S]+?)`;/)[1].replace('${where}',where);
+ // Immutable historical expression (prior to page-first hydration).
+ const archive=`WITH combined AS (
+      SELECT id, ends_at, updated_at,
+        jsonb_build_object('status','finished','tour',
+          jsonb_build_object('id',id,'name',name,'slug',tour_slug,'url',tour_url,'tier',tour_tier,'image',tour_image)
+          || coalesce(payload->'tour','{}'::jsonb)
+          || jsonb_build_object('startsAt',extract(epoch from starts_at)*1000,'endsAt',extract(epoch from ends_at)*1000),
+          'defaultRoundId',default_round_id,'group',payload->>'group') AS item
         FROM broadcasts ${where}
       UNION ALL
       SELECT e.id,to_timestamp(e."endsAt"/1000.0),NULL::timestamptz,e.item
@@ -33,17 +39,9 @@ try {
         WHERE NOT EXISTS (SELECT 1 FROM broadcasts b WHERE b.id=e.id AND b.status='finished')
     ), selected AS (
       SELECT * FROM combined ORDER BY ends_at DESC NULLS LAST, updated_at DESC NULLS LAST,id LIMIT $3::bigint OFFSET $4::bigint
-    ), hydrated AS (
-      SELECT s.id,s.ends_at,s.updated_at,COALESCE(s.extra_item,
-        jsonb_build_object('status','finished','tour',
-          jsonb_build_object('id',b.id,'name',b.name,'slug',b.tour_slug,'url',b.tour_url,'tier',b.tour_tier,'image',b.tour_image)
-          || coalesce(b.payload->'tour','{}'::jsonb)
-          || jsonb_build_object('startsAt',extract(epoch from b.starts_at)*1000,'endsAt',extract(epoch from b.ends_at)*1000),
-          'defaultRoundId',b.default_round_id,'group',b.payload->>'group')) AS item
-      FROM selected s LEFT JOIN broadcasts b ON b.id=s.id AND s.extra_item IS NULL
     )
     SELECT (SELECT count(*) FROM combined) AS total,
-      coalesce((SELECT jsonb_agg(item ORDER BY ends_at DESC NULLS LAST, updated_at DESC NULLS LAST,id) FROM hydrated),'[]'::jsonb) AS items`;
+      coalesce((SELECT jsonb_agg(item ORDER BY ends_at DESC NULLS LAST, updated_at DESC NULLS LAST,id) FROM selected),'[]'::jsonb) AS items`;
  const extras=JSON.stringify([{id:'chesscom:synthetic-guest',endsAt:Date.parse('2026-12-30'),item:{tour:{id:'chesscom:synthetic-guest',name:'Target guest'},status:'finished'}},{id:'synthetic-1',endsAt:Date.parse('2026-12-30'),item:{tour:{id:'synthetic-1'},status:'finished'}}]);
  for(const args of [['','[]',30,0],['target','[]',30,60],['','[]',30,9000],['',extras,30,0],['',extras,30,3440],['missing','[]',30,0]]) {
    const a=await pool.query(archive,args),b=await pool.query(archiveLate,args);

@@ -2,6 +2,7 @@ import {describe,it,expect} from "@jest/globals";
 import {Pool} from "pg";
 import {readFile} from "node:fs/promises";
 import {admitChesscomObservation,admitLichessObservation,durableStatus,persistObservedRows,retireObservedWindows,type ObservedChesscom} from "../broadcast/archive-ingestion.server";
+import {commitProviderObservations} from "../broadcast/archive-refresh.server";
 import {readDurableArchivePage} from "../broadcast/archive-database.server";
 const now=Date.parse("2026-12-31T02:00:00Z");
 const time=(d:number)=>new Date(now+d).toISOString();
@@ -27,7 +28,7 @@ run("actual disposable PostgreSQL durable catalogue",()=>{
   const snapshot=async()=> (await client.query("SELECT id,status,name,updated_at,last_seen_at,payload FROM broadcasts ORDER BY id")).rows;
   try{
    await client.query(await readFile("db/schema.sql","utf8"));
-   await client.query(await readFile("db/migrations/002_broadcast_refresh_state.sql","utf8").catch(()=> "CREATE TABLE IF NOT EXISTS broadcast_refresh_state(key text PRIMARY KEY,dataset_hash text,last_checked_at timestamptz NOT NULL,last_changed_at timestamptz)"));
+   await client.query(await readFile("db/migrations/002_add_broadcast_refresh_state.sql","utf8"));
    const l=admitLichessObservation({tour:{id:"abc12345",name:"Synthetic event",startsAt:now-2000,endsAt:now-1000},rounds:[]},new Date(now));
    const a=observed("open",1),future=observed("future",2,-1000,1000),unknown=observed("unknown",3);
    delete unknown.item.tour.endsAt;
@@ -55,6 +56,18 @@ run("actual disposable PostgreSQL durable catalogue",()=>{
    const finalized=await readDurableArchivePage(pool,"synthetic",5,0,now+2000);
    expect(finalized?.total).toBe(3);expect(finalized?.items.map(x=>x.tour.id)).toEqual(["chesscom:future","abc12345","chesscom:open"]);
    expect((await snapshot()).find(x=>x.id==="chesscom:unknown")?.status).toBe("live");
+   // Force a genuine SQL failure only in the Lichess transaction. Chess.com
+   // must commit independently; no prior state or marker is deleted.
+   const failed=await commitProviderObservations(pool,{lichess:{provider:"lichess",checkedAt:new Date(now+3000),complete:true,items:[{tour:{id:"bad12345",name:"Bad tier",tier:1000000000000},rounds:[]}]},chesscom:{provider:"chesscom",checkedAt:new Date(now+3000),complete:true,items:[observed("separate",11,-1000,-500,3000)]}});
+   expect(failed.map(x=>[x.provider,x.status])).toEqual([["lichess","unavailable"],["chesscom","updated"]]);
+   const keys=async()=> (await client.query("SELECT key,last_checked_at FROM broadcast_refresh_state ORDER BY key")).rows;
+   const complete=(await keys()).find(x=>x.key==="broadcasts:chesscom:complete").last_checked_at;
+   const partial=await commitProviderObservations(pool,{lichess:null,chesscom:{provider:"chesscom",checkedAt:new Date(now+4000),complete:false,items:[observed("partial",12,-1000,-500,4000)]}});
+   expect(partial.map(x=>x.status)).toEqual(["unavailable","partial"]);
+   expect((await keys()).find(x=>x.key==="broadcasts:chesscom:complete").last_checked_at).toEqual(complete);
+   expect((await keys()).find(x=>x.key==="broadcasts:chesscom:observed").last_checked_at).toEqual(new Date(now+4000));
+   expect((await snapshot()).some(x=>x.id==="bad12345")).toBe(false);
+   expect((await snapshot()).some(x=>x.id==="chesscom:separate")).toBe(true);
   }finally{client.release();await pool.end();}
  });
 });

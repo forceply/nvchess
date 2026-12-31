@@ -38,9 +38,9 @@ export async function readDurableArchivePage(pool:Pick<Pool,"connect">,term:stri
  const client=await pool.connect();
  try{
    await client.query("BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY");
-   const marker=await client.query("SELECT 1 FROM broadcast_refresh_state WHERE key='broadcasts:chesscom:archive-ready'");
-   if(!marker.rows.length){await client.query("COMMIT");return null;}
-   const pending=await client.query("SELECT payload, status, starts_at, ends_at FROM broadcasts WHERE status<>'finished'");
+   const marker=await client.query("SELECT key,last_checked_at FROM broadcast_refresh_state WHERE key IN ('broadcasts:chesscom:archive-ready','broadcasts:chesscom:observed','broadcasts:chesscom:complete','broadcasts')");
+   if(!marker.rows.some(row=>row.key==='broadcasts:chesscom:archive-ready')){await client.query("COMMIT");return null;}
+   const pending=await client.query("SELECT payload, status, starts_at, ends_at FROM broadcasts WHERE status<>'finished' AND (ends_at IS NULL OR ends_at<=to_timestamp($1/1000.0))",[now]);
    const candidates:ArchiveItem[]=pending.rows.flatMap(row=>{
      const status=durableStatus(row.payload,now);
      if(status.status!=="finished")return [];
@@ -50,6 +50,6 @@ export async function readDurableArchivePage(pool:Pick<Pool,"connect">,term:stri
    });
    const result=await archiveDatabasePage(client,term,candidates,limit,offset);
    await client.query("COMMIT");
-   return result;
+   return {...result,coverage:{lichess:"database",chesscom:"database",chesscomScope:"observed-provider-catalogue",chesscomObservedAt:marker.rows.find(r=>r.key==="broadcasts:chesscom:observed")?.last_checked_at??null,chesscomCompleteAt:marker.rows.find(r=>r.key==="broadcasts:chesscom:complete")?.last_checked_at??null,lichessObservedAt:marker.rows.find(r=>r.key==="broadcasts")?.last_checked_at??null}};
  }catch(e){await client.query("ROLLBACK");throw e;}finally{client.release();}
 }

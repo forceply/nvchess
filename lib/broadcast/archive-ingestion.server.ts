@@ -55,7 +55,7 @@ function row(payload:DurablePayload,observedAt:Date):Row{
  return {id:t.id,name:t.name,slug:t.slug??null,url:t.url??null,tier:t.tier??null,image:t.image??null,createdAt:timestamp(t.createdAt)?new Date(t.createdAt):null,info:t.info??null,defaultRoundId:payload.defaultRoundId??null,startsAt:d.startsAt===null?null:new Date(d.startsAt),endsAt:d.endsAt===null?null:new Date(d.endsAt),status:d.status,payload,observedAt};
 }
 export type IngestionReceipt={observed:number;admitted:number;changed:number;rejected:number;conflicts:number};
-const semanticHash=(p:unknown)=>createHash("sha256").update(JSON.stringify(p)).digest("hex");
+const semanticHash=(p:unknown)=>createHash("sha256").update(JSON.stringify(p)??"null").digest("hex");
 
 /** Single provider transaction. Stable identity conflicts never overwrite
  * prior records (including renamed slug for the same numeric identity).
@@ -66,7 +66,7 @@ export async function persistObservedRows(client:Pick<PoolClient,"query">,rows:(
  for(const x of rows){
    if(!x){r.rejected++;continue;}
    const old=unique.get(x.id);
-   if(old&&semanticHash(old.payload)!==semanticHash(x.payload)){bad.add(x.id);continue;}
+   if(old&&(semanticHash(old.payload.archiveSource)!==semanticHash(x.payload.archiveSource)||(old.observedAt.getTime()===x.observedAt.getTime()&&semanticHash(old.payload)!==semanticHash(x.payload)))){bad.add(x.id);continue;}
    if(!old||x.observedAt>old.observedAt)unique.set(x.id,x);
  }
  for(const id of bad){unique.delete(id);r.conflicts++;}
@@ -108,9 +108,9 @@ export async function persistObservedRows(client:Pick<PoolClient,"query">,rows:(
  return r;
 }
 
-export async function retireObservedWindows(client:Pick<PoolClient,"query">,now:Date):Promise<number>{
+export async function retireObservedWindows(client:Pick<PoolClient,"query">,now:Date,provider?:"lichess"|"chesscom"):Promise<number>{
  // Only retire nonfinished records whose actual stored evidence warrants it.
- const result=await client.query("SELECT id,status,starts_at,ends_at,payload FROM broadcasts WHERE status<>'finished'");
+ const result=await client.query("SELECT id,status,starts_at,ends_at,payload FROM broadcasts WHERE status<>'finished' AND last_seen_at<=$2 AND updated_at<=$2 AND ($1::text IS NULL OR ($1='chesscom' AND id LIKE 'chesscom:%') OR ($1='lichess' AND id NOT LIKE 'chesscom:%'))",[provider??null,now]);
  const updates=result.rows.flatMap(old=>{
    const d=durableStatus(old.payload,now.getTime());
    if(d.status===old.status&&(d.startsAt??null)===(old.starts_at?.getTime()??null)&&(d.endsAt??null)===(old.ends_at?.getTime()??null))return [];

@@ -218,7 +218,7 @@ export async function getBroadcastsByStatus(status: BroadcastStatus): Promise<St
     const result = await pool.query(
       `SELECT status, payload, starts_at, ends_at
        FROM broadcasts
-       WHERE status = $1
+       WHERE id NOT LIKE 'chesscom:%' AND status = $1
        ORDER BY
          CASE WHEN $1 = 'finished' THEN ends_at END DESC NULLS LAST,
          CASE WHEN $1 = 'upcoming' THEN starts_at END ASC,
@@ -270,10 +270,10 @@ export async function getAllBroadcasts(includeFinished = true): Promise<StoredBr
     const result = await pool.query(
       `SELECT * FROM (
          SELECT status, payload, starts_at, ends_at, updated_at, id
-         FROM broadcasts WHERE status <> 'finished'
+         FROM broadcasts WHERE id NOT LIKE 'chesscom:%' AND status <> 'finished'
          UNION ALL
          (SELECT status, payload, starts_at, ends_at, updated_at, id
-          FROM broadcasts WHERE status = 'finished'
+          FROM broadcasts WHERE id NOT LIKE 'chesscom:%' AND status = 'finished'
           ORDER BY ends_at DESC NULLS LAST, updated_at DESC, id LIMIT $1)
        ) selected
        ORDER BY

@@ -5,7 +5,7 @@ import { getCachedBroadcasts } from "@/lib/broadcastsCache";
 import { fetchChesscomCatalogue } from "@/lib/chesscom";
 import {archiveCandidates,archiveOrder} from "@/lib/broadcast/archive-catalogue";
 import { pool } from "@/lib/db";
-import {archiveDatabasePage} from "@/lib/broadcast/archive-database.server";
+import {archiveDatabasePage,readDurableArchivePage} from "@/lib/broadcast/archive-database.server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,6 +22,14 @@ export async function GET(request: Request) {
     NextResponse.json({items,page,limit,totalCount,totalPages:Math.max(1,Math.ceil(totalCount/limit)),source,...(coverage?{coverage}:{})}, { headers: { "Cache-Control": "no-store" } });
 
   if(fixtureMode()){const items=[fixtureArchive,fixtureChesscomArchive].filter(item=>item.tour.name.toLowerCase().includes(term));return response(items.slice(offset,offset+limit),items.length,"synthetic-fixture")}
+  // Cutover requires an explicit verified operator marker in existing schema.
+  // Once active, ordinary archive requests never fetch online catalogues.
+  try{
+    const stored=await readDurableArchivePage(pool,term,limit,offset);
+    if(stored)return response(stored.items,stored.total,"neon",stored.coverage);
+  }catch{
+    return NextResponse.json({error:"Archive temporarily unavailable"},{status:502});
+  }
   // The current provider catalogue is intentionally bounded, not a complete
   // Chess.com historical database. Include featured completed rooms and past
   // results even when Neon succeeds; the provider's identity is preserved.
