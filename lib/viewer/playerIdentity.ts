@@ -34,3 +34,12 @@ export function gameListIdentity(pgn:string) {
   const eco=rawEco&&/^[A-E]\d{2}[A-Z0-9]?$/.test(rawEco)?rawEco:undefined;
   return {white:player('white'),black:player('black'),eco};
 }
+
+/** Active-list only identity memo: unchanged rows never reparse headers, even
+ * when another game's moves or clock update. Never cache without stable ID. */
+export class GameIdentityMemo {
+ private rows=new Map<string,{pgn:string;identity:ReturnType<typeof gameListIdentity>}>();
+ constructor(private readonly parse=gameListIdentity){}
+ read(id:string|undefined,pgn:string){if(!id)return this.parse(pgn);const old=this.rows.get(id);if(old?.pgn===pgn)return old.identity;const identity=this.parse(pgn);this.rows.set(id,{pgn,identity});return identity;}
+ keep(ids:readonly string[]){const active=new Set(ids);for(const id of this.rows.keys())if(!active.has(id))this.rows.delete(id);}
+}

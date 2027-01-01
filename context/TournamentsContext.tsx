@@ -44,6 +44,9 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
   const selectedTournamentId=useRef("");
   const generation=useRef(0), roundRequest=useRef<AbortController|null>(null), activeRound=useRef("");
   const [streaming, setStreaming] = useState(false);
+  const [documentVisible,setDocumentVisible]=useState(true),roundPollingPaused=useRef(false);
+  useEffect(()=>{const update=()=>setDocumentVisible(document.visibilityState!=="hidden");update();document.addEventListener("visibilitychange",update);return()=>document.removeEventListener("visibilitychange",update)},[]);
+  const pathParts=pathname.split('/').filter(Boolean),roundPath=pathParts[0]==='live'&&pathParts.length>=3&&decodeURIComponent(pathParts[2])===curRound;
   const [curGameUpdated, setCurGameUpdated] = useState(false);
   const [RENDER_DEBUG] = useState(false);
 
@@ -211,22 +214,25 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
   const fetchRoundGames=useCallback(async(rawId:string,rawTourId?:string)=>{
     if(!rawId)return;const id=decodeURIComponent(rawId);
     if(activeRound.current===id&&roundSnapshot?.roundId===id)return;
-    roundRequest.current?.abort();const ctl=new AbortController();roundRequest.current=ctl;const serial=++generation.current;activeRound.current=id;
+    roundRequest.current?.abort();roundPollingPaused.current=false;const ctl=new AbortController();roundRequest.current=ctl;const serial=++generation.current;activeRound.current=id;
     updateCurRound(id);setRoundSnapshot(null);setGamesPGN([]);setGameIds([]);setRoundError(null);setStreaming(false);setIsLoadingRnd(true);
     void loadRound(id,serial,ctl.signal);
     if(rawTourId)void selectTournament(rawTourId);
   },[roundSnapshot,loadRound,selectTournament]);
   useEffect(()=>{
     if(!roundSnapshot||roundSnapshot.roundId!==activeRound.current)return;
-    setGamesPGN(roundSnapshot.games.map(g=>g.pgn));setGameIds(roundSnapshot.games.map(g=>g.id));setCurGameUpdated(true);
+    const pgn=roundSnapshot.games.map(g=>g.pgn),ids=roundSnapshot.games.map(g=>g.id);
+    setGamesPGN(prev=>prev.length===pgn.length&&prev.every((v,i)=>v===pgn[i])?prev:pgn);
+    setGameIds(prev=>prev.length===ids.length&&prev.every((v,i)=>v===ids[i])?prev:ids);setCurGameUpdated(true);
     setStreaming(roundSnapshot.games.some(g=>g.result==='*')||checkStreaming(roundSnapshot.roundId));
   },[roundSnapshot,checkStreaming]);
   useEffect(()=>{
-    if(!curRound||!streaming||activeRound.current!==curRound)return;const ctl=new AbortController();const serial=generation.current;
+    if(!curRound||!streaming||activeRound.current!==curRound)return;
+    if(!roundPath||!documentVisible){roundPollingPaused.current=true;return;}const resume=roundPollingPaused.current;roundPollingPaused.current=false;const ctl=new AbortController();const serial=generation.current;
     let timer:ReturnType<typeof setTimeout>;const run=async()=>{await loadRound(curRound,serial,ctl.signal);if(!ctl.signal.aborted)timer=setTimeout(run,curRound.startsWith('chesscom:')?30000:10000);};
-    timer=setTimeout(run,curRound.startsWith('chesscom:')?30000:10000);
+    if(resume)void run();else timer=setTimeout(run,curRound.startsWith('chesscom:')?30000:10000);
     return ()=>{ctl.abort();clearTimeout(timer);};
-  },[curRound,streaming,loadRound]);
+  },[curRound,streaming,loadRound,roundPath,documentVisible]);
   // Explicit navigation clears the request synchronously. An initial render's
   // stale curRound effect must never cancel a newly requested deep link.
   const setCurRound=useCallback((id:string)=>{

@@ -1,9 +1,9 @@
 import EmptyState from "./shared/EmptyState";
-import { useContext } from "react";
+import { useContext,useRef } from "react";
 import TournamentsContext from "../context/TournamentsContext";
 import GameItem from "./GameItem";
 import Spinner from "./shared/Spinner";
-import { gameListIdentity } from "../lib/viewer/playerIdentity";
+import { GameIdentityMemo } from "../lib/viewer/playerIdentity";
 
 function GamesList({
   tour_id,
@@ -29,7 +29,9 @@ function GamesList({
         )
       : (gamesPGN || []).map((_, i) => i);
 
-  const items=visibleIndexes.map(index=>({index,identity:gameListIdentity(gamesPGN[index])}));
+  const memo=useRef(new GameIdentityMemo());
+  memo.current.keep(gameIds||[]);
+  const items=visibleIndexes.map(index=>({index,identity:memo.current.read(gameIds?.[index],gamesPGN[index])}));
   // Focus preservation: keep the selected game focused when returning
   // (browser Back), but only trust gameIndex for the current round.
   const targetIndex =

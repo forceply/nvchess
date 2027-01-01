@@ -38,6 +38,6 @@ export async function getRoundSnapshot(id:string,transport=fetchProvider,now=Dat
  const work=(async()=>{try{const feed=await transport(id);const next=feed instanceof Uint8Array?await normalizeRoundPgn(id,feed,new Date(now).toISOString()):await normalizeRoundPgn(id,feed.pgn,new Date(now).toISOString(),feed.clocks);if(!next.games.length&&old?.games.length)throw Error('Empty response cannot replace known games');
  // A full authoritative snapshot may contain a shorter corrected line. Do not
  // choose by move count. Require exact stable identity for every prior game.
- if(old&&old.games.some(g=>!next.games.some(n=>n.id===g.id)))throw Error('Provider snapshot omits known game identities');
+ const nextIds=new Set(next.games.map(g=>g.id));if(old&&old.games.some(g=>!nextIds.has(g.id)))throw Error('Provider snapshot omits known game identities');
  snapshots.delete(id);snapshots.set(id,next);while(snapshots.size>MAX_CACHED)snapshots.delete(snapshots.keys().next().value!);failures.delete(id);return next;
  }catch(e){failures.delete(id);failures.set(id,now+60000);while(failures.size>MAX_CACHED)failures.delete(failures.keys().next().value!);if(old)return {...old,stale:true};throw e;}finally{pending.delete(id);}})();pending.set(id,work);return work;}

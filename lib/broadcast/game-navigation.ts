@@ -13,6 +13,8 @@ export function gameIndexForId(ids:readonly string[],id:string|undefined):number
 export function stableRoundSnapshot(prior:RoundSnapshot|null,next:RoundSnapshot):RoundSnapshot{
  if(prior?.roundId!==next.roundId)return next;
  if(Date.parse(prior.observedAt)>Date.parse(next.observedAt))return prior;
+ // Server revision commits to exact admitted PGN bytes and clock evidence.
+ if(prior.provider===next.provider&&prior.source===next.source&&prior.revision===next.revision)return {...next,games:prior.games};
  const records=new Map(next.games.map(g=>[g.id,g])),games:BroadcastGame[]=[];
  for(const old of prior.games){const fresh=records.get(old.id);if(fresh){games.push(fresh);records.delete(old.id)}}
  games.push(...records.values());return {...next,games};
