@@ -35,11 +35,19 @@ export default function BrowseSearch({title,label,value,onChange,onSubmit}:{titl
   window.addEventListener("resize",measure);
   return()=>{observer.disconnect();window.removeEventListener("resize",measure)};
  },[open,host]);
+ // Only a deliberate outside pointer action closes an empty search. Do not
+ // close on blur/Tab, and do not steal focus from the clicked destination.
+ useEffect(()=>{
+  if(!open||!host||value.trim())return;
+  const outside=(e:PointerEvent)=>{if(e.target instanceof Node&&!host.contains(e.target))setOpen(false)};
+  document.addEventListener("pointerdown",outside,true);
+  return()=>document.removeEventListener("pointerdown",outside,true);
+ },[open,host,value]);
  useEffect(()=>{const handler=(e:KeyboardEvent)=>{if(e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.isComposing||e.repeat)return;
  const target=e.target instanceof HTMLElement?e.target:null;if(e.key==="/"&&!target?.closest("input,textarea,select,[contenteditable=true],[role=textbox],dialog[open]")){e.preventDefault();show()}};
  document.addEventListener("keydown",handler);return()=>document.removeEventListener("keydown",handler)},[show]);
  return <><h1 className="sr-only">{title}</h1>{host&&createPortal(<div className="nv-browse-search" data-search-open={open} data-covered={open?layout.covered:0}>
- <form hidden={!open} id="nv-browse-search-field" className="nv-inline-search" style={{inlineSize:layout.width}} onSubmit={e=>{e.preventDefault();onSubmit?.(e)}} onKeyDown={e=>{if(e.key==="Escape"&&!e.nativeEvent.isComposing){e.preventDefault();close()}}}><label className="sr-only" htmlFor="nv-browse-query">{label}</label><input ref={input} id="nv-browse-query" type="search" value={value} onChange={e=>onChange(e.target.value)} placeholder="Tournament name"/></form>
+ <form hidden={!open} id="nv-browse-search-field" className="nv-inline-search" style={{inlineSize:layout.width}} onSubmit={e=>{e.preventDefault();onSubmit?.(e)}} onKeyDown={e=>{if(e.key==="Escape"&&!e.nativeEvent.isComposing){e.preventDefault();close()}}}><label className="sr-only" htmlFor="nv-browse-query">{label}</label><input ref={input} id="nv-browse-query" type="search" value={value} onChange={e=>onChange(e.target.value)} placeholder="Search"/></form>
  <button ref={trigger} type="button" className="nv-search-toggle" aria-label={open?"Close search":"Open search"} aria-expanded={open} aria-controls="nv-browse-search-field" aria-keyshortcuts="/" title={open?"Close search":"Search (/)"} onClick={e=>{if(open){if(e.detail<=1)close()}else show()}}>{open?<FaTimes aria-hidden="true"/>:<FaSearch aria-hidden="true"/>}</button>
  {value&&!open&&<span className="sr-only">Search value retained: {value}</span>}</div>,host)}</>;
 }

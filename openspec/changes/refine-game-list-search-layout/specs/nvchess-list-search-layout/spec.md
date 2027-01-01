@@ -18,7 +18,8 @@ Expanding browse search SHALL use the free space between the category navigation
 - **AND** search and close SHALL occupy the exact same location, and a pointer double click SHALL NOT immediately close the newly opened field
 - **AND** all three browse pages SHALL use the identical visible field-only shell, with no standalone Search button
 - **AND** Archive SHALL commit changed queries via bounded debounce or Enter without duplicate server requests or stealing input focus
-- **AND** Escape SHALL close the search, preserve the query and restore focus to the trigger.
+- **AND** Escape SHALL close the search, preserve the query and restore focus to the trigger
+- **AND** a deliberate outside pointer action SHALL dismiss only an empty search without stealing destination focus; nonempty queries and keyboard traversal SHALL remain open.
 
 ### Requirement: Right-aligned ForcePly mark
 The minimal footer SHALL retain About and applicable Refresh at the left, and the existing verified ForcePly mark link at the right. Its accessible name and dark/high-contrast behavior SHALL be preserved.

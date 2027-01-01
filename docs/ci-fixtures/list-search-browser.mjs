@@ -58,6 +58,12 @@ for(const [name,width,height,mobile] of [["wide",1920,999,false],["desktop",1440
   assert.equal(await search.inputValue(),path==="/archive"?"archived":"Synthetic");
   await search.fill("");await search.press("Escape");await toggle.click();await wait(search);
   await page.getByRole("button",{name:"Close search",exact:true}).click();assert.equal(await search.count(),0);
+  // Outside clicks close only empty search; Tab/blur and nonempty queries
+  // must not collapse it. Click a blank content corner, not a link/control.
+  await toggle.click();await wait(search);await search.press("Tab");assert.equal(await search.count(),1,"keyboard traversal does not collapse empty search");
+  await page.mouse.click(4,height-75);assert.equal(await search.count(),0,"outside pointer closes empty search");
+  await toggle.click();await wait(search);await search.fill("Synthetic");await page.mouse.click(4,height-75);assert.equal(await search.count(),1,"outside pointer preserves nonempty search");
+  assert.equal(await search.inputValue(),"Synthetic");await search.fill("");await search.press("Escape");
   const footer=page.locator(".nv-footer"),mark=footer.getByRole("link",{name:"ForcePly",exact:true});
   await wait(mark);const [f,m]=await Promise.all([footer.boundingBox(),mark.boundingBox()]);const padding=await footer.evaluate(e=>parseFloat(getComputedStyle(e).paddingRight));assert(Math.abs(m.x+m.width-(f.x+f.width-padding))<=1&&m.x>=f.x+f.width/2,JSON.stringify({error:"brand is not at right padding edge",f,m,padding}));
   browse.push({path,before,after,closed});
