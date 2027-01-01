@@ -1,5 +1,5 @@
 "use client";
-import {useContext,useEffect,useLayoutEffect,useMemo,useRef,useState,useCallback,type KeyboardEvent,type ReactNode} from 'react';
+import {useContext,useEffect,useLayoutEffect,useMemo,useRef,useState,useCallback,type KeyboardEvent,type FocusEvent as ReactFocusEvent,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {usePathname,useSearchParams} from 'next/navigation';
 import {retainGameForSettings,takeGameSettingsSnapshot,SETTINGS_OPEN_EVENT} from '../lib/broadcast/settings-navigation';
@@ -11,7 +11,7 @@ import {useGamePreferences} from './hooks/useGamePreferences';
 import {boardSquareSpeech,pieceSpeech,preferredMoveAnnouncement,preferenceBoardDescription,pvSpeech} from '../lib/viewer/preferenceSpeech';
 import {Chess} from 'gigachess/chessjs';
 import {unpackMove} from 'gigachess/core';
-import {FaStepBackward,FaChevronLeft,FaExchangeAlt,FaChevronRight,FaStepForward,FaVolumeUp,FaVolumeMute,FaBroadcastTower,FaDownload,FaList,FaChessBoard,FaInfoCircle,FaCopy,FaExternalLinkAlt,FaChessPawn} from 'react-icons/fa';
+import {FaStepBackward,FaChevronLeft,FaSyncAlt,FaChevronRight,FaStepForward,FaVolumeUp,FaVolumeMute,FaBroadcastTower,FaDownload,FaList,FaChessBoard,FaInfoCircle,FaCopy,FaExternalLinkAlt,FaChessPawn} from 'react-icons/fa';
 import {SiLichess} from 'react-icons/si';
 import TournamentsContext from '../context/TournamentsContext';
 import {parseViewerGame,type ViewerMoveData} from '../lib/viewer/pgnParser';
@@ -43,10 +43,12 @@ export default function PgnViewer({gameIndex,spinner=true}:{gameIndex:number;spi
  const [actionsMessage,setActionsMessage]=useState('');
  const pathname=usePathname(),query=useSearchParams(),queryString=query.toString();
  const gameOrigin=pathname+(queryString?'?'+queryString:'');
- const [headerSlot,setHeaderSlot]=useState<HTMLElement|null>(null),[downloadSlot,setDownloadSlot]=useState<HTMLElement|null>(null),[clockNow,setClockNow]=useState<number>(Date.now),[clockSpeech,setClockSpeech]=useState('');
+ const [headerSlot,setHeaderSlot]=useState<HTMLElement|null>(null),[returnSlot,setReturnSlot]=useState<HTMLElement|null>(null),[downloadSlot,setDownloadSlot]=useState<HTMLElement|null>(null),[clockNow,setClockNow]=useState<number>(Date.now),[clockSpeech,setClockSpeech]=useState('');
  const clockAnnouncementTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
- useEffect(()=>{setHeaderSlot(document.getElementById('nv-game-actions-slot'));setDownloadSlot(document.getElementById('nv-game-download-slot'));return()=>{if(clockAnnouncementTimer.current)clearTimeout(clockAnnouncementTimer.current);}},[]);
+ useEffect(()=>{setHeaderSlot(document.getElementById('nv-game-actions-slot'));setReturnSlot(document.getElementById('nv-game-return-slot'));setDownloadSlot(document.getElementById('nv-game-download-slot'));return()=>{if(clockAnnouncementTimer.current)clearTimeout(clockAnnouncementTimer.current);}},[]);
  const [pane,setPane]=useState<'moves'|'analysis'>('moves');
+ const [squareNavigation,setSquareNavigation]=useState(false),squareNavigationRef=useRef(false),tabEntry=useRef(false);
+ const setBoardNavigation=useCallback((enabled:boolean)=>{squareNavigationRef.current=enabled;setSquareNavigation(enabled);},[]);
  const [preview,setPreview]=useState<{anchor:string;moves:string[];step:number}|null>(null);
  const replay=useRef<HTMLDivElement>(null),board=useRef<HTMLDivElement>(null),notation=useRef<HTMLDivElement>(null),engineRegion=useRef<HTMLDivElement>(null),downloadsMenu=useRef<HTMLDivElement>(null),descriptionDialog=useRef<HTMLDialogElement>(null),downloadsTrigger=useRef<HTMLButtonElement>(null);
  const lastAnnounced=useRef('');
@@ -87,8 +89,8 @@ export default function PgnViewer({gameIndex,spinner=true}:{gameIndex:number;spi
  const play=useCallback((move:string|{from:string;to:string;promotion?:string})=>{setPreview(null);setState(s=>{if(!s)return s;const result=tryPersonalMove(s,move);if(!result.ok)setMessage('Illegal move');return result.state;});},[]);
  const beginTyping=useCallback(()=>{setState(s=>s?leaveFollow(s):s)},[]);
  const typed=useTypedMove(actualFen,play,beginTyping,setMessage);
- const enterBoard=useCallback(()=>{typed.clear();setState(s=>s?leaveFollow(s):s);board.current?.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')?.focus({preventScroll:true});},[typed.clear]);
- const focusReplay=useCallback(()=>replay.current?.focus({preventScroll:true}),[]);
+ const enterBoard=useCallback(()=>{const square=board.current?.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]');if(!square)return;typed.clear();setBoardNavigation(true);setState(s=>s?leaveFollow(s):s);square.focus({preventScroll:true});},[typed.clear,setBoardNavigation]);
+ const focusReplay=useCallback(()=>{setBoardNavigation(false);boardModel.selectSquare(null);replay.current?.focus({preventScroll:true});},[setBoardNavigation,boardModel]);
  const returnFocus=useCallback(()=>{descriptionDialog.current?.close();typed.clear();setDownloads(false);setDescription(false);setConfirmRemove(null);focusReplay();},[focusReplay,typed.clear]);
  const closeDownloads=useCallback((restoreFocus=true)=>{setDownloads(false);if(restoreFocus)downloadsTrigger.current?.focus({preventScroll:true});},[]);
  const openDownloads=()=>{typed.clear();setActionsMessage('');setDownloads(open=>!open);};
@@ -101,6 +103,7 @@ export default function PgnViewer({gameIndex,spinner=true}:{gameIndex:number;spi
   // Replay is the page default, not an interaction a visitor must discover by clicking.
   // Native controls and local context handlers retain their own semantics.
   if(!state)return;
+  const trackTab=(e:globalThis.KeyboardEvent)=>{tabEntry.current=e.key==='Tab'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.isComposing;};
   const handler=(e:globalThis.KeyboardEvent)=>{
    if(e.defaultPrevented||e.isComposing||editing(e.target))return;
    const target=e.target instanceof HTMLElement?e.target:null;
@@ -108,16 +111,17 @@ export default function PgnViewer({gameIndex,spinner=true}:{gameIndex:number;spi
    if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='b'){e.preventDefault();enterBoard();return;}
    if(e.ctrlKey||e.altKey||e.metaKey)return;
    const clockKey=CLOCK_SHORTCUTS[e.key];if(clockKey&&!e.shiftKey&&!e.repeat){e.preventDefault();announceClock(clockKey);return;}
-   if(!preview&&!target?.closest('button,a,summary,.nv-board-surface [role=gridcell],.nv-notation,.nv-engine-content,[data-engine-preview]')&&typed.handle(e))return;
+   const boardCell=target?.closest('.nv-board-surface [role=gridcell]');
+   if(!preview&&!(boardCell&&squareNavigationRef.current)&&!target?.closest('button,a,summary,.nv-notation,.nv-engine-content,[data-engine-preview]')&&typed.handle(e))return;
    if(e.shiftKey)return;
    if(e.key==='Backspace'||e.key==='Escape'){e.preventDefault();returnFocus();return;}
    if(!replayDirections[e.key])return;
-   if(target?.closest('.nv-board-surface [role=gridcell],.nv-notation button[data-node],.nv-engine-line,[data-engine-preview]'))return;
+   if(boardCell&&squareNavigationRef.current||target?.closest('.nv-notation button[data-node],.nv-engine-line,[data-engine-preview]'))return;
    if(target?.closest('a[href]')&&target.closest('.nv-header,.nv-mobile-menu'))return;
    e.preventDefault();step(replayDirections[e.key]);
   };
-  const onFocus=(e:FocusEvent)=>{const target=e.target instanceof HTMLElement?e.target:null;if(target?.closest('button,a,input,textarea,select,summary,[role=gridcell],dialog[open]'))typed.clear()};
-  document.addEventListener('focusin',onFocus);document.addEventListener('keydown',handler);document.addEventListener('nv-return-replay',returnFocus);return()=>{document.removeEventListener('focusin',onFocus);document.removeEventListener('keydown',handler);document.removeEventListener('nv-return-replay',returnFocus)};
+  const onFocus=(e:FocusEvent)=>{const target=e.target instanceof HTMLElement?e.target:null;if(target&&!target.closest('.nv-board-surface [role=gridcell]'))tabEntry.current=false;if(target?.closest('button,a,input,textarea,select,summary,[role=gridcell],dialog[open]'))typed.clear()};
+  document.addEventListener('keydown',trackTab,true);document.addEventListener('focusin',onFocus);document.addEventListener('keydown',handler);document.addEventListener('nv-return-replay',returnFocus);return()=>{document.removeEventListener('keydown',trackTab,true);document.removeEventListener('focusin',onFocus);document.removeEventListener('keydown',handler);document.removeEventListener('nv-return-replay',returnFocus)};
  },[!!state,step,returnFocus,typed.handle,preview,announceClock,enterBoard]);
  useEffect(()=>{if(!downloads)return;const d=downloadsMenu.current;if(!d)return;
   const position=()=>{const anchor=downloadsTrigger.current?.getBoundingClientRect();if(!anchor)return;const margin=8,below=window.innerHeight-anchor.bottom-12,above=anchor.top-12;
@@ -145,6 +149,15 @@ export default function PgnViewer({gameIndex,spinner=true}:{gameIndex:number;spi
 
  const playPacked=(word:PackedMove)=>{const m=unpackMove(word as number);play({from:algebraicOf(m.from as Parameters<typeof algebraicOf>[0]),to:algebraicOf(m.to as Parameters<typeof algebraicOf>[0]),promotion:['','n','b','r','q'][m.promo]||undefined})};
  const regionReturn=(e:KeyboardEvent)=>{if(editor(e))return;if(e.key==='Backspace'||e.key==='Escape'){e.preventDefault();e.stopPropagation();returnFocus();}};
+ // React's capture handler must take replay arrows before GigaBoard's native
+ // grid keydown listener. Pointer selection does not opt into square browsing.
+ const boardKeys=(e:KeyboardEvent)=>{if(editor(e))return;if(e.key==='Escape'||e.key==='Backspace'){regionReturn(e);return;}
+  if(!squareNavigationRef.current&&replayDirections[e.key]&&(e.target as HTMLElement).closest('[role="gridcell"]')){e.preventDefault();e.stopPropagation();step(replayDirections[e.key]);focusReplay();}
+ };
+ const boardPointer=()=>{tabEntry.current=false;setBoardNavigation(false);};
+ const boardFocus=(e:ReactFocusEvent<HTMLDivElement>)=>{if(tabEntry.current&&(e.target as HTMLElement).closest('[role="gridcell"]')){tabEntry.current=false;setBoardNavigation(true);setState(s=>s?leaveFollow(s):s);}};
+ const boardBlur=(e:ReactFocusEvent<HTMLDivElement>)=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setBoardNavigation(false);};
+
  const notationKeys=(e:KeyboardEvent)=>{if(editor(e))return;if(e.key==='Backspace'||e.key==='Escape'){regionReturn(e);return;}if(!replayDirections[e.key])return;const buttons=Array.from(notation.current?.querySelectorAll<HTMLButtonElement>('button[data-node]')??[]).filter(n=>n.getClientRects().length>0);const index=buttons.indexOf(e.target as HTMLButtonElement);if(index<0)return;e.preventDefault();buttons[Math.min(buttons.length-1,Math.max(0,index+(['ArrowRight','ArrowDown'].includes(e.key)?1:-1)))]?.focus({preventScroll:false});};
  if(!state||!game||!active||!fen)return spinner?<Spinner/>:null;
 
@@ -155,21 +168,25 @@ export default function PgnViewer({gameIndex,spinner=true}:{gameIndex:number;spi
  const top=orientation==='white'?'black':'white';
  const status=preview?'Engine preview':active.kind==='detached'?'Detached analysis':active.kind==='personal'?'Personal variation':state.mode==='following-live'&&live?'Following live':'Reviewing game';
  const player=(color:BoardColor)=>{const p=game.players[color],value=clocks?.[color]??{status:'unavailable' as const};
-  return <div className="nv-player-strip"><div className="nv-player-identity"><span className="nv-color-dot" data-color={color} aria-hidden="true"/><span aria-label={formatPlayerAriaLabel(color,p)}><span className="nv-player-full">{[p.title,p.name??'Unknown player',p.rating,p.team].filter(Boolean).join(' · ')}</span><span className="nv-player-compact">{[color==="white"?"White":"Black",p.rating,p.team].filter(Boolean).join(' · ')}</span></span></div><button type="button" className="nv-clock" data-clock-color={color} data-clock-status={value.status} aria-label={clockAnnouncement(color,value)} title={clockAnnouncement(color,value)} onClick={()=>announceClock(color)}><span className="nv-clock-time">{clockText(value)}</span></button></div>};
- const headerActions=<>{live&&state.mode!=='following-live'&&<button className="nv-return-live nv-game-header-action" type="button" aria-label="Return to Live" title="Return to Live" onClick={returnOfficial}><FaBroadcastTower aria-hidden="true"/></button>}<button type="button" className="nv-game-header-action nv-sound-toggle" aria-label={prefs.sound?'Mute board sounds':'Enable board sounds'} aria-pressed={prefs.sound} title={prefs.sound?'Sound on':'Sound off'} onClick={()=>patch({sound:!prefs.sound})}>{prefs.sound?<FaVolumeUp aria-hidden="true"/>:<FaVolumeMute aria-hidden="true"/>}</button></>;
+  const known=(v:string|undefined)=>{const t=v?.trim();return t&&t!=='?'&&t!=='-'?t:undefined;};
+  const name=known(p.name)??'Unknown player',title=known(p.title),team=known(p.team),rating=typeof p.rating==="number"&&Number.isFinite(p.rating)&&p.rating>0?p.rating:undefined;
+  const spoken=formatPlayerAriaLabel(color,{name,title,team,rating});
+  return <div className="nv-player-strip"><div className="nv-player-identity"><span className="nv-color-dot" data-color={color} aria-hidden="true"/><span className="sr-only">{spoken}</span><span className="nv-player-label" aria-hidden="true"><span className="nv-player-primary">{title&&<span className="nv-player-title" title={title}>{title}</span>}<span className="nv-player-name" title={name}>{name}</span></span>{(rating!==undefined||team)&&<span className="nv-player-meta">{rating!==undefined&&<span className="nv-player-rating">{rating}</span>}{team&&<span className="nv-player-team" title={team}>{team}</span>}</span>}</span></div><button type="button" className="nv-clock" data-clock-color={color} data-clock-status={value.status} aria-label={clockAnnouncement(color,value)} title={clockAnnouncement(color,value)} onClick={()=>announceClock(color)}><span className="nv-clock-time">{clockText(value)}</span></button></div>};
+ const returnAction=live&&state.mode!=='following-live'?<button className="nv-return-live nv-game-header-action" type="button" aria-label="Return to Live" title="Return to Live" onClick={returnOfficial}><FaBroadcastTower aria-hidden="true"/></button>:null;
+ const headerActions=<button type="button" className="nv-game-header-action nv-sound-toggle" aria-label={prefs.sound?'Mute board sounds':'Enable board sounds'} aria-pressed={prefs.sound} title={prefs.sound?'Sound on':'Sound off'} onClick={()=>patch({sound:!prefs.sound})}>{prefs.sound?<FaVolumeUp aria-hidden="true"/>:<FaVolumeMute aria-hidden="true"/>}</button>;
  const downloadAction=<button ref={downloadsTrigger} type="button" className="nv-board-actions-trigger" aria-label="Game downloads" title="Game downloads" aria-haspopup="menu" aria-expanded={downloads} aria-controls={downloads?"nv-board-actions":undefined} onClick={openDownloads}><FaDownload aria-hidden="true"/></button>;
 
  return <article className="nv-game-workspace" aria-label="Broadcast game">
-  <h1 className="sr-only">{game.title}</h1><span className="sr-only">{status}</span>{headerSlot&&createPortal(headerActions,headerSlot)}{downloadSlot&&createPortal(downloadAction,downloadSlot)}
+  <h1 className="sr-only">{game.title}</h1><span className="sr-only">{status}</span>{headerSlot&&createPortal(headerActions,headerSlot)}{returnSlot&&createPortal(returnAction,returnSlot)}{downloadSlot&&createPortal(downloadAction,downloadSlot)}
   <div className="nv-game-geometry"><div className="nv-game-main">
    <section className="nv-board-column" aria-label="Game board">
     {player(top)}
-    <div className="nv-board-wrap"><div ref={board} className="nv-board-surface" onKeyDownCapture={regionReturn}><Chessboard game={boardModel} positionFen={fen} fallbackFen={fen} positionTransition={transition} animation={{durationMs:NV_BOARD_ANIMATION_MS}} orientation={orientation} pieces={gigaDiagram} theme={availableBoardThemes[prefs.boardTheme]} showCoordinates sound={prefs.sound} getSquareAriaLabel={boardSpeech} getPromotionPieceAriaLabel={promotionSpeech} haptics={false} viewOnly={Boolean(preview)} onMove={playPacked} onIllegalMove={()=>{setState(s=>s?leaveFollow(s):s);setMessage('Illegal move')}} ariaLabel="Chess board"/></div><div className="nv-board-typing"><span className="nv-typed-buffer" aria-live="polite">{typed.buffer?'Typing: '+typed.buffer:''}</span><span className="nv-typed-feedback" aria-hidden="true">{typed.feedback}</span></div></div>
+    <div className="nv-board-wrap"><div ref={board} className="nv-board-surface" data-square-navigation={squareNavigation} onPointerDownCapture={boardPointer} onFocusCapture={boardFocus} onBlurCapture={boardBlur} onKeyDownCapture={boardKeys}><Chessboard game={boardModel} positionFen={fen} fallbackFen={fen} positionTransition={transition} animation={{durationMs:NV_BOARD_ANIMATION_MS}} orientation={orientation} pieces={gigaDiagram} theme={availableBoardThemes[prefs.boardTheme]} showCoordinates sound={prefs.sound} getSquareAriaLabel={boardSpeech} getPromotionPieceAriaLabel={promotionSpeech} haptics={false} viewOnly={Boolean(preview)} onMove={playPacked} onIllegalMove={()=>{setState(s=>s?leaveFollow(s):s);setMessage('Illegal move')}} ariaLabel="Chess board"/></div><div className="nv-board-typing"><span className="nv-typed-buffer" aria-live="polite">{typed.buffer?'Typing: '+typed.buffer:''}</span><span className="nv-typed-feedback" aria-hidden="true">{typed.feedback}</span></div></div>
     {player(orientation)}
     <div ref={replay} tabIndex={0} className="nv-replay" aria-label="Replay controls. Left and Right previous and next move; Up and Down first and last position.">
      {icon('First position',<FaStepBackward aria-hidden="true"/>,()=>step('first'),!active.parent)}
      {icon('Previous move',<FaChevronLeft aria-hidden="true"/>,()=>step('prev'),!active.parent)}
-     {icon('Flip board',<FaExchangeAlt aria-hidden="true"/>,()=>setOrientation(x=>x==='white'?'black':'white'))}
+     {icon('Flip board',<FaSyncAlt aria-hidden="true"/>,()=>setOrientation(x=>x==='white'?'black':'white'))}
      {icon('Next move',<FaChevronRight aria-hidden="true"/>,()=>step('next'))}
      {icon('Last position in line',<FaStepForward aria-hidden="true"/>,()=>step('last'))}
     </div>

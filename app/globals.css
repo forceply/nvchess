@@ -84,7 +84,7 @@ a,button{touch-action:manipulation}
 .nv-result-round{border:1px solid var(--nv-border);border-radius:12px;background:var(--nv-surface);padding:.75rem 1rem;margin-bottom:.7rem}
 .nv-result-round>details{padding-inline-start:.75rem}
 .nv-inline-status{padding:.65rem .8rem;border-radius:9px;border:1px solid var(--nv-border);margin-block:.45rem;color:var(--nv-muted);font-size:1rem}
-.nv-footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.6rem;padding:.7rem clamp(.85rem,2vw,2rem);border-top:1px solid var(--nv-border);font-size:1rem;color:var(--nv-muted)}
+.nv-footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.4rem;padding:.25rem clamp(.85rem,2vw,2rem);border-top:1px solid var(--nv-border);font-size:1rem;color:var(--nv-muted)}
 .nv-footer>div{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center}.nv-footer a,.nv-footer button{display:inline-flex;align-items:center;min-height:44px}.nv-footer a{text-decoration:underline;text-underline-offset:.2em}
 
 /* Game workbench. On desktop the geometry container receives the actual remaining
@@ -526,13 +526,11 @@ a,button{touch-action:manipulation}
 
 
 /* Nested routes center the actual context title in the single site toolbar.
-   Board color and clock remain aligned; full player labels are retained for AT
-   and visually in the compact mobile board strips. */
+   Actual player identities, board color and clock remain aligned at all widths. */
 .nv-game-header{grid-template-columns:minmax(13rem,1fr) minmax(0,3fr) minmax(13rem,1fr)}
 .nv-game-header-result{display:flex;align-items:center;justify-content:center;gap:.6rem;min-width:0;width:100%;max-width:100%}
 .nv-context-title{font-size:clamp(1.15rem,1.65vw,1.65rem);font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .nv-game-header-result .nv-result-badge{flex:none}
-.nv-player-compact{display:inline}.nv-player-full{display:none}
 .nv-nested-menu-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;padding:1rem}
 .nv-nested-menu-actions button{min-height:48px;border:1px solid var(--nv-border);border-radius:10px;display:flex;align-items:center;justify-content:center;gap:.45rem;font-weight:700}
 @media(max-width:720px){
@@ -541,7 +539,6 @@ a,button{touch-action:manipulation}
  .nv-game-header-result{display:flex;flex-direction:column;gap:.12rem}
  .nv-game-header-result .nv-context-title{max-width:100%;font-size:clamp(1.04rem,3.6vw,1.2rem);line-height:1.2}
  .nv-game-header-result .nv-result-badge{font-size:.95rem;padding:.1rem .4rem;line-height:1.2}
- .nv-player-compact{display:none}.nv-player-full{display:inline}
 }
 
 
@@ -797,3 +794,62 @@ a,button{touch-action:manipulation}
 .nv-game-download-slot{display:flex;align-items:center;flex:none}.nv-game-download-slot .nv-board-actions-trigger{font-size:1.2rem}.nv-sound-toggle[aria-pressed=false]{color:var(--nv-muted)}
 
 .nv-official-source[aria-label^="Open original broadcast"]{gap:.45rem;justify-content:center;min-inline-size:44px;padding-inline:.5rem;border:1px solid var(--nv-border);border-radius:8px;text-decoration:none;font-size:1.1rem}.nv-official-source[aria-label^="Open original broadcast"] svg:last-child{font-size:.8rem}
+
+
+/* Deliberate grid exploration uses a two-tone inset outline. A pointer click
+   may select a piece, but does not enter square-navigation mode. */
+.nv-board-surface[data-square-navigation=true] [data-gb-square]:focus{
+ /* GigaBoard intentionally sets inline outline:none. Scope the override
+    to explicit exploration only; the inset rings are independent. */
+ outline:3px solid #fff!important;outline-offset:-3px;box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 7px #111827;
+}
+.nv-board-surface[data-square-navigation=false] [data-gb-square]:focus-visible{
+ outline:none;box-shadow:none;
+}
+.nv-board-surface [data-gb-square][data-gb-selection=selected]::before{
+ inset:7px;border:3px dashed #083d78;background:rgba(27,109,207,.52);
+ box-shadow:inset 0 0 0 2px #fff;
+}
+@media(forced-colors:active){
+ .nv-board-surface[data-square-navigation=true] [data-gb-square]:focus{outline:4px solid Highlight!important;outline-offset:-4px;box-shadow:none}
+ .nv-board-surface [data-gb-square][data-gb-selection=selected]::before{border:3px dashed CanvasText;background:transparent;box-shadow:none}
+}
+
+/* One identity per player: name and genuine optional title/rating/team.
+   Two compact rows on narrow screens retain name space and fixed clocks. */
+.nv-player-identity{flex:1;overflow:hidden}
+.nv-player-label,.nv-player-primary,.nv-player-meta{display:flex;align-items:center;min-width:0;gap:.45rem}
+.nv-player-label{flex:1}
+.nv-player-primary{flex:0 1 auto;max-width:100%}
+.nv-player-title{display:inline-flex;flex:none;align-items:center;justify-content:center;max-inline-size:4rem;overflow:hidden;text-overflow:ellipsis;background:#991b32;color:#fff;border:1px solid #7d1427;border-radius:4px;padding:.12rem .35rem;font-size:.8rem;font-weight:800;line-height:1.15}
+.nv-player-name{font-size:clamp(1.15rem,1.45vw,1.42rem);font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nv-player-meta{color:var(--nv-muted);flex:0 1 auto;font-size:.98rem;font-weight:650}
+.nv-player-rating{font-variant-numeric:tabular-nums;flex:none}
+.nv-player-team{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:720px){
+ .nv-player-label{flex-direction:column;align-items:flex-start;justify-content:center;gap:.09rem;line-height:1.15}
+ .nv-player-primary,.nv-player-meta{max-width:100%;gap:.3rem}
+ .nv-player-name{font-size:1.08rem}
+ .nv-player-title{font-size:.73rem;padding:.1rem .25rem}
+ .nv-player-meta{font-size:.8rem}
+}
+@media(forced-colors:active){.nv-player-title{background:Canvas;color:CanvasText;border:1px solid CanvasText}}
+
+
+.nv-footer .nv-footer-brand{display:inline-grid;place-items:center;inline-size:44px;min-block-size:44px;text-decoration:none;border-radius:8px}
+.nv-footer-brand img{width:36px;height:36px;object-fit:contain}
+.nv-footer-mark-dark,.nv-footer-brand-text{display:none}
+:root[data-theme=black] .nv-footer-mark-light{display:none}
+:root[data-theme=black] .nv-footer-mark-dark{display:block}
+@media(prefers-color-scheme:dark){
+ :root:not([data-theme=light]) .nv-footer-mark-light{display:none}
+ :root:not([data-theme=light]) .nv-footer-mark-dark{display:block}
+}
+.nv-footer>p{flex-basis:100%;margin:.15rem 0}
+@media(forced-colors:active){
+ .nv-footer .nv-footer-brand{inline-size:auto;padding-inline:.35rem}
+ .nv-footer .nv-footer-brand img{display:none}
+ .nv-footer-brand-text{display:inline;text-decoration:underline}
+}
+
+.nv-game-return-slot:empty{display:none}

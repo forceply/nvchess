@@ -6,7 +6,8 @@ The game SHALL provide five replay controls, a standard compact nonmodal header 
 #### Scenario: Use download actions
 - **WHEN** the game download trigger is activated
 - **THEN** the viewport-contained menu SHALL offer Copy FEN, downloadable FEN, official PGN and official plus personal PGN
-- **AND** arrow/Home/End keys navigate, Escape restores focus and outside action dismisses the menu without obscuring the board.
+- **AND** arrow/Home/End keys navigate, Escape restores focus and outside action dismisses the menu without obscuring the board
+- **AND** game Sound SHALL precede the standard theme/contrast/help/Settings order, with conditional Return to Live in its own contextual slot.
 
 ### Requirement: Shared sound and safe Settings return
 General Settings and game Sound SHALL use the same persisted preference. Settings SHALL provide Back to exact allowlisted internal origin including query or Live fallback, restoring the same-tab game workspace without mutating official data.
@@ -34,3 +35,26 @@ Verified adjacent same-context moves SHALL glide briefly; rapid, jump or differe
 - **THEN** the actual grid focus SHALL move without changing viewed ply
 - **AND** Escape or Backspace returns arrow ownership to replay
 - **AND** editable fields, IME and context interactions retain their input semantics.
+
+
+### Requirement: Explicit board exploration and truthful player identity
+The visitor SHALL be able to explicitly enter square navigation via Cmd/Ctrl+B or keyboard Tab, with prominent two-tone focus and distinct selected-origin highlight. Mouse or touch interaction SHALL NOT change replay-arrow ownership. Player rows SHALL show actual names and supplied title/rating/team metadata while keeping aligned orientation and clocks.
+
+#### Scenario: Pointer selection followed by replay
+- **WHEN** a visitor clicks or taps a square and then presses a replay arrow
+- **THEN** the arrow SHALL navigate the game, not the grid
+- **AND** the visible selected origin SHALL remain distinct from keyboard focus while selecting a piece
+- **AND** explicit square navigation SHALL give grid arrows to GigaBoard without changing ply until Escape or Backspace.
+
+#### Scenario: Flip with player identity
+- **WHEN** a visitor flips the board using the curved-arrow control
+- **THEN** both actual player names and clocks SHALL follow orientation
+- **AND** optional data SHALL be shown only when present, with narrow visual layout and complete accessible identity.
+
+### Requirement: Minimal footer and retained source notices
+The footer SHALL retain accessible About, existing ForcePly destination and catalogue Refresh where applicable, without redundant tagline or repeated source notice. The About page SHALL retain application source, GPL-3.0-or-later license, Stockfish corresponding source/build instructions and third-party notices.
+
+#### Scenario: Find legal notices
+- **WHEN** a visitor opens About from the footer or existing navigation
+- **THEN** all source and license notices SHALL remain directly accessible
+- **AND** ForcePly's footer link SHALL use verified first-party mark variants or accessible text fallback.

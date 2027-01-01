@@ -20,15 +20,17 @@ for(const [name,width,height,mobile] of [["desktop",1440,900,false],["mobile",39
  const finished=page.getByRole("link").filter({hasText:/Taylor Example/});
  await wait(finished);const href=await finished.getAttribute("href");await finished.click();
  await wait(page.getByRole("article",{name:"Broadcast game"}));
- const scope=page.getByRole("region",{name:"Game board"}),trigger=page.getByRole("button",{name:"Game downloads",exact:true}),menu=page.getByRole("menu",{name:"Game downloads"});
+ const scope=page.getByRole("region",{name:"Game board"}),surface=scope.locator(".nv-board-surface"),trigger=page.getByRole("button",{name:"Game downloads",exact:true}),menu=page.getByRole("menu",{name:"Game downloads"});
  const open=async()=>{await trigger.click();await wait(menu)};
  const sound=()=>page.getByRole("button",{name:"Mute board sounds",exact:true});
  const silent=()=>page.getByRole("button",{name:"Enable board sounds",exact:true});
  const square=(s)=>page.getByRole("gridcell",{name:s});
  assert.equal(await scope.locator(".nv-replay button").count(),5);
+ assert.equal(await scope.locator(".nv-player-name").allTextContents().then(a=>a.join("|")),"Jordan Example|Taylor Example");
  assert.equal(await scope.getByRole("button",{name:"Enter move",exact:true}).count(),0);
  assert.equal(await page.getByRole("dialog",{name:"Enter personal move"}).count(),0);
  await wait(trigger);await wait(sound());
+ const rightOrder=await page.locator(".nv-header-actions").evaluate(el=>[...el.children].map(c=>c.id||[...c.classList][0]));assert(rightOrder.indexOf("nv-game-actions-slot")<rightOrder.indexOf("nv-theme-toggle"));assert(rightOrder.indexOf("nv-theme-toggle")<rightOrder.indexOf("nv-contrast-toggle"));assert(rightOrder.indexOf("nv-contrast-toggle")<rightOrder.indexOf("nv-help-toggle"));assert(rightOrder.indexOf("nv-help-toggle")<rightOrder.indexOf("nv-header-settings"));
  const triggerBox=await trigger.boundingBox();assert(triggerBox.width>=44&&triggerBox.height>=44);
  if(mobile)await page.getByRole("button",{name:"Analysis",exact:true}).click();
  const source=page.getByRole("link",{name:"Open original broadcast on Lichess"});await wait(source);assert.equal(await source.locator("svg").count(),2);
@@ -61,8 +63,26 @@ for(const [name,width,height,mobile] of [["desktop",1440,900,false],["mobile",39
   await page.keyboard.press(modifier+"+b");assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute("role")),"gridcell");
   const before=await page.evaluate(()=>document.activeElement?.getAttribute("aria-label"));await page.keyboard.press("ArrowRight");
   const after=await page.evaluate(()=>document.activeElement?.getAttribute("aria-label"));assert.notEqual(after,before);
-  await wait(square(/E2.*white pawn/i));await page.keyboard.press(modifier==="Meta"?"Escape":"Backspace");assert.notEqual(await page.evaluate(()=>document.activeElement?.getAttribute("role")),"gridcell");
+  assert.equal(await surface.getAttribute("data-square-navigation"),"true");const ring=await page.evaluate(()=>{const css=getComputedStyle(document.activeElement);return{width:css.outlineWidth,outline:css.outlineColor,shadow:css.boxShadow}});assert.equal(ring.width,"3px");assert.equal(ring.outline,"rgb(255, 255, 255)");assert.match(ring.shadow,/rgb\(17, 24, 39\)/);
+  await wait(square(/E2.*white pawn/i));await page.keyboard.press(modifier==="Meta"?"Escape":"Backspace");assert.notEqual(await page.evaluate(()=>document.activeElement?.getAttribute("role")),"gridcell");assert.equal(await surface.getAttribute("data-square-navigation"),"false");
  }
+ // Keyboard Tab is the standard alternate entry, unlike mouse/touch.
+ await black.focus();await page.keyboard.press("Tab");assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute("role")),"gridcell");assert.equal(await surface.getAttribute("data-square-navigation"),"true");await page.keyboard.press("Escape");
+ // A real pointer selection is still available but must not enter grid mode.
+ const d2=scope.locator('[data-square="d2"]'),pbox=await d2.boundingBox();
+ if(mobile)await page.touchscreen.tap(pbox.x+pbox.width/2,pbox.y+pbox.height/2);else await page.mouse.click(pbox.x+pbox.width/2,pbox.y+pbox.height/2);
+ await page.waitForFunction(()=>document.querySelector('[data-square="d2"]')?.getAttribute("data-gb-selection")==="selected");
+ assert.equal(await surface.getAttribute("data-square-navigation"),"false");assert.equal(await d2.evaluate(el=>getComputedStyle(el,"::before").borderTopStyle),"dashed");
+ await page.keyboard.press("ArrowRight");await wait(square(/D4.*white pawn/i));assert.equal((await page.locator('button[data-node][aria-current=true]').innerText()).trim(),"d4");assert.equal(await surface.getAttribute("data-square-navigation"),"false");
+ await page.keyboard.press("ArrowLeft");await wait(square(/D2.*white pawn/i));
+ // Focus and selected-origin are independent visible highlights.
+ await page.keyboard.press("Meta+b");await page.keyboard.press("Control+Home");for(let i=0;i<6;i++)await page.keyboard.press("ArrowDown");for(let i=0;i<3;i++)await page.keyboard.press("ArrowRight");
+ assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute("data-square")),"d2");await page.keyboard.press("Enter");
+ await page.waitForFunction(()=>document.querySelector('[data-square="d2"]')?.getAttribute("data-gb-selection")==="selected");
+ await page.keyboard.press("ArrowRight");assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute("data-square")),"e2");
+ assert.equal(await d2.getAttribute("data-gb-selection"),"selected");assert.equal(await page.locator('button[data-node][aria-current=true]').count(),0,"grid movement does not change replay ply");
+ await page.screenshot({path:out+"/"+name+"-focus-selection.png",fullPage:true});
+ await page.keyboard.press("Escape");assert.equal(await surface.getAttribute("data-square-navigation"),"false");assert.equal(await scope.locator('[data-gb-selection="selected"]').count(),0);
  const playedBefore=await page.evaluate(()=>window.__nvMediaPlays);
  await page.keyboard.type("e2e4");await wait(square(/E4.*white pawn/i));await wait(page.getByRole("button",{name:"Promote variation"}));assert.equal(await page.evaluate(()=>window.__nvMediaPlays),playedBefore);
  if(mobile){await page.getByRole("button",{name:"Open navigation"}).click();await page.getByRole("dialog",{name:"Navigation"}).getByRole("link",{name:"Settings"}).click()}else await page.getByRole("link",{name:"Settings",exact:true}).click();
@@ -79,27 +99,49 @@ for(const [name,width,height,mobile] of [["desktop",1440,900,false],["mobile",39
  await page.evaluate(()=>{window.__nvAnimations=[];for(let i=0;i<3;i++)document.activeElement.dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowRight",bubbles:true,cancelable:true}))});await wait(square(/C4.*white pawn/i));await page.waitForTimeout(180);assert((await page.evaluate(()=>window.__nvAnimations)).length<=1,"rapid replay has no animation queue");
  await page.goto(base+"/settings?returnTo="+encodeURIComponent("https://example.invalid/"));await wait(page.getByRole("link",{name:"Back to broadcasts"}));
  await page.goto(base+"/live/fixture1/test1234?from=archive");const live=page.getByRole("link").filter({hasText:/Zoë Example/});await wait(live);await live.click();await wait(silent());await wait(white);
+ // Inject authored metadata only on the opened game fixture; adding team
+ // tags to the shared round fixture changes the list into team-grouped view.
+ const withMetadata=data=>({...data,games:data.games.map(g=>g.pgn.includes('[White "Zoë Example"]')?{...g,pgn:g.pgn.replace('[White "Zoë Example"]','[White "Zoë Example"]\n[WhiteTitle "FM"]\n[WhiteElo "2240"]\n[WhiteTeam "Synthetic Team A"]').replace('[Black "Alex Example"]','[Black "Alex Example"]\n[BlackTitle "GM"]\n[BlackElo "2505"]\n[BlackTeam "Synthetic Team B"]')}:g)});
+ await page.route("**/api/broadcasts/round-data/test1234",async route=>{const response=await route.fetch();await route.fulfill({response,json:withMetadata(await response.json())});});
+ await page.reload();await wait(silent());
  await page.waitForFunction(()=>document.querySelector('[data-clock-color="white"] .nv-clock-time')?.textContent==="04:52"&&document.querySelector('[data-clock-color="black"] .nv-clock-time')?.textContent==="04:55");
  assert.equal(await white.innerText(),"04:52");assert.equal(await black.innerText(),"04:55");assert.match(await white.getAttribute("aria-label"),/latest provider report|stale provider report/);assert.match(await black.getAttribute("aria-label"),/last earlier move report|stale provider report/);assert.equal(await scope.locator(".nv-clock-caption").count(),0);
+ const rows=scope.locator(".nv-player-strip");
+ assert.equal((await rows.nth(0).locator(".nv-player-name").innerText()),"Alex Example");
+ assert.equal((await rows.nth(0).locator(".nv-player-title").innerText()),"GM");assert.equal((await rows.nth(0).locator(".nv-player-rating").innerText()),"2505");assert.equal((await rows.nth(0).locator(".nv-player-team").innerText()),"Synthetic Team B");
+ assert.equal((await rows.nth(1).locator(".nv-player-name").innerText()),"Zoë Example");assert.equal((await rows.nth(1).locator(".nv-player-title").innerText()),"FM");assert.equal((await rows.nth(1).locator(".nv-player-rating").innerText()),"2240");assert.equal((await rows.nth(1).locator(".nv-player-team").innerText()),"Synthetic Team A");
+ assert.match(await rows.nth(0).locator(".nv-player-identity .sr-only").innerText(),/black player: GM, Alex Example, 2505, Synthetic Team B/);
+ const nameFits=await scope.locator(".nv-player-name").evaluateAll(es=>es.every(e=>e.scrollWidth<=e.clientWidth+1));assert(nameFits,"authored short player names must fit at this viewport");
  const boxes=[await white.boundingBox(),await black.boundingBox()];assert(Math.abs(boxes[0].x+boxes[0].width-boxes[1].x-boxes[1].width)<2,"aligned clock right edges");
  await page.screenshot({path:out+"/"+name+"-live.png",fullPage:true});
- await page.getByRole("button",{name:"Flip board"}).click();assert((await white.boundingBox()).y<(await black.boundingBox()).y,"clock order follows orientation");await page.getByRole("button",{name:"Flip board"}).click();
+ await page.getByRole("button",{name:"Flip board"}).click();assert((await white.boundingBox()).y<(await black.boundingBox()).y,"clock order follows orientation");assert.equal(await rows.nth(0).locator(".nv-player-name").innerText(),"Zoë Example");await page.getByRole("button",{name:"Flip board"}).click();
  await page.keyboard.press("Escape");await page.keyboard.press("[");await wait(page.locator("#nv-clock-announcement").filter({hasText:/White clock/}));
  await page.keyboard.press("]");await wait(page.locator("#nv-clock-announcement").filter({hasText:/Black clock/}));
  await page.keyboard.press("\\");await wait(page.locator("#nv-clock-announcement").filter({hasText:/White clock.*Black clock/}));
  await page.waitForTimeout(1000);assert.equal(await white.locator(".nv-clock-time").innerText(),"04:52");
  await page.keyboard.press("ArrowUp");assert.equal(await white.innerText(),"—");assert.equal(await black.innerText(),"—");assert.match(await white.getAttribute("aria-label"),/not reported/);assert.match(await black.getAttribute("aria-label"),/not reported/);
- await page.keyboard.press("ArrowRight");assert.equal(await white.innerText(),"04:58");assert.equal(await black.innerText(),"—");assert.match(await white.getAttribute("aria-label"),/recorded at viewed position/);assert.match(await black.getAttribute("aria-label"),/not reported/);const rec=await white.boundingBox();assert.equal(rec.width,boxes[0].width);assert.equal(rec.height,boxes[0].height);await wait(page.getByRole("button",{name:"Return to Live"}));assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"no horizontal overflow while behind");await page.screenshot({path:out+"/"+name+"-behind.png",fullPage:true});await page.getByRole("button",{name:"Return to Live"}).click();await page.waitForFunction(()=>document.querySelector('[data-clock-color="white"] .nv-clock-time')?.textContent==="04:52");
+ await page.keyboard.press("ArrowRight");assert.equal(await white.innerText(),"04:58");assert.equal(await black.innerText(),"—");assert.match(await white.getAttribute("aria-label"),/recorded at viewed position/);assert.match(await black.getAttribute("aria-label"),/not reported/);const rec=await white.boundingBox();assert.equal(rec.width,boxes[0].width);assert.equal(rec.height,boxes[0].height);await wait(page.getByRole("button",{name:"Return to Live"}));assert.equal(await page.locator("#nv-game-return-slot").getByRole("button",{name:"Return to Live"}).count(),1);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"no horizontal overflow while behind");await page.screenshot({path:out+"/"+name+"-behind.png",fullPage:true});await page.getByRole("button",{name:"Return to Live"}).click();await page.waitForFunction(()=>document.querySelector('[data-clock-color="white"] .nv-clock-time')?.textContent==="04:52");
+ if(name==="desktop"){
+  await page.getByRole("button",{name:"Enable engine"}).click();await wait(page.locator(".nv-engine-line").first());
+  const e2=await scope.locator('[data-square="e2"]').boundingBox();await page.mouse.click(e2.x+e2.width/2,e2.y+e2.height/2);
+  assert.equal(await surface.getAttribute("data-square-navigation"),"false");await page.keyboard.press("ArrowLeft");await wait(square(/B8.*black knight/i));await page.keyboard.press("ArrowRight");await wait(square(/C6.*black knight/i));
+  await page.getByRole("button",{name:"Disable engine"}).click();await page.getByRole("button",{name:"Return to Live"}).click();
+ }
  // Simulate a stale copy of the authored localhost provider fixture: only
  // non-text outline changes; observed value and accessible status remain.
  await page.route("**/api/broadcasts/round-data/test1234",async route=>{
-  const response=await route.fetch();const data=await response.json();await route.fulfill({response,json:{...data,stale:true}});
+  const response=await route.fetch();const data=await response.json();await route.fulfill({response,json:{...withMetadata(data),stale:true}});
  });
  await page.reload();await page.waitForFunction(()=>document.querySelector('[data-clock-color="white"]')?.getAttribute("data-clock-status")==="stale");
  assert.equal(await white.innerText(),"04:52");assert.equal(await black.innerText(),"04:55");assert.match(await white.getAttribute("aria-label"),/stale provider report/);
  assert.equal(await white.evaluate(el=>getComputedStyle(el).borderTopStyle),"dashed");assert.equal(await black.evaluate(el=>getComputedStyle(el).borderTopStyle),"dashed");
  const stale=await white.boundingBox();assert.equal(stale.width,boxes[0].width);assert.equal(stale.height,boxes[0].height);
  await page.screenshot({path:out+"/"+name+"-stale.png",fullPage:true});
+ await page.goto(base+"/");const footer=page.getByRole("contentinfo");await wait(footer.getByRole("link",{name:"About",exact:true}));const force=footer.getByRole("link",{name:"ForcePly",exact:true});
+ assert.equal(await force.getAttribute("href"),"https://forceply.com");assert.equal(await footer.getByRole("link",{name:/Source|GPL/}).count(),0);await wait(footer.getByRole("button",{name:"Refresh",exact:true}));
+ await page.waitForFunction(()=>{const i=document.querySelector(".nv-footer-mark-light");return i?.complete&&i.naturalWidth>0&&getComputedStyle(i).display!=="none"});await footer.screenshot({path:out+"/"+name+"-footer.png"});
+ await page.emulateMedia({colorScheme:"dark"});await page.waitForFunction(()=>{const i=document.querySelector(".nv-footer-mark-dark");return i?.complete&&i.naturalWidth>0&&getComputedStyle(i).display!=="none"});await footer.screenshot({path:out+"/"+name+"-footer-dark.png"});await page.emulateMedia({colorScheme:"light"});
+ await footer.getByRole("link",{name:"About",exact:true}).click();await wait(page.getByRole("link",{name:"Application source and license"}));assert.equal(await page.getByRole("link",{name:"GPL-3.0-or-later",exact:true}).getAttribute("href"),"https://github.com/forceply/nvchess/blob/beta/LICENSE");assert.equal(await page.getByRole("link",{name:"Application source and license"}).getAttribute("href"),"https://github.com/forceply/nvchess");assert.equal(await page.getByRole("link",{name:/Stockfish corresponding source/}).getAttribute("href"),"/stockfish/SOURCE.md");await wait(page.getByRole("link",{name:"Third-party notices"}));
  assert.deepEqual(errors,[],"uncaught page errors");
  results.push({name,popup,triggerBox,axe,glides,clockBoxes:boxes,returnTo:href});console.log(name+" PASS");
  }finally{await browser.close()}
