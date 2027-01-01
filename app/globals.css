@@ -1149,3 +1149,9 @@ a,button{touch-action:manipulation}
  .nv-board-column .nv-board-wrap{width:var(--nv-board-side);align-self:center}
  .nv-board-column .nv-player-strip{width:100%}
 }
+@media(max-height:620px) and (min-width:600px) and (max-width:949px){
+ .nv-game-main{grid-template-columns:minmax(0,max(var(--nv-board-side),min(270px,42cqw))) minmax(0,1fr)}
+ .nv-board-column{width:100%;justify-self:stretch}
+ .nv-board-column .nv-board-wrap{width:var(--nv-board-side);align-self:center}
+ .nv-board-column .nv-player-strip{width:100%}
+}
