@@ -49,4 +49,5 @@ jobs:
           path: |
             test-results/nvchess
             test-results/nvchess-brand-status-empty
+            test-results/nvchess-mobile-navigation-voiceover
           if-no-files-found: ignore

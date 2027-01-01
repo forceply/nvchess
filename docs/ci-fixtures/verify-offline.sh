@@ -27,6 +27,7 @@ done
 node docs/ci-fixtures/browser-smoke.mjs
 node docs/ci-fixtures/catalogue-browser.mjs
 node docs/ci-fixtures/brand-status-empty-browser.mjs
+node docs/ci-fixtures/mobile-navigation-voiceover-browser.mjs
 
 node docs/ci-fixtures/palette-contrast.mjs
 node docs/ci-fixtures/tournament-information-browser.mjs
