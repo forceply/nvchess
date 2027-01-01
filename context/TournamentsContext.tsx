@@ -4,6 +4,7 @@ import {usePathname} from "next/navigation";
 import type {RoundSnapshot} from "../lib/broadcast/round-contract";
 import { mergeTournamentMetadata } from "../lib/broadcast/tournament-metadata";
 import { isBroadcastRoundLive } from "../utils/broadcastStatus";
+import {catalogueUiReceipt,canRefreshCatalogue,EMPTY_CATALOGUE_RECEIPT,type CatalogueUiReceipt} from "../lib/broadcast/catalogue-receipt";
 
 const TournamentsContext = createContext(null);
 
@@ -34,6 +35,9 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
   const [roundSnapshot,setRoundSnapshot]=useState<RoundSnapshot|null>(null);
   const [roundError,setRoundError]=useState<string|null>(null);
   const [catalogueError,setCatalogueError]=useState<string|null>(null);
+  const [catalogueReceipt,setCatalogueReceipt]=useState<CatalogueUiReceipt>(EMPTY_CATALOGUE_RECEIPT);
+  const catalogueReceiptRef=useRef<CatalogueUiReceipt>(EMPTY_CATALOGUE_RECEIPT),cataloguePending=useRef<Promise<boolean>|null>(null);
+  const [catalogueBusy,setCatalogueBusy]=useState(false);
   const [chesscomCoverageByStatus,setChesscomCoverageByStatus]=useState<{live:string|null;upcoming:string|null;finished:string|null}|null>(null);
   const tournamentGeneration=useRef(0);
   const selectedTournamentId=useRef("");
@@ -47,39 +51,35 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
     setCurGameUpdated(true);
   }, [gameIndex]);
 
-  const fetchTournaments = useCallback(async (force = false) => {
-    if (RENDER_DEBUG) console.log("fetching tournaments");
-
-    try {
-      const url = "/api/broadcasts?scope=current";
-      const response = await fetch(url, { cache: "no-store" });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const tournamentsData = await response.json();
-
-      if (Array.isArray(tournamentsData)) {
+  const fetchTournaments = useCallback((force=false):Promise<boolean>=>{
+    if(cataloguePending.current)return cataloguePending.current;
+    if(force&&!canRefreshCatalogue(catalogueReceiptRef.current))return Promise.resolve(false);
+    setCatalogueBusy(true);
+    const run=async()=>{
+      const prior=catalogueReceiptRef.current.observedAt;
+      const attempt=async()=>{
+        const url="/api/broadcasts?scope=current"+(force?"&refresh=1":"");
+        const response=await fetch(url,{cache:"no-store"});
+        if(!response.ok){const receipt={...catalogueUiReceipt(response.headers,catalogueReceiptRef.current),status:"unavailable" as const};catalogueReceiptRef.current=receipt;setCatalogueReceipt(receipt);throw Error(`HTTP ${response.status}`)}
+        const tournamentsData=await response.json();if(!Array.isArray(tournamentsData))throw Error("Invalid broadcast list");
+        const receipt=catalogueUiReceipt(response.headers,catalogueReceiptRef.current);catalogueReceiptRef.current=receipt;setCatalogueReceipt(receipt);
         setCatalogueError(response.headers.get("X-NVChess-Stale")==="true"?"Showing the last verified catalogue. Source unavailable.":null);
-        setChesscomCoverageByStatus({
-          live:response.headers.get("X-NVChess-Chesscom-Live-Coverage"),
-          upcoming:response.headers.get("X-NVChess-Chesscom-Upcoming-Coverage"),
-          finished:response.headers.get("X-NVChess-Chesscom-Finished-Coverage"),
-        });
-        if (RENDER_DEBUG)
-          console.log("updating tournaments with downloaded data");
-        setTournaments((prev:any[])=>{
-          const selected=(prev||[]).find(item=>item?.tour?.id===selectedTournamentId.current);
-          const incoming=tournamentsData.map(item=>mergeTournamentMetadata(selected,item));
-          // A late current-catalogue response must not erase the selected archive detail.
-          return selected&&!incoming.some(item=>item?.tour?.id===selected.tour.id)?[...incoming,selected]:incoming;
-        });
-        setIsLoadingTour(false);
-        return true;
-      }
-      throw new Error("Invalid broadcast list from /api/broadcasts");
-    } catch (error) {
-      setCatalogueError("Broadcast catalogue unavailable. Try again later.");
-      setIsLoadingTour(false);return false;
-    }
-  }, [RENDER_DEBUG]);
+        setChesscomCoverageByStatus({live:response.headers.get("X-NVChess-Chesscom-Live-Coverage"),upcoming:response.headers.get("X-NVChess-Chesscom-Upcoming-Coverage"),finished:response.headers.get("X-NVChess-Chesscom-Finished-Coverage")});
+        setTournaments((prev:any[])=>{const selected=(prev||[]).find(item=>item?.tour?.id===selectedTournamentId.current);const incoming=tournamentsData.map(item=>mergeTournamentMetadata(selected,item));return selected&&!incoming.some(item=>item?.tour?.id===selected.tour.id)?[...incoming,selected]:incoming});
+        setIsLoadingTour(false);return receipt;
+      };
+      try{
+        let receipt=await attempt();
+        // Bounded reads of the same shared cache while its SWR refresh completes.
+        if(force&&prior&&receipt.observedAt===prior&&receipt.refreshAfter&&canRefreshCatalogue(receipt)){
+          for(const delay of [900,1800,3000]){await new Promise(resolve=>setTimeout(resolve,delay));receipt=await attempt();if(receipt.observedAt!==prior||!canRefreshCatalogue(receipt))break}
+        }
+        return receipt.status==="fresh";
+      }catch{const receipt={...catalogueReceiptRef.current,status:"unavailable" as const};catalogueReceiptRef.current=receipt;setCatalogueReceipt(receipt);setCatalogueError("Broadcast catalogue unavailable. Try again later.");setIsLoadingTour(false);return false}
+      finally{cataloguePending.current=null;setCatalogueBusy(false)}
+    };
+    const promise=run();cataloguePending.current=promise;return promise;
+  },[]);
 
   useEffect(() => {
     const archivedDetail=pathname.startsWith("/live/")&&new URLSearchParams(window.location.search).get("from")==="archive";
@@ -248,7 +248,7 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
         fetchRoundGames,
         gamesPGN,
         setGamesPGN,
-        gameIds, roundSnapshot, roundError, catalogueError, chesscomCoverageByStatus,
+        gameIds, roundSnapshot, roundError, catalogueError, chesscomCoverageByStatus,catalogueReceipt,catalogueBusy,
         curTournament,
         curRound,
         setCurRound,
