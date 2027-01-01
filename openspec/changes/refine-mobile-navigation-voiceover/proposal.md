@@ -1,0 +1,2 @@
+# Professional mobile navigation and one-stop tournament rows
+Owner actual iPhone Safari screenshot shows crowded outlined modal navigation and a shaken opening/closing. Actual VoiceOver swipes the live card's child fragments separately, unlike rounds/games. Use original approved NVChess vector brand, stable grouped large touch controls, clear appearance state and one accessible card link. Preserve existing adaptive header and shared settings, no notation change.
