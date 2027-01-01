@@ -1,4 +1,5 @@
 "use client";
+import EmptyState from "../../../../../components/shared/EmptyState";
 import { useEffect, useContext } from "react";
 import { useParams } from "next/navigation";
 import TournamentsContext from "../../../../../context/TournamentsContext";
@@ -63,7 +64,7 @@ function GamePage() {
   ) : (
     <>
       {roundError&&<p className="nv-inline-status" role="status">{roundError}</p>}
-      {gameIndex>=0&&gamesPGN[gameIndex]?<PgnViewer key={`${round_id}:${gameIds[gameIndex]??gameIndex}`} gameIndex={gameIndex}/>:roundSnapshot?<p role="status">This game is not available in the current round snapshot.</p>:roundError?<div className="nv-empty"><button onClick={()=>fetchRoundGames(round_id,tour_id)}>Try again</button></div>:<Spinner/>}
+      {gameIndex>=0&&gamesPGN[gameIndex]?<PgnViewer key={`${round_id}:${gameIds[gameIndex]??gameIndex}`} gameIndex={gameIndex}/>:roundSnapshot?<EmptyState kind="games" label="Game unavailable" fill/>:roundError?<EmptyState kind="error" label="Game unavailable" fill action={<button onClick={()=>fetchRoundGames(round_id,tour_id)}>Try again</button>}/>:<Spinner/>}
     </>
   );
 }

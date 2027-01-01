@@ -1,3 +1,4 @@
+import EmptyState from "./shared/EmptyState";
 import { useContext } from "react";
 import TournamentsContext from "../context/TournamentsContext";
 import RoundItem from "./RoundItem";
@@ -38,7 +39,7 @@ function RoundsList({ tour_id }: { tour_id?: string }) {
     return <Spinner />;
 
   if (!sortedRounds || sortedRounds.length === 0)
-    return <p>There are currently no rounds in this tournament</p>;
+    return <EmptyState kind="rounds" label="No rounds yet"/>;
 
   return (
     <div className="nv-list" role="list">

@@ -1,4 +1,5 @@
 "use client";
+import EmptyState from "../../../../../../components/shared/EmptyState";
 import { useEffect, useContext } from "react";
 import TournamentsContext from "../../../../../../context/TournamentsContext";
 import { useParams } from "next/navigation";
@@ -83,15 +84,11 @@ function MatchPage() {
     return <Spinner />;
   }
 
-  if(!roundSnapshot&&roundError)return <div className="nv-empty"><p role="status">{roundError}</p><button onClick={()=>fetchRoundGames(round_id,tour_id)}>Try again</button></div>;
+  if(!roundSnapshot&&roundError)return <EmptyState kind="error" label={roundError} fill action={<button onClick={()=>fetchRoundGames(round_id,tour_id)}>Try again</button>}/>;
   if(!roundSnapshot)return <Spinner/>;
   if (!match && !isUngroupedRow) {
     return (
-      <Card>
-        <div className="grid place-items-center">
-          <p className="mb-4">Match not found in this round</p>
-        </div>
-      </Card>
+      <EmptyState kind="games" label="Match unavailable" fill/>
     );
   }
 

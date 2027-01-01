@@ -1,10 +1,4 @@
-function Spinner() {
-  return (
-    <div role="status" aria-live="polite" className="flex items-center justify-center gap-3 p-4">
-      <span aria-hidden="true" className="h-7 w-7 rounded-full border-4 border-current border-r-transparent motion-safe:animate-spin" />
-      <span>Loading...</span>
-    </div>
-  );
+/** Stable, gentle loader with an accessible status but no routine visible copy. */
+export default function Spinner({label="Loading",compact=false}:{label?:string;compact?:boolean}){
+ return <div role="status" aria-live="polite" className="nv-loading" data-compact={compact}><span aria-hidden="true" className="nv-spinner-ring"/><span className="sr-only">{label}</span></div>;
 }
-
-export default Spinner;

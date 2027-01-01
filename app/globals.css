@@ -925,3 +925,86 @@ a,button{touch-action:manipulation}
  .nv-archive-pagination a,.nv-pagination-current,.nv-page-boundary{padding:.25rem;font-size:1rem}
  .nv-pagination-gap{padding:0}
 }
+
+/* Original owner-approved brand vector, one visual variant per theme. */
+.nv-brand-graphic{display:inline-grid;place-items:center;flex:none;inline-size:46px;block-size:30px}
+.nv-brand-graphic[data-variant=header]{inline-size:146px}
+.nv-brand-graphic[data-variant=footer]{inline-size:118px;block-size:26px}
+.nv-brand-graphic img{display:block}
+.nv-brand .nv-brand-graphic img,.nv-brand-graphic img{margin:0!important;max-width:100%;object-fit:contain;width:auto!important;height:auto!important;max-height:100%}
+.nv-brand-graphic .nv-brand-mark,.nv-brand-graphic[data-variant=mark] .nv-brand-lockup{display:none}
+.nv-brand-graphic[data-variant=mark] .nv-brand-mark{display:block}
+.nv-brand-graphic .nv-brand-dark,.nv-brand-graphic[data-variant=mark] .nv-brand-dark{display:none}
+:root[data-theme=black] .nv-brand-graphic .nv-brand-light{display:none}
+:root[data-theme=black] .nv-brand-graphic[data-variant=mark] .nv-brand-mark.nv-brand-dark,
+:root[data-theme=black] .nv-brand-graphic:not([data-variant=mark]) .nv-brand-lockup.nv-brand-dark{display:block}
+@media(prefers-color-scheme:dark){
+ :root:not([data-theme=light]) .nv-brand-graphic .nv-brand-light{display:none}
+ :root:not([data-theme=light]) .nv-brand-graphic[data-variant=mark] .nv-brand-mark.nv-brand-dark,
+ :root:not([data-theme=light]) .nv-brand-graphic:not([data-variant=mark]) .nv-brand-lockup.nv-brand-dark{display:block}
+}
+.nv-game-header .nv-brand-graphic{inline-size:40px;block-size:25px}
+@media(max-width:960px){
+ .nv-brand-graphic[data-variant=header]{inline-size:40px;block-size:25px}
+ .nv-brand-graphic[data-variant=header] .nv-brand-lockup,
+ :root[data-theme=black] .nv-brand-graphic[data-variant=header] .nv-brand-lockup.nv-brand-dark{display:none}
+ .nv-brand-graphic[data-variant=header] .nv-brand-mark.nv-brand-light{display:block}
+ :root[data-theme=black] .nv-brand-graphic[data-variant=header] .nv-brand-mark.nv-brand-light{display:none}
+ :root[data-theme=black] .nv-brand-graphic[data-variant=header] .nv-brand-mark.nv-brand-dark{display:block}
+}
+@media(max-width:960px) and (prefers-color-scheme:dark){
+ :root:not([data-theme=light]) .nv-brand-graphic[data-variant=header] .nv-brand-lockup.nv-brand-dark,
+ :root:not([data-theme=light]) .nv-brand-graphic[data-variant=header] .nv-brand-mark.nv-brand-light{display:none}
+ :root:not([data-theme=light]) .nv-brand-graphic[data-variant=header] .nv-brand-mark.nv-brand-dark{display:block}
+}
+@media(max-width:520px){
+ .nv-brand-graphic[data-variant=footer]{inline-size:40px;block-size:25px}
+ .nv-brand-graphic[data-variant=footer] .nv-brand-lockup,
+ :root[data-theme=black] .nv-brand-graphic[data-variant=footer] .nv-brand-lockup.nv-brand-dark{display:none}
+ .nv-brand-graphic[data-variant=footer] .nv-brand-mark.nv-brand-light{display:block}
+ :root[data-theme=black] .nv-brand-graphic[data-variant=footer] .nv-brand-mark.nv-brand-light{display:none}
+ :root[data-theme=black] .nv-brand-graphic[data-variant=footer] .nv-brand-mark.nv-brand-dark{display:block}
+}
+@media(max-width:520px) and (prefers-color-scheme:dark){
+ :root:not([data-theme=light]) .nv-brand-graphic[data-variant=footer] .nv-brand-lockup.nv-brand-dark,
+ :root:not([data-theme=light]) .nv-brand-graphic[data-variant=footer] .nv-brand-mark.nv-brand-light{display:none}
+ :root:not([data-theme=light]) .nv-brand-graphic[data-variant=footer] .nv-brand-mark.nv-brand-dark{display:block}
+}
+@media(forced-colors:active){
+ .nv-brand .nv-brand-graphic img,.nv-brand-graphic img{display:none!important}
+ .nv-brand-graphic{forced-color-adjust:none;background:CanvasText;mask:url("/brand/nvchess-mark-light.svg") center/contain no-repeat}
+ .nv-brand-graphic:not([data-variant=mark]){mask-image:url("/brand/nvchess-lockup-light.svg")}
+}
+@media(forced-colors:active) and (max-width:960px){.nv-brand-graphic[data-variant=header]{mask-image:url("/brand/nvchess-mark-light.svg")}}
+@media(forced-colors:active) and (max-width:520px){.nv-brand-graphic[data-variant=footer]{mask-image:url("/brand/nvchess-mark-light.svg")}}
+/* Shared visual feedback; no routine visible loading prose. */
+@keyframes nv-rotate{to{transform:rotate(360deg)}}
+.nv-loading{display:grid;place-items:center;min-block-size:200px;color:var(--nv-muted)}
+.nv-loading[data-compact=true]{min-block-size:36px}
+.nv-spinner-ring{display:block;width:36px;height:36px;border:4px solid var(--nv-subtle);border-top-color:var(--nv-accent);border-radius:50%;animation:nv-rotate 1.15s linear infinite}
+.nv-loading[data-compact=true] .nv-spinner-ring{width:24px;height:24px;border-width:3px}
+@media(prefers-reduced-motion:reduce){.nv-spinner-ring{animation:none}}
+.nv-empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.75rem;text-align:center;color:var(--nv-muted);min-block-size:180px;padding:clamp(1rem,4vw,2rem)}
+.nv-empty-state>[role=status]{display:grid;justify-items:center;gap:.75rem}
+.nv-empty-state svg{width:40px;height:40px}
+.nv-empty-state p{font-size:clamp(1.18rem,2vw,1.4rem);font-weight:700;line-height:1.35;margin:0}
+.nv-empty-action{display:flex;flex-wrap:wrap;justify-content:center;gap:.65rem}
+.nv-empty-action:empty{display:none}
+.nv-empty-action button,.nv-empty-action a{display:inline-flex;align-items:center;justify-content:center;min-block-size:44px;border:1px solid var(--nv-border);padding:.5rem .85rem;border-radius:8px;text-decoration:none;color:var(--nv-text);background:var(--nv-surface)}
+/* Dedicated empty pages use available viewport height, not a fixed height.
+   Contextual tab/table empties remain compact inside their panel. */
+.nv-main:has(> .nv-empty-state[data-fill=true]),.nv-main:has(> .nv-event-hub > .nv-empty-state[data-fill=true]){display:flex;flex-direction:column}
+.nv-main>.nv-empty-state[data-fill=true],.nv-main>.nv-event-hub:has(> .nv-empty-state[data-fill=true]){flex:1;display:flex;flex-direction:column}
+.nv-main>.nv-event-hub>.nv-empty-state[data-fill=true]{flex:1}
+.nv-footer{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:.3rem;align-items:center;min-height:52px}
+.nv-footer-leading{grid-column:1;display:flex;flex-wrap:nowrap!important;gap:.7rem!important}
+.nv-footer-leading .nv-footer-nvchess{text-decoration:none;flex:none}
+.nv-footer-catalogue{grid-column:2;justify-self:center;display:flex;flex-wrap:nowrap!important;gap:.25rem!important;align-items:center;white-space:nowrap}
+.nv-footer-catalogue time{font-size:1rem;font-weight:650;font-variant-numeric:tabular-nums;min-width:3.25rem;text-align:end}
+.nv-footer .nv-footer-refresh{display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid transparent;border-radius:8px;background:transparent;text-decoration:none;font-size:1.15rem}
+.nv-footer-refresh:enabled:hover{background:var(--nv-elevated)}
+.nv-footer-refresh[data-busy=true] svg{animation:nv-rotate 1.15s linear infinite}
+.nv-footer-problem{color:var(--nv-live);font-size:1rem;flex:none}
+.nv-footer .nv-footer-brand{grid-column:3;justify-self:end;margin-inline-start:0}
+@media(max-width:520px){.nv-footer-leading{gap:.4rem!important}.nv-footer{padding-inline:.55rem;font-size:.9rem}.nv-footer-catalogue time{font-size:.95rem;min-width:2.9rem}}
+@media(prefers-reduced-motion:reduce){.nv-footer-refresh[data-busy=true] svg{animation:none}}

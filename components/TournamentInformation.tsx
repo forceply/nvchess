@@ -1,4 +1,5 @@
 "use client";
+import EmptyState from "./shared/EmptyState";
 import { useContext } from "react";
 import { FaExternalLinkAlt, FaInfoCircle } from "react-icons/fa";
 import TournamentsContext from "../context/TournamentsContext";
@@ -11,7 +12,7 @@ export default function TournamentInformation({tourId}:{tourId:string}){
   const item=(tournaments||[]).find((x:any)=>x?.tour?.id===tourId);
   if(!item){
     if(isLoadingRnd||isLoadingTour)return <Spinner/>;
-    return <p role="status" className="nv-empty">Tournament information unavailable.</p>;
+    return <EmptyState kind="error" label="Tournament information unavailable"/>;
   }
   const view=tournamentPresentation(item);
   return <section className="nv-tournament-information" aria-label="Tournament information">
@@ -23,7 +24,7 @@ export default function TournamentInformation({tourId}:{tourId:string}){
       <div className="nv-information-facts">
         <h2>Event details</h2>
         {view.facts.length>0?<dl>{view.facts.map(f=><div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>:
-          <p className="nv-information-missing"><FaInfoCircle aria-hidden="true"/> No event details supplied by the broadcast source.</p>}
+          <EmptyState kind="info" label="No event details supplied"/>}
       </div>
     </div>
     {view.featuredPlayers&&<section className="nv-information-players"><h2>Featured players</h2><p>{view.featuredPlayers}</p></section>}

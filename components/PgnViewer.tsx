@@ -1,4 +1,5 @@
 "use client";
+import Spinner from "./shared/Spinner";
 import {useContext,useEffect,useLayoutEffect,useMemo,useRef,useState,useCallback,type KeyboardEvent,type FocusEvent as ReactFocusEvent,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {usePathname,useSearchParams} from 'next/navigation';
@@ -209,7 +210,7 @@ export default function PgnViewer({gameIndex,spinner=true}:{gameIndex:number;spi
      <div className="nv-engine-content">
       {!engine&&game.metadata.timeControl&&<p className="nv-engine-time-control">Time control: {Math.floor(game.metadata.timeControl.initial/60)} min + {game.metadata.timeControl.increment} sec</p>}
 
-      {engine&&!sf.isReady&&<p role="status" className="nv-engine-wait">Loading engine…</p>}
+      {engine&&!sf.isReady&&<Spinner label="Loading engine" compact/>}
       {engine&&sf.isReady&&!sf.evaluation.lines.length&&<p role="status" className="nv-engine-wait">Calculating…</p>}
       <div className="nv-engine-lines">{engine&&sf.evaluation.lines.map(line=><button key={line.id} type="button" className="nv-engine-line" data-depth={line.depth} aria-label={(line.mate!==undefined?'Mate '+line.mate:line.cp!==undefined?(line.cp/100).toFixed(2):'Calculating')+': '+pvSpeech(line.pvSan,prefs)} onClick={()=>enginePreview(line.pv)}><strong>{line.mate!==undefined?`Mate ${line.mate}`:line.cp!==undefined?(line.cp/100).toFixed(2):'Calculating'}</strong><span>{line.pvSan}</span></button>)}</div>
       {preview&&<div className="nv-preview-actions" data-engine-preview><button onClick={()=>setPreview(p=>p?{...p,step:Math.max(0,p.step-1)}:p)}>Previous preview move</button><span>{preview.step}/{preview.moves.length}</span><button onClick={()=>setPreview(p=>p?{...p,step:Math.min(p.moves.length,p.step+1)}:p)}>Next preview move</button><button onClick={insertPreview}>Add personal variation</button><button onClick={()=>setPreview(null)}>Close preview</button></div>}

@@ -1,11 +1,9 @@
+import EmptyState from "./shared/EmptyState";
 import { useContext } from "react";
 import TournamentsContext from "../context/TournamentsContext";
 import GameItem from "./GameItem";
 import Spinner from "./shared/Spinner";
 import { gameListIdentity } from "../lib/viewer/playerIdentity";
-import Card from "./shared/Card";
-import { useRouter } from "next/navigation";
-import { FaBackward } from "react-icons/fa";
 
 function GamesList({
   tour_id,
@@ -20,7 +18,6 @@ function GamesList({
   teamColors?: boolean;
 }) {
   const { gamesPGN, gameIndex,gameIds, roundError,roundSnapshot,curTournament,curRound,fetchRoundGames } = useContext(TournamentsContext);
-  const router = useRouter();
 
   const effectiveTourId = tour_id || curTournament;
   const effectiveRoundId = round_id || curRound;
@@ -44,21 +41,10 @@ function GamesList({
         ? visibleIndexes[0]
         : 0;
 
-  if(roundError&&!gamesPGN?.length)return <div className="nv-empty"><p role="status">{roundError}</p><button onClick={()=>fetchRoundGames(effectiveRoundId,effectiveTourId)}>Try again</button></div>;
+  if(roundError&&!gamesPGN?.length)return <EmptyState kind="error" label={roundError} fill action={<button onClick={()=>fetchRoundGames(effectiveRoundId,effectiveTourId)}>Try again</button>}/>;
   if(!roundSnapshot)return <Spinner/>;
   return !gamesPGN || gamesPGN.length === 0 ? (
-    <Card>
-      <div className="grid place-items-center">
-        <p className="mb-4">There are currently no games in this round</p>
-        <button
-          onClick={() => router.back()}
-          className="nv-action nv-action-primary"
-        >
-          <FaBackward className="mr-2" />
-          <span>Go Back</span>
-        </button>
-      </div>
-    </Card>
+    <EmptyState kind="games" label="No games yet" fill/>
   ) : (
     <div className="nv-list nv-game-list" data-has-eco={items.some(item=>Boolean(item.identity.eco))} role="list">
       {items.map(({index:i,identity}) => {

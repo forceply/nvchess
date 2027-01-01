@@ -1,3 +1,4 @@
+import Spinner from "./shared/Spinner";
 import React, { useEffect, useRef, useState } from 'react';
 import { EngineEvaluation } from '../hooks/useStockfish';
 
@@ -125,7 +126,7 @@ const EngineAnalysis: React.FC<EngineAnalysisProps> = ({
             </div>
 
             {isAnalyzing && !isReady && (
-                <div className="text-yellow-400 font-bold animate-pulse" role="status">Loading Engine...</div>
+                <Spinner label="Loading engine" compact/>
             )}
 
             {isAnalyzing && isReady && (
