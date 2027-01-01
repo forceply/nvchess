@@ -1,4 +1,4 @@
 - [x] Implement consistent mobile grouped dialog and whole-card semantics.
-- [ ] Qualify mobile viewport/landscape/zoom/theme/keyboard and repeat open-close actual geometry.
-- [ ] Verify actual Chromium and WebKit accessibility tree; physical VO acceptance remains owner.
+- [x] Qualify mobile viewport/landscape/zoom/theme/keyboard and repeat open-close actual geometry.
+- [x] Verify actual Chromium and WebKit accessibility tree; physical VO acceptance remains owner.
 - [ ] Seal source and evidence for beta-only reviewed deployment.

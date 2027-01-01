@@ -31,6 +31,7 @@ node docs/ci-fixtures/mobile-navigation-voiceover-browser.mjs
 node docs/ci-fixtures/native-mobile-game-browser.mjs
 node docs/ci-fixtures/artwork-cors-browser.mjs
 node docs/ci-fixtures/catalogue-receipt-browser.mjs
+NVCHESS_EXPECT_SETTLED=1 NVCHESS_ENGINE_REPRO_RECEIPT="$PWD/test-results/nvchess-native-mobile-game/engine-iteration.json" node docs/ci-fixtures/engine-multipv-reproduction.mjs
 
 node docs/ci-fixtures/palette-contrast.mjs
 node docs/ci-fixtures/tournament-information-browser.mjs
