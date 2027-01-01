@@ -1014,13 +1014,13 @@ a,button{touch-action:manipulation}
 .nv-mobile-menu{position:fixed;inset:0;inline-size:100%;block-size:100dvh;max-inline-size:none;max-block-size:none;margin:0;padding:0;border:0;overflow:hidden;overscroll-behavior:none;color:var(--nv-text);background:var(--nv-bg)}
 .nv-mobile-menu[open]{display:block;animation:none}
 .nv-mobile-menu::backdrop{background:var(--nv-bg)}
-.nv-menu-surface{display:grid;grid-template-rows:auto minmax(0,1fr);block-size:100%;min-block-size:0;overflow:hidden;padding:max(.7rem,env(safe-area-inset-top)) max(.85rem,env(safe-area-inset-right)) max(.65rem,env(safe-area-inset-bottom)) max(.85rem,env(safe-area-inset-left));gap:.75rem}
+.nv-menu-surface{display:grid;grid-template-rows:auto minmax(0,1fr);block-size:100%;min-block-size:0;overflow:hidden;padding:max(.7rem,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(.65rem,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));gap:.75rem}
 .nv-menu-head{margin:0;min-block-size:52px;gap:.65rem;padding:0 .2rem}
 .nv-menu-head>a{display:flex;align-items:center;min-block-size:48px}
 .nv-menu-head .nv-menu-close{display:grid;place-items:center;inline-size:48px;block-size:48px;border-radius:50%;background:var(--nv-elevated);color:var(--nv-text);border:1px solid transparent;font-size:1.3rem}
-.nv-mobile-menu-body{display:flex;flex-direction:column;gap:1rem;min-block-size:0;overflow:auto;overscroll-behavior:contain;padding:.15rem .2rem .8rem;scrollbar-gutter:stable}
+.nv-mobile-menu-body{display:flex;flex-direction:column;gap:1rem;min-block-size:0;overflow:auto;overscroll-behavior:contain;padding:.15rem 3px .8rem;scrollbar-gutter:stable}
 .nv-mobile-menu .nv-menu-group{display:flex;flex-direction:column;gap:0;margin:0;background:var(--nv-surface);border:1px solid var(--nv-subtle);border-radius:16px;overflow:visible}
-.nv-mobile-menu .nv-menu-group>a,.nv-mobile-menu .nv-menu-group>button{display:grid;grid-template-columns:25px minmax(0,1fr) auto;align-items:center;gap:.85rem;min-block-size:56px;padding:.7rem 1rem;color:var(--nv-text);background:transparent;border:0;border-bottom:1px solid var(--nv-subtle);border-radius:0;font-weight:650;font-size:clamp(1.06rem,4.8vw,1.25rem);text-align:start;text-decoration:none;white-space:normal;overflow-wrap:anywhere}
+.nv-mobile-menu .nv-menu-group>a,.nv-mobile-menu .nv-menu-group>button{display:grid;grid-template-columns:25px minmax(0,1fr) auto;align-items:center;gap:clamp(8px,3.5vw,14px);min-block-size:56px;padding:.7rem min(16px,4vw);color:var(--nv-text);background:transparent;border:0;border-bottom:1px solid var(--nv-subtle);border-radius:0;font-weight:650;font-size:clamp(1.06rem,4.8vw,1.25rem);text-align:start;text-decoration:none;white-space:normal;overflow-wrap:anywhere}
 .nv-mobile-menu .nv-menu-group>*:first-child{border-start-start-radius:15px;border-start-end-radius:15px}
 .nv-mobile-menu .nv-menu-group>*:last-child{border-bottom:0;border-end-start-radius:15px;border-end-end-radius:15px}
 .nv-mobile-menu .nv-menu-group>a[aria-current=page]{background:var(--nv-selected);color:var(--nv-text)}
@@ -1042,5 +1042,5 @@ a,button{touch-action:manipulation}
  @keyframes nv-menu-exit{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(8px)}}
 }
 @media(prefers-reduced-motion:reduce){.nv-menu-surface,.nv-menu-switch,.nv-menu-switch>span{animation:none!important;transition:none!important}}
-@media(max-width:360px){.nv-menu-surface{padding-inline:.5rem;gap:.55rem}.nv-mobile-menu-body{gap:.75rem}.nv-mobile-menu .nv-menu-group>a,.nv-mobile-menu .nv-menu-group>button{gap:.6rem;padding-inline:.7rem}}
+@media(max-width:360px){.nv-menu-surface{padding-inline:max(8px,env(safe-area-inset-left),env(safe-area-inset-right));gap:.55rem}.nv-mobile-menu-body{gap:.75rem}.nv-mobile-menu .nv-menu-group>a,.nv-mobile-menu .nv-menu-group>button{gap:9px;padding-inline:11px}}
 @media(forced-colors:active){.nv-menu-switch{forced-color-adjust:none;border-color:CanvasText;background:Canvas}.nv-menu-switch>span{background:CanvasText}.nv-menu-switch[data-active=true]{background:Highlight;border-color:Highlight}.nv-menu-switch[data-active=true]>span{background:HighlightText}}
