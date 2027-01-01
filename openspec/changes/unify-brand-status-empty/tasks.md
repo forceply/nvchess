@@ -2,5 +2,5 @@
 - [x] Reconstruct regional catalogue receipt and cooldown.
 - [x] Reconstruct responsive brand and visual states.
 - [x] Restore deterministic and adaptive browser coverage.
-- [ ] Qualify exact reconstructed source with locked dependencies.
-- [ ] Seal durable candidate and report actual evidence for beta-only review.
+- [x] Qualify exact reconstructed source with locked dependencies.
+- [x] Seal durable candidate and report actual evidence for beta-only review.
