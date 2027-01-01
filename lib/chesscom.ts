@@ -1,3 +1,4 @@
+import {chesscomProviderClock,type ProviderClockSnapshot} from "./broadcast/provider-clocks";
 import {chesscomTournamentMetadata} from "./broadcast/tournament-metadata";
 import type {ObservedChesscom} from "./broadcast/archive-ingestion.server";
 import { StoredBroadcast, BroadcastStatus } from "./broadcasts";
@@ -997,16 +998,22 @@ export function fetchGameMovesViaSocket(
 /**
  * Fetches all games for a round and returns a multi-game PGN string.
  */
-export async function fetchChesscomRoundPgn(
+export async function fetchChesscomRoundPgn(roomSlug:string,roundSlug:string):Promise<string>{
+ return (await fetchChesscomRoundFeed(roomSlug,roundSlug)).pgn;
+}
+/** The public PGN export remains byte-compatible; provider clock sidecars
+ * are returned only to the round snapshot and are not written into PGN. */
+export async function fetchChesscomRoundFeed(
   roomSlug: string,
   roundSlug: string
-): Promise<string> {
+): Promise<{pgn:string;clocks:Record<string,ProviderClockSnapshot>}> {
   const cleanRoom = roomSlug.replace(/^chesscom:/, "");
   const cleanRound = roundSlug.replace(/^chesscom:/, "");
 
   const roomData = await fetchChesscomRoom(cleanRoom);
+  const observedAt=new Date().toISOString();
   if (!roomData?.room || !Array.isArray(roomData?.games)) {
-    return "";
+    return {pgn:"",clocks:{}};
   }
 
   // Find round ID matching roundSlug
@@ -1020,7 +1027,20 @@ export async function fetchChesscomRoundPgn(
   );
 
   if (roundGames.length === 0) {
-    return "";
+    return {pgn:"",clocks:{}};
+  }
+  const clocks:Record<string,ProviderClockSnapshot>={};
+  // Room identity is required for clock sidecars; do not attach merely
+  // plausible data from an unidentified room or round.
+  if(roomData.room.slug===cleanRoom&&roundId!==undefined){
+    const seen=new Set<string>(),duplicates=new Set<string>();
+    for(const g of roundGames){
+      const clock=chesscomProviderClock(g,observedAt,roomData.cached!==false);
+      if(!clock)continue;
+      if(seen.has(clock.providerGameId)){duplicates.add(clock.providerGameId);continue;}
+      seen.add(clock.providerGameId);clocks[clock.providerGameId]=clock;
+    }
+    for(const id of duplicates)delete clocks[id];
   }
 
   // Deterministically sort games by board / table number, then slug
@@ -1049,5 +1069,5 @@ export async function fetchChesscomRoundPgn(
     })
   );
 
-  return pgnBlocks.join("\n\n");
+  return {pgn:pgnBlocks.join("\n\n"),clocks};
 }

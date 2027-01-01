@@ -1,0 +1,5 @@
+- [x] Minimal game header, standard menu, download actions, shared sound and safe Settings return.
+- [x] Evidence-bound clocks, no additional provider reads, raw PGN preserved.
+- [x] Bounded controlled-position glide, restored square keyboard shortcut and icon source link.
+- [x] Exact local unit/build/focused Chromium browser and responsive visual qualification; native screen reader and wider hosted/device acceptance not claimed.
+- [ ] Owner-approved beta qualification and separate reviewed beta deployment; no production.

@@ -9,7 +9,7 @@
 
 1. e4 {[%clk 0:04:58] Header-like comment:
 
-[Event "Not a game"]} e5 2. Nf3 (2. Bc4) Nc6 *
+[Event "Not a game"]} e5 {[%clk 0:04:55]} 2. Nf3 {[%clk 0:04:52]} (2. Bc4) Nc6 *
 
 [Event "Synthetic accessibility fixture"]
 [Site "https://lichess.org/broadcast/fixture/round/test1234/game0002"]

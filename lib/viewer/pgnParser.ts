@@ -7,6 +7,9 @@ export interface Clocks {
   black?: number;
 }
 
+export interface ClockSample {seconds:number;reportedAtPly:number;}
+export type ClockSamples=Partial<Record<BoardColor,ClockSample>>;
+
 export interface ParsedComments {
   texts: string[];
   clock?: number;
@@ -22,6 +25,7 @@ export interface ViewerInitialData {
   check: boolean;
   comments: string[];
   clocks: Clocks;
+  clockSamples?: ClockSamples;
 }
 
 export interface ViewerMoveData {
@@ -39,6 +43,7 @@ export interface ViewerMoveData {
   startingComments: string[];
   nags: number[];
   clocks: Clocks;
+  clockSamples?: ClockSamples;
   emt?: number;
 }
 
@@ -87,14 +92,15 @@ export function parseViewerComments(strings: string[]): ParsedComments {
       (_m, mins, secs) => `[%clk 0:${String(mins).padStart(2, "0")}:${secs}]`
     );
 
-    const clkMatch = normalized.match(
-      /\[%clk\s+(?:(\d+):)?(\d{1,2}):(\d{2})(?:\.\d+)?\]/i
+    const clkMatch = raw.match(
+      /\[%clk\s+(?:(\d+):)?(\d{1,2}):(\d{2})(?:\.(\d+))?\]/i
     );
     if (clkMatch) {
       const hours = parseInt(clkMatch[1] || "0", 10);
       const mins = parseInt(clkMatch[2], 10);
       const secs = parseInt(clkMatch[3], 10);
-      clock = hours * 3600 + mins * 60 + secs;
+      const total=hours*3600+mins*60+secs+(clkMatch[4]?Number("0."+clkMatch[4]):0);
+      if(secs<60&&(!clkMatch[1]||mins<60)&&Number.isFinite(total)&&total<=7*24*3600)clock=total;
     }
 
     const emtMatch = normalized.match(
@@ -148,6 +154,7 @@ function buildMoveList(
   pgnMoves: PgnMove[],
   parentPath: string,
   initialClocks: Clocks,
+  initialClockSamples:ClockSamples,
   metadata: ViewerMetadata,
   nodeByPath: Map<string, ViewerMoveNode>
 ): ViewerMoveNode[] {
@@ -155,6 +162,7 @@ function buildMoveList(
 
   const chess = safeCreateChess(startFen);
   let clocks: Clocks = { ...initialClocks };
+  let clockSamples:ClockSamples={...initialClockSamples};
   const rootNodes: ViewerMoveNode[] = [];
   let prevNode: ViewerMoveNode | null = null;
 
@@ -162,6 +170,7 @@ function buildMoveList(
     const pgnMove = pgnMoves[i];
     const fenBefore = chess.fen();
     const clocksBefore = { ...clocks };
+    const samplesBefore={...clockSamples};
 
     let played = null;
     try {
@@ -183,6 +192,7 @@ function buildMoveList(
     const parsedStarting = parseViewerComments(pgnMove.startingComments || []);
 
     clocks = makeClocks(clocks, turnAfter, parsedComments.clock);
+    if(parsedComments.clock!==undefined)clockSamples={...clockSamples,[turnAfter==="white"?"black":"white"]:{seconds:parsedComments.clock,reportedAtPly:ply}};
     if (ply < 2 && metadata.timeControl) {
       clocks = {
         white: metadata.timeControl.initial,
@@ -215,6 +225,7 @@ function buildMoveList(
         startingComments: parsedStarting.texts,
         nags: pgnMove.nags || [],
         clocks: { ...clocks },
+        clockSamples:{...clockSamples},
         emt: parsedComments.emt,
       },
       children: [],
@@ -240,6 +251,7 @@ function buildMoveList(
           varTree.moves,
           varBasePath,
           clocksBefore,
+          samplesBefore,
           metadata,
           nodeByPath
         );
@@ -351,6 +363,7 @@ export function parseViewerGame(
     check: startChess.isCheck(),
     comments: initialComments.texts,
     clocks: initialClocks,
+    clockSamples:{},
   };
 
   const nodeByPath = new Map<string, ViewerMoveNode>();
@@ -359,6 +372,7 @@ export function parseViewerGame(
     tree.moves,
     "",
     initialClocks,
+    {},
     metadata,
     nodeByPath
   );

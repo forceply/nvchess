@@ -1,7 +1,8 @@
 import "server-only";
 import {createHash} from "node:crypto";
 import {initialize,parse} from "pgnvault";
-import {fetchChesscomRoundPgn} from "../chesscom";
+import {fetchChesscomRoundFeed} from "../chesscom";
+import {clockForRecord,type ProviderClockSnapshot} from "./provider-clocks";
 import type {RoundSnapshot,BroadcastGame} from "./round-contract";
 const MAX=8*1024*1024, MAX_GAMES=500, MAX_CACHED=32;
 const snapshots=new Map<string,RoundSnapshot>(), pending=new Map<string,Promise<RoundSnapshot>>(), failures=new Map<string,number>();
@@ -22,17 +23,19 @@ function identity(tags:Map<string,string>,roundId:string){
 }
 /** PgnVault owns document framing, decoded byte offsets, validation and
  * legal replay. No browser line splitter, length heuristic or second parser. */
-export async function normalizeRoundPgn(roundId:string,input:Uint8Array,observedAt=new Date().toISOString()):Promise<RoundSnapshot>{
+export async function normalizeRoundPgn(roundId:string,input:Uint8Array,observedAt=new Date().toISOString(),clocks:Record<string,ProviderClockSnapshot>={}):Promise<RoundSnapshot>{
  const {provider,source}=roundSource(roundId);if(input.byteLength>MAX)throw Error('Round exceeds limit');await load();
  const result=parse(input);if(!result.coverage.decoderVerified||result.coverage.errorRecords||result.coverage.incompleteRecords||result.games.length>MAX_GAMES)throw Error('Incomplete or invalid round snapshot');
  const games:BroadcastGame[]=[],seen=new Set<string>();const decoder=new TextDecoder('utf-8',{fatal:true});
- for(const record of result.games){const tags=new Map(record.tags.map(t=>[t.name.toLowerCase(),t.value]));const id=identity(tags,roundId);if(seen.has(id))throw Error('Ambiguous provider game identity');seen.add(id);games.push({id,pgn:decoder.decode(input.subarray(record.range.start,record.range.end)),result:record.termination});}
- return {roundId,provider,source,revision:hash(input),observedAt,stale:false,games};
+ for(const record of result.games){const tags=new Map(record.tags.map(t=>[t.name.toLowerCase(),t.value]));const id=identity(tags,roundId);if(seen.has(id))throw Error('Ambiguous provider game identity');seen.add(id);const providerId=tags.get("nvchessgameid");const clock=provider==="chess.com"&&providerId?clockForRecord(providerId,clocks[providerId]):undefined;games.push({id,pgn:decoder.decode(input.subarray(record.range.start,record.range.end)),result:record.termination,...(clock?{clock}:{})});}
+ const revision=games.some(g=>g.clock)?hash(hash(input)+JSON.stringify(games.map(g=>g.clock??null))):hash(input);
+ return {roundId,provider,source,revision,observedAt,stale:false,games};
 }
 async function limitedResponse(response:Response){if(!response.ok)throw Error('Provider unavailable');const n=Number(response.headers.get('content-length')??0);if(n>MAX||!response.body)throw Error('Round exceeds limit');const reader=response.body.getReader();const chunks:Uint8Array[]=[];let length=0;try{for(;;){const {done,value}=await reader.read();if(done)break;length+=value.byteLength;if(length>MAX)throw Error('Round exceeds limit');chunks.push(value);}}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}const bytes=new Uint8Array(length);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}return bytes;}
-async function fetchProvider(id:string){const info=roundSource(id);if(info.provider==='chess.com')return new TextEncoder().encode(await fetchChesscomRoundPgn(info.room!,info.round!));return limitedResponse(await fetch(info.source,{cache:'no-store',redirect:'error',headers:{'User-Agent':'NVChess (https://nvchess.com)'},signal:AbortSignal.timeout(15000)}));}
+type RoundFeed=Uint8Array|{pgn:Uint8Array;clocks:Record<string,ProviderClockSnapshot>};
+async function fetchProvider(id:string):Promise<RoundFeed>{const info=roundSource(id);if(info.provider==='chess.com'){const feed=await fetchChesscomRoundFeed(info.room!,info.round!);return {pgn:new TextEncoder().encode(feed.pgn),clocks:feed.clocks};}return limitedResponse(await fetch(info.source,{cache:'no-store',redirect:'error',headers:{'User-Agent':'NVChess (https://nvchess.com)'},signal:AbortSignal.timeout(15000)}));}
 export async function getRoundSnapshot(id:string,transport=fetchProvider,now=Date.now()):Promise<RoundSnapshot>{const {provider}=roundSource(id);const old=snapshots.get(id);const ttl=provider==='chess.com'?30000:8000;if(old&&now-Date.parse(old.observedAt)<ttl)return old;if((failures.get(id)??0)>now){if(old)return {...old,stale:true};throw Error('Provider cooling down');}if(pending.has(id))return pending.get(id)!;
- const work=(async()=>{try{const next=await normalizeRoundPgn(id,await transport(id),new Date(now).toISOString());if(!next.games.length&&old?.games.length)throw Error('Empty response cannot replace known games');
+ const work=(async()=>{try{const feed=await transport(id);const next=feed instanceof Uint8Array?await normalizeRoundPgn(id,feed,new Date(now).toISOString()):await normalizeRoundPgn(id,feed.pgn,new Date(now).toISOString(),feed.clocks);if(!next.games.length&&old?.games.length)throw Error('Empty response cannot replace known games');
  // A full authoritative snapshot may contain a shorter corrected line. Do not
  // choose by move count. Require exact stable identity for every prior game.
  if(old&&old.games.some(g=>!next.games.some(n=>n.id===g.id)))throw Error('Provider snapshot omits known game identities');
