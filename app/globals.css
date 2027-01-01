@@ -1087,7 +1087,7 @@ a,button{touch-action:manipulation}
 }
 
 /* Stable same-round game navigation: separate from the bottom move dock. */
-.nv-game-header-identity{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;flex:0 1 auto}
+.nv-game-header-identity{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;max-width:100%;overflow:hidden;flex:0 1 auto}
 .nv-game-header-identity .nv-context-title{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nv-game-nav{display:grid;grid-template-columns:44px minmax(56px,max-content) 44px;align-items:center;justify-content:center;gap:3px;min-height:44px;flex:none}
 .nv-game-nav>a,.nv-game-nav>button,.nv-game-nav>span{display:grid;place-items:center;min-height:44px;min-width:44px;border-radius:9px;text-decoration:none;color:var(--nv-text)}
