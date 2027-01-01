@@ -40,7 +40,7 @@ for(const [name,engine,width,height] of cases){
   // Archive is an independent list even if the current provider catalogue fails.
   await page.route("**/api/broadcasts?scope=current",route=>route.fulfill({status:503,body:"unavailable"}));
   await page.goto(base+"/");
-  await page.getByText("Broadcasts temporarily unavailable.",{exact:true}).waitFor();
+  await page.getByText("Broadcasts unavailable",{exact:true}).waitFor();
   assert(await page.getByRole("button",{name:"Try again"}).isVisible());
   await page.goto(base+"/archive");
   await page.getByText("Synthetic completed Chess.com event",{exact:true}).waitFor();
