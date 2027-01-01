@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useState, useEffect, useCallback, useRef } from "react";
 import {usePathname} from "next/navigation";
+import {stableRoundSnapshot} from '../lib/broadcast/game-navigation';
 import type {RoundSnapshot} from "../lib/broadcast/round-contract";
 import { mergeTournamentMetadata } from "../lib/broadcast/tournament-metadata";
 import { isBroadcastRoundLive } from "../utils/broadcastStatus";
@@ -202,7 +203,7 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
       const response=await fetch(`/api/broadcasts/round-data/${encodeURIComponent(id)}`,{signal});if(!response.ok)throw Error('Round source unavailable');
       const next:RoundSnapshot=await response.json();if(next.roundId!==id||!Array.isArray(next.games)||new Set(next.games.map(g=>g.id)).size!==next.games.length)throw Error('Invalid round snapshot');
       if(signal.aborted||serial!==generation.current||activeRound.current!==id)return;
-      setRoundSnapshot(prev=>prev?.roundId===id&&Date.parse(prev.observedAt)>Date.parse(next.observedAt)?prev:next);
+      setRoundSnapshot(prev=>stableRoundSnapshot(prev,next));
       setRoundError(next.stale?"Showing last verified games. Live source unavailable.":null);
     }catch(err){if(!signal.aborted&&serial===generation.current)setRoundError("Round source unavailable. Try again shortly.");}
     finally{if(!signal.aborted&&serial===generation.current)setIsLoadingRnd(false);}

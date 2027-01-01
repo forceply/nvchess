@@ -2,6 +2,7 @@
 import {useContext,useEffect,useLayoutEffect,useMemo,useRef,useState,useCallback,type KeyboardEvent,type FocusEvent as ReactFocusEvent,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {usePathname,useSearchParams} from 'next/navigation';
+import {GAME_NAV_RETAIN_EVENT,retainGameNavigation,takeGameNavigation} from "../lib/broadcast/game-navigation";
 import {retainGameForSettings,takeGameSettingsSnapshot,SETTINGS_OPEN_EVENT} from '../lib/broadcast/settings-navigation';
 import {Chessboard,useChessGame,algebraicOf,type PackedMove} from 'gigaboard';
 import {gigaDiagram} from 'gigaboard/pieces/giga-diagram';
@@ -11,7 +12,7 @@ import {useGamePreferences} from './hooks/useGamePreferences';
 import {boardSquareSpeech,pieceSpeech,preferredMoveAnnouncement,preferenceBoardDescription,pvSpeech} from '../lib/viewer/preferenceSpeech';
 import {Chess,INITIAL_FEN} from 'gigachess/chessjs';
 import {unpackMove} from 'gigachess/core';
-import {FaStepBackward,FaChevronLeft,FaSyncAlt,FaChevronRight,FaStepForward,FaVolumeUp,FaVolumeMute,FaBroadcastTower,FaDownload,FaList,FaChessBoard,FaInfoCircle,FaCopy,FaExternalLinkAlt,FaChessPawn} from 'react-icons/fa';
+import {FaStepBackward,FaChevronLeft,FaSyncAlt,FaChevronRight,FaStepForward,FaVolumeUp,FaVolumeMute,FaBroadcastTower,FaDownload,FaList,FaChessBoard,FaInfoCircle,FaCopy,FaExternalLinkAlt,FaChessPawn,FaChevronDown,FaChevronUp} from 'react-icons/fa';
 import {SiLichess} from 'react-icons/si';
 import TournamentsContext from '../context/TournamentsContext';
 import {parseViewerGame,type ViewerMoveData} from '../lib/viewer/pgnParser';
@@ -48,22 +49,48 @@ export default function PgnViewer({gameIndex,spinner=true}:{gameIndex:number;spi
  const [headerSlot,setHeaderSlot]=useState<HTMLElement|null>(null),[returnSlot,setReturnSlot]=useState<HTMLElement|null>(null),[downloadSlot,setDownloadSlot]=useState<HTMLElement|null>(null),[clockNow,setClockNow]=useState<number>(Date.now),[clockSpeech,setClockSpeech]=useState('');
  const clockAnnouncementTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  useEffect(()=>{setHeaderSlot(document.getElementById('nv-game-actions-slot'));setReturnSlot(document.getElementById('nv-game-return-slot'));setDownloadSlot(document.getElementById('nv-game-download-slot'));return()=>{if(clockAnnouncementTimer.current)clearTimeout(clockAnnouncementTimer.current);}},[]);
- const [pane,setPane]=useState<'moves'|'analysis'>('moves');
+ const [pane,setPane]=useState<'moves'|'analysis'>('moves'),[engineExpanded,setEngineExpanded]=useState(false);
+ useEffect(()=>{if(window.matchMedia('(max-width: 949px), (max-height: 719px)').matches)setPane('analysis')},[]);
  const [squareNavigation,setSquareNavigation]=useState(false),squareNavigationRef=useRef(false),tabEntry=useRef(false);
  const setBoardNavigation=useCallback((enabled:boolean)=>{squareNavigationRef.current=enabled;setSquareNavigation(enabled);},[]);
  const [preview,setPreview]=useState<{anchor:string;moves:string[];step:number}|null>(null);
  const replay=useRef<HTMLDivElement>(null),board=useRef<HTMLDivElement>(null),notation=useRef<HTMLDivElement>(null),engineRegion=useRef<HTMLDivElement>(null),downloadsMenu=useRef<HTMLDivElement>(null),descriptionDialog=useRef<HTMLDialogElement>(null),downloadsTrigger=useRef<HTMLButtonElement>(null);
  const lastAnnounced=useRef('');
+ const selectionTimer=useRef<ReturnType<typeof setTimeout>|null>(null),[selectionSpeech,setSelectionSpeech]=useState('');
+ const announceSelection=useCallback((text:string)=>{if(selectionTimer.current)clearTimeout(selectionTimer.current);setSelectionSpeech('');selectionTimer.current=setTimeout(()=>setSelectionSpeech(text),0)},[]);
+ useEffect(()=>()=>{if(selectionTimer.current)clearTimeout(selectionTimer.current)},[]);
  const boardSpeech=useCallback<NonNullable<import('gigaboard').ChessboardProps['getSquareAriaLabel']>>((square,cell)=>boardSquareSpeech(algebraicOf(square),isEmptyCell(cell)?null:{color:colorOf(cell)===0?'white':'black',type:['p','n','b','r','q','k'][pieceTypeOf(cell)]},prefs),[prefs]);
  const promotionSpeech=useCallback<NonNullable<import('gigaboard').ChessboardProps['getPromotionPieceAriaLabel']>>((piece,color)=>(color===0?'White ':'Black ')+pieceSpeech(['p','n','b','r','q','k'][piece],prefs),[prefs]);
  const boardModel=useChessGame(),sf=useStockfish(engine);
- useEffect(()=>{if(!game)return;const restored=takeGameSettingsSnapshot(gameOrigin,gameKey);
+ // Observe the actual GigaBoard-owned selection, not merely keyboard focus.
+ // Position hashes distinguish a move/position sync from an origin selection.
+ useEffect(()=>{let prior=boardModel.getSnapshot();return boardModel.subscribe(()=>{
+  const current=boardModel.getSnapshot(),previous=prior;prior=current;
+  if(current.hash!==previous.hash||current.selected===null||current.selected===previous.selected)return;
+  const cell=current.board[current.selected] as Parameters<typeof boardSpeech>[1];
+  if(isEmptyCell(cell)||colorOf(cell)!==current.turn){boardModel.selectSquare(null);return;}
+  announceSelection(boardSpeech(current.selected,cell)+' selected');
+ })},[boardModel,boardSpeech,announceSelection]);
+ const rejectInitialSelection=useCallback((target:EventTarget|null)=>{
+  const square=target instanceof Element?target.closest<HTMLElement>('[role="gridcell"][data-square]'):null;
+  const name=square?.dataset.square;if(!name||! /^[a-h][1-8]$/.test(name))return false;
+  const snapshot=boardModel.getSnapshot();if(snapshot.selected!==null)return false;
+  const index=(name.charCodeAt(0)-97)+(Number(name[1])-1)*8;
+  const cell=snapshot.board[index] as Parameters<typeof boardSpeech>[1];
+  if(isEmptyCell(cell)){announceSelection('Empty square. Select a '+(snapshot.turn===0?'white':'black')+' piece');return true;}
+  if(colorOf(cell)!==snapshot.turn){announceSelection('Select a '+(snapshot.turn===0?'white':'black')+' piece');return true;}
+  return false;
+ },[boardModel,announceSelection]);
+ useEffect(()=>{if(!game)return;const restored=takeGameSettingsSnapshot(gameOrigin,gameKey)??takeGameNavigation(gameKey);
   if(restored){setOrientation(restored.orientation);setPane(restored.pane);}
   setState(prior=>{const base=restored?.workspace??prior;const next=!base||base.gameKey!==gameKey?initialWorkspace(gameKey,pgn,game,live):reconcileWorkspace(base,pgn,game);return live?next:leaveFollow(next)});
  },[game,gameKey,pgn,live,gameOrigin]);
  useEffect(()=>{const remember=()=>{if(state?.gameKey===gameKey)retainGameForSettings({origin:gameOrigin,gameKey,workspace:state,orientation,pane})};
   window.addEventListener(SETTINGS_OPEN_EVENT,remember);return()=>window.removeEventListener(SETTINGS_OPEN_EVENT,remember);
  },[state,gameOrigin,gameKey,orientation,pane]);
+ useEffect(()=>{const remember=(event:Event)=>{if(state?.gameKey!==gameKey)return;if(!retainGameNavigation({gameKey,workspace:state,orientation,pane})){event.preventDefault();setActionsMessage('Download personal PGN before switching: analysis is too large to retain.');}};
+  window.addEventListener(GAME_NAV_RETAIN_EVENT,remember);window.addEventListener('popstate',remember);return()=>{window.removeEventListener(GAME_NAV_RETAIN_EVENT,remember);window.removeEventListener('popstate',remember)};
+ },[state,gameKey,orientation,pane]);
  const active=state?.nodes[state.current],actualFen=active?.fen??game?.initial.fen;
  const previewFen=useMemo(()=>{if(!preview||!state)return null;try{const chess=new Chess(state.nodes[preview.anchor].fen);for(const uci of preview.moves.slice(0,preview.step))chess.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]});return chess.fen();}catch{return null}},[preview,state]);
  const fen=previewFen??actualFen;
@@ -158,7 +185,7 @@ export default function PgnViewer({gameIndex,spinner=true}:{gameIndex:number;spi
  const regionReturn=(e:KeyboardEvent)=>{if(editor(e))return;if(e.key==='Backspace'||e.key==='Escape'){e.preventDefault();e.stopPropagation();returnFocus();}};
  // React's capture handler must take replay arrows before GigaBoard's native
  // grid keydown listener. Pointer selection does not opt into square browsing.
- const boardKeys=(e:KeyboardEvent)=>{if(editor(e))return;if(e.key==='Escape'||e.key==='Backspace'){regionReturn(e);return;}
+ const boardKeys=(e:KeyboardEvent)=>{if(editor(e))return;if(!preview&&!e.repeat&&(e.key==='Enter'||e.key===' ')&&rejectInitialSelection(e.target)){e.preventDefault();e.stopPropagation();return;}if(e.key==='Escape'||e.key==='Backspace'){regionReturn(e);return;}
   if(!squareNavigationRef.current&&replayDirections[e.key]&&(e.target as HTMLElement).closest('[role="gridcell"]')){e.preventDefault();e.stopPropagation();step(replayDirections[e.key]);focusReplay();}
  };
  const boardPointer=()=>{tabEntry.current=false;setBoardNavigation(false);};
@@ -185,7 +212,7 @@ export default function PgnViewer({gameIndex,spinner=true}:{gameIndex:number;spi
   <div className="nv-game-geometry"><div className="nv-game-main">
    <section className="nv-board-column" aria-label="Game board">
     {player(top)}
-    <div className="nv-board-wrap"><div ref={board} className="nv-board-surface" data-square-navigation={squareNavigation} onPointerDownCapture={boardPointer} onFocusCapture={boardFocus} onBlurCapture={boardBlur} onKeyDownCapture={boardKeys}><Chessboard game={boardModel} positionFen={fen} fallbackFen={fen} positionTransition={transition} animation={{durationMs:NV_BOARD_ANIMATION_MS}} orientation={orientation} pieces={gigaDiagram} theme={availableBoardThemes[prefs.boardTheme]} showCoordinates sound={prefs.sound} getSquareAriaLabel={boardSpeech} getPromotionPieceAriaLabel={promotionSpeech} haptics={false} viewOnly={Boolean(preview)} onMove={playPacked} onIllegalMove={()=>{setState(s=>s?leaveFollow(s):s);setMessage('Illegal move')}} ariaLabel="Chess board"/></div><div className="nv-board-typing"><span className="nv-typed-buffer" aria-live="polite">{typed.buffer?'Typing: '+typed.buffer:''}</span><span className="nv-typed-feedback" aria-hidden="true">{typed.feedback}</span></div></div>
+    <div className="nv-board-wrap"><div ref={board} className="nv-board-surface" data-square-navigation={squareNavigation} onPointerDownCapture={boardPointer} onClickCapture={e=>{if(!preview&&rejectInitialSelection(e.target)){e.preventDefault();e.stopPropagation();}}} onFocusCapture={boardFocus} onBlurCapture={boardBlur} onKeyDownCapture={boardKeys}><Chessboard game={boardModel} positionFen={fen} fallbackFen={fen} positionTransition={transition} animation={{durationMs:NV_BOARD_ANIMATION_MS}} orientation={orientation} pieces={gigaDiagram} theme={availableBoardThemes[prefs.boardTheme]} showCoordinates sound={prefs.sound} getSquareAriaLabel={boardSpeech} getPromotionPieceAriaLabel={promotionSpeech} haptics={false} viewOnly={Boolean(preview)} onMove={playPacked} onIllegalMove={()=>{setState(s=>s?leaveFollow(s):s);setMessage('Illegal move')}} ariaLabel="Chess board"/></div><div className="nv-board-typing"><span className="nv-typed-buffer" aria-live="polite">{typed.buffer?'Typing: '+typed.buffer:''}</span><span className="nv-typed-feedback" aria-hidden="true">{typed.feedback}</span></div></div>
     {player(orientation)}
     <div ref={replay} tabIndex={0} className="nv-replay" aria-label="Replay controls. Left and Right previous and next move; Up and Down first and last position.">
      {icon('First position',<FaStepBackward aria-hidden="true"/>,()=>step('first'),!active.parent)}
@@ -194,7 +221,7 @@ export default function PgnViewer({gameIndex,spinner=true}:{gameIndex:number;spi
      {icon('Next move',<FaChevronRight aria-hidden="true"/>,()=>step('next'))}
      {icon('Last position in line',<FaStepForward aria-hidden="true"/>,()=>step('last'))}
     </div>
-    <div id="sr-status" role="status" aria-live="polite" className="sr-only">{message}</div><div role="status" aria-live="polite" className="sr-only" id="nv-clock-announcement">{clockSpeech}</div>
+    <div id="sr-status" role="status" aria-live="polite" className="sr-only">{message}</div><div id="nv-selection-announcement" role="status" aria-live="polite" className="sr-only">{selectionSpeech}</div><div role="status" aria-live="polite" className="sr-only" id="nv-clock-announcement">{clockSpeech}</div>
    </section>
    <aside className="nv-workbench" data-pane={pane} aria-label="Notation and analysis">
     <div className="nv-workbench-tabs" role="group" aria-label="Game panels"><button type="button" aria-pressed={pane==='moves'} onClick={()=>setPane('moves')}>Moves</button><button type="button" aria-pressed={pane==='analysis'} onClick={()=>setPane('analysis')}>Analysis</button></div>
@@ -204,14 +231,14 @@ export default function PgnViewer({gameIndex,spinner=true}:{gameIndex:number;spi
      {active.kind==='personal'&&<div className="nv-personal-actions"><button onClick={()=>setState(s=>s?promotePersonal(s,active.id):s)}>Promote variation</button><button onClick={()=>setConfirmRemove(active.id)}>Remove variation</button></div>}
      {confirmRemove&&<div role="alertdialog" aria-label="Remove personal variation" className="nv-confirm"><p>Remove this personal branch and its descendants?</p><button onClick={()=>{setState(s=>s?removePersonal(s,confirmRemove):s);setConfirmRemove(null);focusReplay()}}>Remove</button><button onClick={()=>{setConfirmRemove(null);focusReplay()}}>Cancel</button></div>}
     </section>
-    <section className="nv-engine-panel" ref={engineRegion} onKeyDown={engineKeys} aria-label="Analysis">
-     <div className="nv-panel-heading"><div><h2>Analysis</h2>{engine&&sf.evaluation.lines.length>0&&<span className="nv-engine-depth" data-depth={Math.max(...sf.evaluation.lines.map(l=>l.depth))}>Depth {Math.max(...sf.evaluation.lines.map(l=>l.depth))}</span>}</div><button className="nv-engine-toggle" type="button" aria-pressed={engine} onClick={()=>{setEngine(x=>!x);if(engine){sf.stopAnalysis();setPreview(null)}else setState(s=>s?leaveFollow(s):s)}}>{engine?'Disable engine':'Enable engine'}</button></div>
+    <section className="nv-engine-panel" data-expanded={engineExpanded} ref={engineRegion} onKeyDown={engineKeys} aria-label="Analysis">
+     <div className="nv-panel-heading"><div><h2>Analysis</h2>{engine&&sf.evaluation.lines.length>0&&<span className="nv-engine-depth" data-depth={Math.max(...sf.evaluation.lines.map(l=>l.depth))}>Depth {Math.max(...sf.evaluation.lines.map(l=>l.depth))}</span>}</div><div className="nv-engine-heading-actions">{engine&&<button className="nv-engine-expand" type="button" aria-expanded={engineExpanded} aria-controls="nv-engine-principal-lines" aria-label={engineExpanded?"Collapse engine lines":"Expand engine lines"} onClick={()=>setEngineExpanded(x=>!x)}>{engineExpanded?<FaChevronUp aria-hidden="true"/>:<FaChevronDown aria-hidden="true"/>}</button>}<button className="nv-engine-toggle" type="button" aria-pressed={engine} onClick={()=>{setEngine(x=>!x);if(engine){sf.stopAnalysis();setPreview(null)}else setState(s=>s?leaveFollow(s):s)}}>{engine?'Disable engine':'Enable engine'}</button></div></div>
      <div className="nv-engine-content">
       {!engine&&game.metadata.timeControl&&<p className="nv-engine-time-control">Time control: {Math.floor(game.metadata.timeControl.initial/60)} min + {game.metadata.timeControl.increment} sec</p>}
 
       {engine&&!sf.isReady&&<Spinner label="Loading engine" compact/>}
-      {engine&&sf.isReady&&!sf.evaluation.lines.length&&<p role="status" className="nv-engine-wait">Calculating…</p>}
-      <div className="nv-engine-lines">{engine&&sf.evaluation.lines.map(line=><button key={line.id} type="button" className="nv-engine-line" data-depth={line.depth} aria-label={(line.mate!==undefined?'Mate '+line.mate:line.cp!==undefined?(line.cp/100).toFixed(2):'Calculating')+': '+pvSpeech(line.pvSan,prefs)} onClick={()=>enginePreview(line.pv)}><strong>{line.mate!==undefined?`Mate ${line.mate}`:line.cp!==undefined?(line.cp/100).toFixed(2):'Calculating'}</strong><span>{line.pvSan}</span></button>)}</div>
+      {engine&&sf.isReady&&!sf.evaluation.lines.length&&<Spinner label="Calculating engine analysis" compact/>}
+      <div className="nv-engine-lines" id="nv-engine-principal-lines">{engine&&sf.evaluation.lines.map(line=><button key={line.id} type="button" className="nv-engine-line" data-depth={line.depth} aria-label={(line.mate!==undefined?'Mate '+line.mate:line.cp!==undefined?(line.cp/100).toFixed(2):'Calculating')+': '+pvSpeech(line.pvSan,prefs)} onClick={()=>enginePreview(line.pv)}><strong>{line.mate!==undefined?`Mate ${line.mate}`:line.cp!==undefined?(line.cp/100).toFixed(2):'Calculating'}</strong><span>{line.pvSan}</span></button>)}</div>
       {preview&&<div className="nv-preview-actions" data-engine-preview><button onClick={()=>setPreview(p=>p?{...p,step:Math.max(0,p.step-1)}:p)}>Previous preview move</button><span>{preview.step}/{preview.moves.length}</span><button onClick={()=>setPreview(p=>p?{...p,step:Math.min(p.moves.length,p.step+1)}:p)}>Next preview move</button><button onClick={insertPreview}>Add personal variation</button><button onClick={()=>setPreview(null)}>Close preview</button></div>}
       {originalSource&&<a className="nv-official-source" href={originalSource.href} target="_blank" rel="noopener noreferrer" aria-label={`Open original broadcast on ${originalSource.name}`} title={`Open original broadcast on ${originalSource.name} (new tab)`}>{originalSource.name==='Chess.com'?<FaChessPawn aria-hidden="true"/>:<SiLichess aria-hidden="true"/>}<FaExternalLinkAlt aria-hidden="true"/></a>}
      </div>

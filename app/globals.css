@@ -1024,9 +1024,9 @@ a,button{touch-action:manipulation}
 .nv-mobile-menu .nv-menu-group>*:first-child{border-start-start-radius:15px;border-start-end-radius:15px}
 .nv-mobile-menu .nv-menu-group>*:last-child{border-bottom:0;border-end-start-radius:15px;border-end-end-radius:15px}
 .nv-mobile-menu .nv-menu-group>a[aria-current=page]{background:var(--nv-selected);color:var(--nv-text)}
-.nv-mobile-menu .nv-menu-group svg{font-size:1.3rem}
-.nv-mobile-menu .nv-menu-chevron{font-size:.85rem;color:var(--nv-muted)}
-.nv-mobile-menu .nv-menu-selection{font-size:1rem;color:var(--nv-text)}
+.nv-mobile-menu .nv-menu-group svg{font-size:22px;max-inline-size:25px}
+.nv-mobile-menu .nv-menu-chevron{font-size:15px;color:var(--nv-muted)}
+.nv-mobile-menu .nv-menu-selection{font-size:18px;color:var(--nv-text)}
 .nv-menu-value{color:var(--nv-muted);font-weight:600;font-size:.96em}
 .nv-menu-switch{display:flex;align-items:center;inline-size:44px;block-size:26px;border:2px solid var(--nv-border);background:var(--nv-elevated);border-radius:999px;padding:2px;transition:background-color .18s ease}
 .nv-menu-switch>span{inline-size:18px;block-size:18px;border-radius:50%;background:var(--nv-muted);transition:transform .18s ease}
@@ -1044,3 +1044,82 @@ a,button{touch-action:manipulation}
 @media(prefers-reduced-motion:reduce){.nv-menu-surface,.nv-menu-switch,.nv-menu-switch>span{animation:none!important;transition:none!important}}
 @media(max-width:360px){.nv-menu-surface{padding-inline:max(8px,env(safe-area-inset-left),env(safe-area-inset-right));gap:.55rem}.nv-mobile-menu-body{gap:.75rem}.nv-mobile-menu .nv-menu-group>a,.nv-mobile-menu .nv-menu-group>button{gap:9px;padding-inline:11px}}
 @media(forced-colors:active){.nv-menu-switch{forced-color-adjust:none;border-color:CanvasText;background:Canvas}.nv-menu-switch>span{background:CanvasText}.nv-menu-switch[data-active=true]{background:Highlight;border-color:Highlight}.nv-menu-switch[data-active=true]>span{background:HighlightText}}
+
+/* Fixed viewport game workbench. The existing ScoreSheet stays intact; only
+   its available scroll region changes. Board and thumb dock never depend on PV content. */
+.nv-engine-heading-actions{display:flex;align-items:center;gap:5px;flex:none}
+.nv-engine-expand{display:none}
+@media(max-width:949px),(max-height:719px){
+ .nv-app-shell:has(.nv-game-layout){height:100dvh;min-height:0;overflow:hidden}
+ .nv-main:has(.nv-game-layout){display:flex;flex-direction:column;flex:1;min-height:0;padding:4px max(6px,env(safe-area-inset-right)) 0 max(6px,env(safe-area-inset-left));overflow:hidden}
+ .nv-game-layout,.nv-game-workspace{display:flex;flex-direction:column;flex:1;min-height:0;height:100%;overflow:hidden;gap:0}
+ .nv-game-layout>.nv-inline-status{flex:none;max-block-size:44px;overflow:auto;margin:0;padding:3px 6px}
+ .nv-game-geometry{flex:1;min-block-size:0;container-type:size}
+ .nv-game-main{position:relative;height:100%;min-height:0;width:100%;max-width:none;margin:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);align-items:start;gap:4px;--nv-dock:calc(54px + env(safe-area-inset-bottom));padding-block-end:var(--nv-dock);--nv-board-side:min(100cqw,max(112px,calc(100cqh - 218px - env(safe-area-inset-bottom))))}
+ .nv-board-column{width:var(--nv-board-side);max-width:100%;height:auto;min-height:0;justify-self:center;gap:2px}
+ .nv-board-column .nv-player-strip{min-height:44px;max-height:56px;height:44px;flex:none}
+ .nv-board-column .nv-clock{min-inline-size:5.25rem;inline-size:max-content;max-inline-size:49%;padding-inline:5px}
+ .nv-board-column .nv-player-label{gap:2px;overflow:hidden;min-width:0}
+ .nv-board-column .nv-player-primary,.nv-board-column .nv-player-meta{gap:4px}
+ .nv-board-column .nv-player-name{min-width:0}
+ .nv-replay{position:absolute;inset-inline:0;inset-block-end:0;height:var(--nv-dock);padding:3px 0 max(3px,env(safe-area-inset-bottom));border-block-start:1px solid var(--nv-subtle);background:var(--nv-bg);z-index:3;align-items:stretch;gap:4px}
+ .nv-replay .nv-control{min-block-size:44px;max-block-size:50px}
+ .nv-workbench{height:100%;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:4px;overflow:hidden}
+ .nv-workbench-tabs{padding:2px;gap:3px;border-radius:9px}
+ .nv-workbench-tabs button{min-height:44px;line-height:1.05;padding:1px 4px;font-size:1rem}
+ .nv-score-panel,.nv-engine-panel{height:100%;min-height:0;border-radius:9px}
+ .nv-workbench .nv-notation,.nv-workbench .nv-engine-content{max-height:none;min-height:0;overflow:auto;overscroll-behavior:contain}
+ .nv-engine-panel .nv-panel-heading{padding:3px 5px;gap:4px}
+ .nv-engine-panel .nv-panel-heading h2{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+ .nv-engine-panel .nv-engine-depth{font-size:.9rem}
+ .nv-engine-panel .nv-engine-toggle{min-height:44px;padding:2px 7px;font-size:.93rem;line-height:1.1}
+ .nv-engine-expand{display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid var(--nv-border);border-radius:8px;background:var(--nv-surface);font-size:1rem}
+ .nv-engine-content{padding:3px 5px}
+ .nv-engine-line{grid-template-columns:auto minmax(0,1fr);gap:6px;min-height:44px;padding:4px 6px}
+ .nv-engine-panel[data-expanded=false] .nv-engine-line:not(:first-child){display:none}
+ .nv-engine-panel[data-expanded=false] .nv-engine-line>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .nv-engine-panel[data-expanded=true] .nv-engine-line>span{white-space:normal;overflow-wrap:anywhere}
+}
+@media(max-height:620px) and (min-width:600px){
+ .nv-game-main{grid-template-columns:minmax(0,var(--nv-board-side)) minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-items:start;gap:8px;--nv-board-side:min(max(108px,calc(100cqh - 148px - env(safe-area-inset-bottom))),calc(100cqw - 200px))}
+ .nv-board-column{justify-self:start}
+}
+
+/* Stable same-round game navigation: separate from the bottom move dock. */
+.nv-game-header-identity{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;flex:0 1 auto}
+.nv-game-header-identity .nv-context-title{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nv-game-nav{display:grid;grid-template-columns:44px minmax(56px,max-content) 44px;align-items:center;justify-content:center;gap:3px;min-height:44px;flex:none}
+.nv-game-nav>a,.nv-game-nav>button,.nv-game-nav>span{display:grid;place-items:center;min-height:44px;min-width:44px;border-radius:9px;text-decoration:none;color:var(--nv-text)}
+.nv-game-nav>a:hover,.nv-game-count:hover{background:var(--nv-selected)}
+.nv-game-nav>a:focus-visible,.nv-game-count:focus-visible{outline:3px solid var(--nv-focus);outline-offset:-2px}
+.nv-game-count{font-weight:800;font-size:1rem;font-variant-numeric:tabular-nums;background:var(--nv-elevated);padding-inline:7px;white-space:nowrap;border:1px solid var(--nv-border)}
+.nv-game-picker{position:fixed;inset:auto;top:max(70px,calc(var(--nv-header) + 6px));left:50%;transform:translateX(-50%);margin:0;width:min(470px,calc(100vw - 20px));max-height:min(68dvh,600px);padding:0;border:1px solid var(--nv-border);border-radius:18px;background:var(--nv-surface);color:var(--nv-text);overflow:hidden;box-shadow:0 12px 38px #0005}
+.nv-game-picker[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+.nv-game-picker::backdrop{background:#0003}
+.nv-game-picker-head{display:flex;align-items:center;justify-content:space-between;padding:7px 13px;border-bottom:1px solid var(--nv-subtle)}
+.nv-game-picker-head h2{font-size:1.2rem;font-weight:800;margin:0}
+.nv-game-picker-head button{display:grid;place-items:center;min-width:44px;min-height:44px;border-radius:50%;background:var(--nv-elevated)}
+.nv-game-picker-list{min-height:0;overflow:auto;overscroll-behavior:contain;padding:5px}
+.nv-game-picker-list a{display:grid;grid-template-columns:34px minmax(0,1fr) max-content;align-items:center;gap:8px;min-height:62px;padding:7px 6px;border-bottom:1px solid var(--nv-subtle);border-radius:8px;text-decoration:none;color:var(--nv-text)}
+.nv-game-picker-list a[aria-current=page]{background:var(--nv-selected)}
+.nv-game-picker-list a:hover{background:var(--nv-elevated)}
+.nv-game-picker-index,.nv-game-picker-result{font-size:1rem;font-weight:750;font-variant-numeric:tabular-nums}
+.nv-game-picker-result{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.nv-game-picker-players{min-width:0;display:grid;gap:2px}
+.nv-game-picker-players .nv-player-name{font-size:1rem}
+.nv-game-picker-players .nv-player-meta{display:none}
+@media(max-width:720px){
+ .nv-header[data-game-route=true]{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto 44px;gap:2px;align-items:center}
+ .nv-header[data-game-route=true] .nv-game-header-result{display:contents}
+ .nv-header[data-game-route=true] .nv-header-leading{grid-row:1;grid-column:1}
+ .nv-header[data-game-route=true] .nv-header-actions{grid-row:1;grid-column:3}
+ .nv-header[data-game-route=true] .nv-game-header-identity{grid-row:1;grid-column:2;flex-direction:column;gap:1px;overflow:hidden}
+ .nv-header[data-game-route=true] .nv-game-nav{grid-row:2;grid-column:1/-1;justify-self:center}
+ .nv-game-picker{inset:auto 0 0;transform:none;width:100%;max-width:none;max-height:78dvh;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -10px 30px #0004}
+ .nv-game-picker-list a{min-height:68px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .nv-game-picker[open]{animation:nv-picker-fade .18s ease-out}
+ @keyframes nv-picker-fade{from{opacity:0}to{opacity:1}}
+ @media(max-width:720px){.nv-game-picker[open]{animation:nv-picker-rise .2s ease-out}@keyframes nv-picker-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}}
+}

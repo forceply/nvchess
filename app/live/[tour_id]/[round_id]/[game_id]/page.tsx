@@ -4,6 +4,7 @@ import { useEffect, useContext } from "react";
 import { useParams } from "next/navigation";
 import TournamentsContext from "../../../../../context/TournamentsContext";
 import PgnViewer from "../../../../../components/PgnViewer";
+import {gameIndexForId} from "../../../../../lib/broadcast/game-navigation";
 import Spinner from "../../../../../components/shared/Spinner";
 import { gameShortTitle } from "../../../../../utils/parsePGN";
 
@@ -35,7 +36,7 @@ function GamePage() {
     RENDER_DEBUG,
   } = useContext(TournamentsContext);
 
-  const gameIndex=gameId&&/^\d+$/.test(gameId)?Number(gameId):gameIds.indexOf(gameId??"");
+  const gameIndex=roundSnapshot?.roundId===round_id?gameIndexForId(gameIds,gameId):-1;
 
   useEffect(() => {
     if (RENDER_DEBUG) console.log("RoundPage useEffect is called");
