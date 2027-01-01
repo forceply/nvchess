@@ -99,9 +99,10 @@ describe("server-only clock projection, no schema migration or browser parser",(
   });
  }
  it("preserves conflicting alternate clock metadata without coercing either",()=>{const previous=room("180");const conflicting={...previous,tour:{...previous.tour,info:{tc:"180",tcAlternate:"300"}}};const canonical=withCanonicalTimeControl(conflicting);expect(canonical.tour.info).toMatchObject({tc:"180",tcAlternate:"300",timeControl:{state:"unknown"}});expect(mergeTournamentMetadata(conflicting,room("300")).tour.info).toEqual({tc:"300"});expect(chesscomTournamentMetadata({timeControls:"180"}).info).toEqual({tc:"180"});});
- it("does not guess Lichess numeric labels or mutate historical rows",()=>{
+ it("normalizes only narrow Lichess human compact or explicit units without mutating raw metadata",()=>{
   expect(withCanonicalTimeControl(event).tour.info).toMatchObject({tc:"90 min + 30 sec / move",timeControl:{state:"value",value:{stages:[{initial_seconds:5400,increment_seconds:30,moves:null}]}}});
-  const numeric={...event,tour:{...event.tour,info:{tc:"15+10"}}};expect(withCanonicalTimeControl(numeric)).toBe(numeric);
+  for(const [tc,seconds,increment] of [["15+10",900,10],["3+2",180,2],[" 5 + 0 ",300,0]] as const){const numeric={...event,tour:{...event.tour,info:{tc}}};expect(withCanonicalTimeControl(numeric).tour.info).toMatchObject({tc,timeControl:{state:"value",value:{stages:[{initial_seconds:seconds,increment_seconds:increment,moves:null}]}}});expect(numeric.tour.info).toEqual({tc});}
+  for(const tc of ["180","0+10","900+10","15+10, 3+2","15+10/40",'"15+10"',"15:10","3+2 and 5+0"]){const unknown={...event,tour:{...event.tour,info:{tc}}};expect(withCanonicalTimeControl(unknown)).toBe(unknown);}
   expect(tournamentPresentation(event).timeControl).toBe("90 min + 30 sec / move");
  });
  it("labels inferred observed schedule count as published rather than total",()=>{

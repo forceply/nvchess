@@ -3,6 +3,8 @@ import {join} from 'node:path';
 export function fixtureMode(){return process.env.NVCHESS_OFFLINE_CI==='1'&&process.env.NVCHESS_SYNTHETIC_BROWSER==='1'&&process.env.CI==='1'&&!process.env.VERCEL;}
 import type {StoredBroadcast} from "../broadcasts";
 export const fixtureEvent:StoredBroadcast={tour:{id:'fixture1',name:'Synthetic accessibility fixture',info:{website:'https://chess-results.com/tnr999999999.aspx?lan=1',location:'Synthetic venue',format:'9-round Swiss',tc:'90 min + 30 sec / move',timeZone:'Europe/Tallinn'}},rounds:[{id:'test1234',name:'Round 1',startsAt:Date.now(),ongoing:true}],status:'live',defaultRoundId:'test1234'};
+// Provider-representative human label, not a copied external game or corpus.
+export const fixtureCompactClock:StoredBroadcast={...fixtureEvent,tour:{...fixtureEvent.tour,id:'fixtureclock',name:'Synthetic compact clock',info:{...fixtureEvent.tour.info,tc:'15+10'}}};
 export const fixtureUpcoming:StoredBroadcast={...fixtureEvent,tour:{...fixtureEvent.tour,id:"fixtureup",name:"Synthetic upcoming championship"},status:"upcoming",rounds:[{id:"future123",name:"Round 1",startsAt:Date.now()+86400000,ongoing:false}],defaultRoundId:"future123"};
 export const fixtureArchive:StoredBroadcast={...fixtureEvent,tour:{...fixtureEvent.tour,id:"fixtureold",name:"Synthetic archived championship"},status:"finished",rounds:[{id:"old12345",name:"Round 1",startsAt:Date.now()-86400000,finished:true}],defaultRoundId:"old12345"};
 export const fixtureChesscomArchive:StoredBroadcast={tour:{id:"chesscom:synthetic-completed-event",name:"Synthetic completed Chess.com event",info:{tc:"180+2"},startsAt:Date.now()-172800000,endsAt:Date.now()-86400000},rounds:[],status:"finished",startsAt:Date.now()-172800000,endsAt:Date.now()-86400000};

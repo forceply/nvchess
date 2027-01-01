@@ -5,8 +5,8 @@ const record=(value:unknown):value is Record<string,unknown>=>!!value&&typeof va
 
 /** Normalize at the API boundary, never in a browser bundle or a persisted
  * migration. Historic Neon rows retain their exact original tc label. Lichess
- * broadcast tc is free text; only explicit, unambiguous units may use the
- * library's explicit-human-unit grammar, never the PGN seconds contract. */
+ * broadcast tc is human display text. Accept explicit units and the narrow
+ * conventional minutes+seconds compact label, never the PGN seconds contract. */
 export function withCanonicalTimeControl<T>(item:T):T{
  if(!record(item)||!record(item.tour)||typeof item.tour.id!=="string"||!record(item.tour.info))return item;
  const info=item.tour.info;
@@ -19,7 +19,12 @@ export function withCanonicalTimeControl<T>(item:T):T{
  // The contractual Lichess normalizer currently rejects free-form tc.
  // Admit only the narrow, explicit unit format recognized by PlyResults;
  // "/ move" labels are a display convention for increment per move.
- const text=raw.trim().replace(/\s*\/\s*move$/i,"");
+ let text=raw.trim().replace(/\s*\/\s*move$/i,"");
+ // Lichess's public broadcast overview uses chess human notation such as
+ // 15+10 / 3+2; interpret only a complete bounded two-number label, never
+ // a unitless single number or multiple/compound/staged controls.
+ const compact=/^([1-9]\d{0,2})\s*\+\s*(0|[1-9]\d{0,2})$/.exec(text);
+ if(compact&&Number(compact[1])<=180&&Number(compact[2])<=180)text=`${compact[1]} min + ${compact[2]} sec`;
  if(!/^\d+\s*(?:m|min(?:ute)?s?)\s*\+\s*\d+\s*(?:s|sec(?:ond)?s?)$/i.test(text))return item;
  const timeControl=normalizeTimeControl(text,"chess_results");
  return timeControl.state==="value"?{...item,tour:{...item.tour,info:{...info,timeControl}}}:item;
