@@ -72,13 +72,24 @@ export default function ArchivePage() {
     fetchArchive(activeQuery, page, focusFirst);
   }, [activeQuery, page, fetchArchive]);
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const query=searchTerm.trim();
-    if(page===1&&activeQuery===query){void fetchArchive(query,1,true);return;}
-    shouldFocusFirstResultRef.current = true;
+  const commitSearch=useCallback((query:string)=>{
+    // Only a changed committed query resets pagination and triggers a fetch.
+    // Keep input focus while the bounded server search updates the results.
+    if(query===activeQuery)return;
     setPage(1);
     setActiveQuery(query);
+  },[activeQuery]);
+
+  useEffect(()=>{
+    const query=searchTerm.trim();
+    if(query===activeQuery)return;
+    const timer=setTimeout(()=>commitSearch(query),350);
+    return()=>clearTimeout(timer);
+  },[searchTerm,activeQuery,commitSearch]);
+
+  const handleSearchSubmit=(e:React.FormEvent)=>{
+    e.preventDefault();
+    commitSearch(searchTerm.trim());
   };
 
   const handlePageChange = (newPage: number) => {

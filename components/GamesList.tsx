@@ -2,7 +2,7 @@ import { useContext } from "react";
 import TournamentsContext from "../context/TournamentsContext";
 import GameItem from "./GameItem";
 import Spinner from "./shared/Spinner";
-import { gameTitle } from "../utils/parsePGN";
+import { gameListIdentity } from "../lib/viewer/playerIdentity";
 import Card from "./shared/Card";
 import { useRouter } from "next/navigation";
 import { FaBackward } from "react-icons/fa";
@@ -30,6 +30,7 @@ function GamesList({
         )
       : (gamesPGN || []).map((_, i) => i);
 
+  const items=visibleIndexes.map(index=>({index,identity:gameListIdentity(gamesPGN[index])}));
   // Focus preservation: keep the selected game focused when returning
   // (browser Back), but only trust gameIndex for the current round.
   const targetIndex =
@@ -57,13 +58,12 @@ function GamesList({
       </div>
     </Card>
   ) : (
-    <div className="nv-list" role="list">
-      {visibleIndexes.map((i) => {
-        const game = gamesPGN[i];
+    <div className="nv-list nv-game-list" data-has-eco={items.some(item=>Boolean(item.identity.eco))} role="list">
+      {items.map(({index:i,identity}) => {
         return (
           <div role="listitem" key={gameIds?.[i]??i}><GameItem
             game_id={i}
-            title={gameTitle(game,false)}
+            identity={identity}
             result={roundSnapshot?.games?.[i]?.result}
             tour_id={effectiveTourId}
             round_id={effectiveRoundId}

@@ -2,20 +2,22 @@
 import { useEffect, useRef, useContext } from "react";
 import Link from "next/link";
 import {validOrigin,withBrowseOrigin} from "../lib/broadcast/navigation";
-import Card from "./shared/Card";
+import PlayerIdentity from "./PlayerIdentity";
+import {formatPlayerAriaLabel} from "../lib/viewer/nvAnnouncer";
+import {type gameListIdentity} from "../lib/viewer/playerIdentity";
 import { useParams,useSearchParams } from "next/navigation";
 import TournamentsContext from "../context/TournamentsContext";
 
 function GameItem({
   game_id,
-  title,
+  identity,
   result,
   focus,
   tour_id: tourIdProp,
   round_id: roundIdProp,
 }: {
   game_id: number;
-  title: string;
+  identity: ReturnType<typeof gameListIdentity>;
   result?: string;
   focus?: boolean;
   tour_id?: string;
@@ -51,7 +53,8 @@ function GameItem({
   const game_link = useRef<HTMLAnchorElement>(null);
   const isCurrent = gameIndex == game_id;
 
-  const linkText = `${game_id + 1}. ${title}`;
+  const resultText=result==="*"?"Unfinished":result;
+  const linkText=[`Game ${game_id+1}`,formatPlayerAriaLabel("white",identity.white),formatPlayerAriaLabel("black",identity.black),resultText&&`Result: ${resultText}`,identity.eco&&`ECO: ${identity.eco}`].filter(Boolean).join(". ");
 
   useEffect(() => {
     if (focus && game_link.current) {
@@ -66,12 +69,19 @@ function GameItem({
     <Link prefetch={false}
       ref={game_link}
       href={withBrowseOrigin(gameHref,origin,Array.isArray(params?.match_id)?params.match_id[0]:params?.match_id)}
-      className="text-display"
+      className="text-display nv-game-list-link"
+      aria-label={linkText}
       aria-current={isCurrent ? "true" : undefined}
     >
-      <Card className="card">
-        <span className="nv-card-index">{game_id+1}</span><span className="nv-card-title">{title}</span>{result&&<span className="nv-card-meta">{result==="*"?"Unfinished":result}</span>}
-      </Card>
+      <div className="nv-card nv-game-list-row">
+        <span className="nv-card-index">{game_id+1}</span>
+        <span className="nv-game-list-white"><PlayerIdentity color="white" player={identity.white} announce={false}/></span>
+        <span className="nv-game-list-black"><PlayerIdentity color="black" player={identity.black} announce={false}/></span>
+        <span className="nv-game-list-facts">
+          {resultText&&<span className="nv-game-list-result" data-unfinished={result==="*"}>{resultText}</span>}
+          {identity.eco&&<span className="nv-game-list-eco" title={`ECO ${identity.eco}`}>{identity.eco}</span>}
+        </span>
+      </div>
     </Link>
   );
 }

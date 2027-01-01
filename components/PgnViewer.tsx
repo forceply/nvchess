@@ -15,7 +15,8 @@ import {FaStepBackward,FaChevronLeft,FaSyncAlt,FaChevronRight,FaStepForward,FaVo
 import {SiLichess} from 'react-icons/si';
 import TournamentsContext from '../context/TournamentsContext';
 import {parseViewerGame,type ViewerMoveData} from '../lib/viewer/pgnParser';
-import {formatPlayerAriaLabel,type BoardColor} from '../lib/viewer/nvAnnouncer';
+import {type BoardColor} from '../lib/viewer/nvAnnouncer';
+import PlayerIdentity from './PlayerIdentity';
 import {initialWorkspace,reconcileWorkspace,inspectNode,leaveFollow,returnLive,navigate,tryPersonalMove,promotePersonal,removePersonal,exportWithPersonal,type Workspace} from '../lib/viewer/workspace';
 import useStockfish from '../hooks/useStockfish';
 import Spinner from './shared/Spinner';
@@ -168,10 +169,7 @@ export default function PgnViewer({gameIndex,spinner=true}:{gameIndex:number;spi
  const top=orientation==='white'?'black':'white';
  const status=preview?'Engine preview':active.kind==='detached'?'Detached analysis':active.kind==='personal'?'Personal variation':state.mode==='following-live'&&live?'Following live':'Reviewing game';
  const player=(color:BoardColor)=>{const p=game.players[color],value=clocks?.[color]??{status:'unavailable' as const};
-  const known=(v:string|undefined)=>{const t=v?.trim();return t&&t!=='?'&&t!=='-'?t:undefined;};
-  const name=known(p.name)??'Unknown player',title=known(p.title),team=known(p.team),rating=typeof p.rating==="number"&&Number.isFinite(p.rating)&&p.rating>0?p.rating:undefined;
-  const spoken=formatPlayerAriaLabel(color,{name,title,team,rating});
-  return <div className="nv-player-strip"><div className="nv-player-identity"><span className="nv-color-dot" data-color={color} aria-hidden="true"/><span className="sr-only">{spoken}</span><span className="nv-player-label" aria-hidden="true"><span className="nv-player-primary">{title&&<span className="nv-player-title" title={title}>{title}</span>}<span className="nv-player-name" title={name}>{name}</span></span>{(rating!==undefined||team)&&<span className="nv-player-meta">{rating!==undefined&&<span className="nv-player-rating">{rating}</span>}{team&&<span className="nv-player-team" title={team}>{team}</span>}</span>}</span></div><button type="button" className="nv-clock" data-clock-color={color} data-clock-status={value.status} aria-label={clockAnnouncement(color,value)} title={clockAnnouncement(color,value)} onClick={()=>announceClock(color)}><span className="nv-clock-time">{clockText(value)}</span></button></div>};
+  return <div className="nv-player-strip"><PlayerIdentity color={color} player={p}/><button type="button" className="nv-clock" data-clock-color={color} data-clock-status={value.status} aria-label={clockAnnouncement(color,value)} title={clockAnnouncement(color,value)} onClick={()=>announceClock(color)}><span className="nv-clock-time">{clockText(value)}</span></button></div>};
  const returnAction=live&&state.mode!=='following-live'?<button className="nv-return-live nv-game-header-action" type="button" aria-label="Return to Live" title="Return to Live" onClick={returnOfficial}><FaBroadcastTower aria-hidden="true"/></button>:null;
  const headerActions=<button type="button" className="nv-game-header-action nv-sound-toggle" aria-label={prefs.sound?'Mute board sounds':'Enable board sounds'} aria-pressed={prefs.sound} title={prefs.sound?'Sound on':'Sound off'} onClick={()=>patch({sound:!prefs.sound})}>{prefs.sound?<FaVolumeUp aria-hidden="true"/>:<FaVolumeMute aria-hidden="true"/>}</button>;
  const downloadAction=<button ref={downloadsTrigger} type="button" className="nv-board-actions-trigger" aria-label="Game downloads" title="Game downloads" aria-haspopup="menu" aria-expanded={downloads} aria-controls={downloads?"nv-board-actions":undefined} onClick={openDownloads}><FaDownload aria-hidden="true"/></button>;

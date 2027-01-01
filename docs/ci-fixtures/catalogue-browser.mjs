@@ -58,7 +58,7 @@ for(const [name,engine,width,height] of cases){
   await page.keyboard.press("/");
   await page.getByRole("searchbox").fill("completed");
   const completedSearch=page.waitForResponse(r=>r.url().includes("/api/broadcasts/archive?search=completed")&&r.status()===200);
-  await page.getByRole("button",{name:"Submit tournament search"}).click();
+  await page.getByRole("searchbox").press("Enter");
   assert.equal((await (await completedSearch).json()).totalCount,1);
   await page.getByText("Synthetic archived championship",{exact:true}).waitFor({state:"hidden"});
   await page.getByText("Synthetic completed Chess.com event",{exact:true}).waitFor();

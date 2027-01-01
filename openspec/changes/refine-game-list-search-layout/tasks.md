@@ -1,0 +1,5 @@
+- [x] Share visual player identity and parse leading game-list metadata without replay.
+- [x] Separate result and reported ECO, keep single accessible row link.
+- [x] Preserve desktop category positions where search fits; right-align footer mark.
+- [x] Run unit tests, production build, strict OpenSpec and actual browser matrix, including pixel-level navigation geometry and source-preserving game links.
+- [x] Review exact screenshots and record evidence before beta deployment.

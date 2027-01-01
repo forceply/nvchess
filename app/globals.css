@@ -440,17 +440,22 @@ a,button{touch-action:manipulation}
 .nv-navbar-search-slot{min-width:0;flex:none}
 .nv-navbar-search-slot .nv-search-toggle{border:0;background:transparent}
 .nv-navbar-search-slot .nv-search-toggle:hover{background:var(--nv-elevated)}
-.nv-browse-navbar:has(.nv-inline-search:not([hidden])){grid-template-columns:auto minmax(0,1fr)}
-.nv-browse-navbar:has(.nv-inline-search:not([hidden])) .nv-desktop-nav,.nv-browse-navbar:has(.nv-inline-search:not([hidden])) .nv-mobile-category,.nv-browse-navbar:has(.nv-inline-search:not([hidden])) .nv-brand-wordmark,.nv-browse-navbar:has(.nv-inline-search:not([hidden])) .nv-header-actions>:not(.nv-navbar-search-slot){display:none}
-.nv-browse-navbar:has(.nv-inline-search:not([hidden])) .nv-header-actions{width:100%;min-width:0}
-.nv-browse-navbar:has(.nv-inline-search:not([hidden])) .nv-navbar-search-slot{flex:1}
-.nv-navbar-search-slot .nv-inline-search:not([hidden]){display:flex;flex:1}
-.nv-navbar-search-slot .nv-inline-search input{flex:1;width:100%}
-.nv-navbar-search-slot .nv-inline-search button{flex:none;min-height:44px}
+/* Search is an out-of-flow expansion to the left of the unchanged trigger.
+   Its input can never resize the header or displace its controls. */
+.nv-navbar-search-slot .nv-browse-search{position:relative}
+.nv-navbar-search-slot .nv-inline-search:not([hidden]){display:flex;position:absolute;inset-inline-end:calc(100% + 6px);top:50%;transform:translateY(-50%);z-index:2;min-width:0}
+.nv-navbar-search-slot .nv-inline-search input{flex:1;width:100%;height:48px;min-height:48px;padding:.35rem .65rem}
+.nv-browse-navbar:has(.nv-browse-search[data-covered="1"]) .nv-desktop-nav a:last-child,
+.nv-browse-navbar:has(.nv-browse-search[data-covered="2"]) .nv-desktop-nav a:nth-last-child(-n+2),
+.nv-browse-navbar:has(.nv-browse-search[data-covered="3"]) .nv-desktop-nav a{visibility:hidden}
 @media(max-width:960px){
  .nv-browse-navbar{grid-template-columns:minmax(0,1fr) auto;gap:.2rem}
  .nv-browse-navbar .nv-desktop-nav,.nv-browse-navbar .nv-header-settings,.nv-browse-navbar .nv-brand-wordmark{display:none}
  .nv-browse-navbar .nv-menu-toggle,.nv-browse-navbar .nv-mobile-category{display:grid;place-items:center}
+ .nv-browse-navbar .nv-navbar-search-slot{order:99}
+ .nv-browse-navbar:has(.nv-browse-search[data-search-open=true]) .nv-header-leading,
+ .nv-browse-navbar:has(.nv-browse-search[data-search-open=true]) .nv-header-actions>:not(.nv-navbar-search-slot){visibility:hidden}
+ .nv-navbar-search-slot .nv-inline-search input{height:44px;min-height:44px}
  .nv-browse-navbar .nv-mobile-category{font-weight:750;font-size:clamp(1rem,4vw,1.15rem);white-space:nowrap}
 }
 @media(max-width:720px){
@@ -461,7 +466,7 @@ a,button{touch-action:manipulation}
  .nv-navbar-search-slot .nv-inline-search button{padding-inline:.55rem;font-size:1rem}
 }
 @media(max-width:360px){
- .nv-browse-navbar:not(:has(.nv-inline-search:not([hidden]))) .nv-brand{display:none}
+ .nv-browse-navbar .nv-brand{display:none}
  .nv-browse-navbar .nv-mobile-category{font-size:1rem}
 }
 
@@ -510,20 +515,6 @@ a,button{touch-action:manipulation}
 @media(max-width:1000px){.nv-about-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nv-about-preview-content{grid-template-columns:minmax(0,1fr)}.nv-about-preview-moves{grid-template-columns:repeat(2,minmax(0,1fr))}.nv-about-preview-moves>strong,.nv-about-preview-speech{grid-column:1/-1}}
 @media(max-width:720px){.nv-about-hero,.nv-about-mission,.nv-about-keyboard,.nv-about-sources{grid-template-columns:minmax(0,1fr)}.nv-about-hero{padding-block:.1rem}.nv-about-feature-grid{grid-template-columns:minmax(0,1fr)}.nv-about-actions>*{flex:1 1 100%}.nv-about-preview-content{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:.55rem}.nv-about-preview-moves{grid-template-columns:minmax(0,1fr);font-size:.95rem}.nv-about-preview-moves>div{gap:.18rem}.nv-about-keyboard .nv-keyboard-help{padding:.8rem}.nv-about-keyboard .nv-keyboard-help dl>div{align-items:flex-start;flex-direction:column;gap:.2rem}.nv-about-keyboard .nv-keyboard-help dd{max-width:100%;text-align:start}.nv-about-final{align-items:start}.nv-about-final a{width:100%}}
 @media(forced-colors:active){.nv-about-feature-icon,.nv-about-cta,.nv-about-final,.nv-about-preview-selected{border:1px solid ButtonText}}
-
-/* Keep category tabs and appearance visible during an ordinary desktop search.
-   A narrow viewport still uses the previous single-row search-focused mode. */
-@media(min-width:1000px){
- .nv-browse-navbar:has(.nv-inline-search:not([hidden])){grid-template-columns:auto minmax(0,1fr) auto}
- .nv-browse-navbar:has(.nv-inline-search:not([hidden])) .nv-desktop-nav{display:flex;justify-self:center}
- .nv-browse-navbar:has(.nv-inline-search:not([hidden])) .nv-brand-wordmark{display:inline}
- .nv-browse-navbar:has(.nv-inline-search:not([hidden])) .nv-header-actions{width:auto}
- .nv-browse-navbar:has(.nv-inline-search:not([hidden])) .nv-header-actions>:not(.nv-navbar-search-slot,.nv-menu-toggle){display:grid}
- .nv-browse-navbar:has(.nv-inline-search:not([hidden])) .nv-navbar-search-slot{flex:none}
- .nv-navbar-search-slot .nv-inline-search:not([hidden]){flex:0 1 auto}
- .nv-navbar-search-slot .nv-inline-search input{flex:none;width:clamp(8rem,14vw,18rem)}
-}
-
 
 /* Nested routes center the actual context title in the single site toolbar.
    Actual player identities, board color and clock remain aligned at all widths. */
@@ -853,3 +844,38 @@ a,button{touch-action:manipulation}
 }
 
 .nv-game-return-slot:empty{display:none}
+
+/* Shared identity, distinct from game facts, with readable names rather than
+   one concatenated string. The list keeps its full-width single-row layout. */
+.nv-game-list .nv-game-list-row{
+ display:grid;grid-template-columns:2rem minmax(0,1fr) minmax(0,1fr) 7rem;
+ gap:1rem;align-items:center;
+}
+.nv-game-list[data-has-eco=true] .nv-game-list-row{grid-template-columns:2rem minmax(0,1fr) minmax(0,1fr) 10.5rem}
+.nv-game-list .nv-player-identity{display:flex;min-width:0;overflow:visible}
+.nv-game-list .nv-player-label{flex-wrap:wrap;line-height:1.25}
+.nv-game-list .nv-player-name{white-space:normal;overflow-wrap:anywhere;overflow:visible;font-size:clamp(1.15rem,1.45vw,1.42rem)}
+.nv-game-list .nv-player-meta{font-size:1rem;flex-wrap:wrap}
+.nv-game-list .nv-player-team{white-space:normal;overflow-wrap:anywhere}
+.nv-game-list .nv-player-primary{min-width:0}
+.nv-game-list .nv-game-list-facts{display:flex;align-items:center;justify-content:flex-end;gap:.7rem}
+.nv-game-list[data-has-eco=true] .nv-game-list-facts{display:grid;grid-template-columns:minmax(0,1fr) 3.4rem;justify-items:end}
+.nv-game-list[data-has-eco=true] .nv-game-list-result{grid-column:1}
+.nv-game-list[data-has-eco=true] .nv-game-list-eco{grid-column:2}
+.nv-game-list .nv-game-list-result{font-size:1.2rem;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.nv-game-list .nv-game-list-result[data-unfinished=true]{color:var(--nv-muted);font-size:1rem;font-weight:650}
+.nv-game-list .nv-game-list-eco{display:inline-flex;align-items:center;justify-content:center;min-width:3.4rem;padding:.25rem .45rem;border:1px solid var(--nv-border);border-radius:6px;color:var(--nv-muted);background:var(--nv-elevated);font:700 .95rem/1.25 ui-monospace,SFMono-Regular,Consolas,monospace}
+@media(max-width:720px){
+ .nv-game-list .nv-game-list-row,.nv-game-list[data-has-eco=true] .nv-game-list-row{grid-template-columns:1.55rem minmax(0,1fr) auto;gap:.45rem .55rem;padding:.8rem;min-height:88px}
+ .nv-game-list .nv-card-index{grid-row:1/span 2}
+ .nv-game-list .nv-game-list-white{grid-column:2;grid-row:1}
+ .nv-game-list .nv-game-list-black{grid-column:2;grid-row:2}
+ .nv-game-list .nv-game-list-facts,.nv-game-list[data-has-eco=true] .nv-game-list-facts{display:flex;grid-column:3;grid-row:1/span 2;flex-direction:column;align-items:flex-end;gap:.25rem}
+ .nv-game-list .nv-player-label{flex-direction:row;align-items:center;justify-content:flex-start;gap:.15rem .35rem}
+ .nv-game-list .nv-player-name{font-size:1.08rem}
+ .nv-game-list .nv-player-meta{font-size:.9rem}
+ .nv-game-list .nv-game-list-result{font-size:1.05rem}
+ .nv-game-list .nv-game-list-result[data-unfinished=true]{font-size:.85rem}
+ .nv-game-list .nv-game-list-eco{font-size:.87rem;min-width:2.8rem;padding:.2rem .35rem}
+}
+.nv-footer .nv-footer-brand{margin-inline-start:auto}
