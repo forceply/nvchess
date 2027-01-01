@@ -78,7 +78,7 @@ for(const [name,engine,width,height,mobile] of cases){
  await assertAligned();if(mobile){await p.getByRole('button',{name:'Open navigation'}).click();await wait(p.getByRole('dialog',{name:'Navigation'}));assert(await p.getByRole('dialog',{name:'Navigation'}).getByRole('button',{name:'High contrast'}).isVisible());await p.getByRole('button',{name:'Keyboard shortcuts',exact:true}).click();await wait(p.getByRole('dialog',{name:'About and keyboard shortcuts'}));await p.keyboard.press('Escape');assert.match(await p.evaluate(()=>document.activeElement?.getAttribute('aria-label')??''),/Replay controls/);}await p.getByRole('button',{name:'Flip board'}).click();await assertAligned();await p.getByRole('button',{name:'Flip board'}).click();await assertAligned();
  await p.screenshot({path:'test-results/nvchess/'+name+'-finished.png',fullPage:true});if(name==='local-owner'||name==='chromium-owner'){await p.emulateMedia({colorScheme:'dark'});await p.screenshot({path:'test-results/nvchess/'+name+'-dark.png',fullPage:true});await p.emulateMedia({colorScheme:'light'});}
  await p.getByRole('button',{name:'Game downloads',exact:true}).click();await wait(p.getByRole('menu',{name:'Game downloads'}));await p.keyboard.press('Escape');assert.equal(await p.evaluate(()=>document.activeElement?.getAttribute('aria-label')),'Game downloads');await p.keyboard.press('ArrowRight');await wait(p.getByRole('gridcell',{name:/D5.*black pawn/i}));
- await p.getByRole('button',{name:'Notation',exact:true}).click();await p.keyboard.press('ArrowRight');await p.keyboard.press('Backspace');assert.match(await p.evaluate(()=>document.activeElement?.getAttribute('aria-label')??''),/Replay controls/);
+ if(mobile)await p.getByRole('button',{name:'Moves',exact:true}).click();await p.getByRole('button',{name:'Notation',exact:true}).click();await p.keyboard.press('ArrowRight');await p.keyboard.press('Backspace');assert.match(await p.evaluate(()=>document.activeElement?.getAttribute('aria-label')??''),/Replay controls/);
  if(!mobile){await p.setViewportSize({width:Math.floor(width/2),height:Math.floor(height/2)});await noOverflow();await p.screenshot({path:'test-results/nvchess/'+name+'-zoom2x.png',fullPage:true});await p.setViewportSize({width,height});}
 
  await p.getByRole('link',{name:'Back to round'}).click();await wait(p.getByText(/Zoë Example/));
@@ -89,7 +89,7 @@ for(const [name,engine,width,height,mobile] of cases){
  await wait(p.getByRole('gridcell',{name:/D2.*white pawn/i}));
  assert.equal(await p.getByRole('gridcell',{name:/\b(?:white|black) (?:pawn|knight|bishop|rook|queen|king)\b/i}).count(),32,'initial occupied squares');
  await p.waitForFunction(()=>{const pieces=Array.from(document.querySelectorAll('.nv-board-surface img'));return pieces.length>=32&&pieces.every(img=>img.complete&&img.naturalWidth>0&&img.src.startsWith('data:image/'));},{},{timeout:15000});
- await p.getByRole('button',{name:'Explore board',exact:true}).click();
+ if(mobile)await p.getByRole('button',{name:'Moves',exact:true}).click();await p.getByRole('button',{name:'Explore board',exact:true}).click();
  assert.equal(await p.evaluate(()=>document.activeElement?.getAttribute('role')),'gridcell');
  await p.keyboard.press('ArrowRight');await p.keyboard.press('Backspace');assert.match(await p.evaluate(()=>document.activeElement?.getAttribute('aria-label')??''),/Replay controls/);
  await p.keyboard.press('ArrowRight');await wait(p.locator('button[data-node][aria-current=true]'));

@@ -1116,7 +1116,10 @@ a,button{touch-action:manipulation}
  .nv-header[data-game-route=true] .nv-header-actions{grid-row:1;grid-column:3}
  .nv-header[data-game-route=true] .nv-game-header-identity{grid-row:1;grid-column:2;flex-direction:column;gap:1px;overflow:hidden}
  .nv-header[data-game-route=true] .nv-game-nav{grid-row:2;grid-column:1/-1;justify-self:center}
- .nv-game-picker{inset:auto 0 0;transform:none;width:100%;max-width:none;max-height:78dvh;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -10px 30px #0004}
+ .nv-game-picker{inset:auto 0 0;transform:none;width:100%;height:fit-content;max-width:none;max-height:78dvh;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -10px 30px #0004}
+ .nv-game-picker[open]{display:flex;flex-direction:column}
+ .nv-game-picker-head{flex:none}
+ .nv-game-picker-list{flex:0 1 auto}
  .nv-game-picker-list a{min-height:68px}
 }
 @media(prefers-reduced-motion:no-preference){
