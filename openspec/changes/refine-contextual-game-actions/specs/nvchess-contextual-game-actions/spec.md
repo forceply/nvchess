@@ -17,12 +17,13 @@ General Settings and game Sound SHALL use the same persisted preference. Setting
 - **AND** malicious or external return URLs are rejected.
 
 ### Requirement: Evidence-bound clocks
-The game SHALL show fixed aligned per-color clock values derived only from explicit PGN clock samples or exact matching qualified Chess.com provider snapshot. Missing, historical, stale, personal and latest report evidence SHALL be discernible. It SHALL never invent initial time or a running countdown, alter official PGN, or announce on a timer.
+The game SHALL show fixed aligned per-color clock values derived only from explicit PGN clock samples or exact matching qualified Chess.com provider snapshot. Missing, historical, stale, personal and latest report evidence SHALL be conveyed by accessible names/tooltips and on-demand announcements. It SHALL never invent initial time or a running countdown, alter official PGN, or announce on a timer.
 
 #### Scenario: Inspect historical and current clock values
 - **WHEN** a visitor watches current official moves or navigates earlier/personal positions
 - **THEN** each color clock SHALL show matching observed evidence with provenance or unavailable
-- **AND** the orientation SHALL remain aligned
+- **AND** the orientation SHALL remain aligned and visible clock content SHALL be numeric time or an em dash only
+- **AND** stale reports SHALL retain a non-text dashed outline, without repeating provenance text
 - **AND** the visitor can announce White with [, Black with ], both with backslash.
 
 ### Requirement: Bounded replay and square exploration

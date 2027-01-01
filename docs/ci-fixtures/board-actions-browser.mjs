@@ -34,7 +34,7 @@ for(const [name,width,height,mobile] of [["desktop",1440,900,false],["mobile",39
  const source=page.getByRole("link",{name:"Open original broadcast on Lichess"});await wait(source);assert.equal(await source.locator("svg").count(),2);
  assert.equal(await source.getAttribute("href"),"https://lichess.org/broadcast/fixture/round/test1234/game0002");if(mobile)await page.getByRole("button",{name:"Moves",exact:true}).click();
  const white=scope.locator('[data-clock-color="white"]'),black=scope.locator('[data-clock-color="black"]');
- assert.equal(await white.locator(".nv-clock-time").innerText(),"—");assert.equal(await black.locator(".nv-clock-time").innerText(),"—");
+ assert.equal(await white.innerText(),"—");assert.equal(await black.innerText(),"—");assert.match(await white.getAttribute("aria-label"),/not reported/);assert.match(await black.getAttribute("aria-label"),/not reported/);
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"no horizontal overflow");
  await page.screenshot({path:out+"/"+name+"-board.png",fullPage:true});
  await open();assert.equal(await trigger.getAttribute("aria-expanded"),"true");const popup=await menu.boundingBox();
@@ -80,6 +80,7 @@ for(const [name,width,height,mobile] of [["desktop",1440,900,false],["mobile",39
  await page.goto(base+"/settings?returnTo="+encodeURIComponent("https://example.invalid/"));await wait(page.getByRole("link",{name:"Back to broadcasts"}));
  await page.goto(base+"/live/fixture1/test1234?from=archive");const live=page.getByRole("link").filter({hasText:/Zoë Example/});await wait(live);await live.click();await wait(silent());await wait(white);
  await page.waitForFunction(()=>document.querySelector('[data-clock-color="white"] .nv-clock-time')?.textContent==="04:52"&&document.querySelector('[data-clock-color="black"] .nv-clock-time')?.textContent==="04:55");
+ assert.equal(await white.innerText(),"04:52");assert.equal(await black.innerText(),"04:55");assert.match(await white.getAttribute("aria-label"),/latest provider report|stale provider report/);assert.match(await black.getAttribute("aria-label"),/last earlier move report|stale provider report/);assert.equal(await scope.locator(".nv-clock-caption").count(),0);
  const boxes=[await white.boundingBox(),await black.boundingBox()];assert(Math.abs(boxes[0].x+boxes[0].width-boxes[1].x-boxes[1].width)<2,"aligned clock right edges");
  await page.screenshot({path:out+"/"+name+"-live.png",fullPage:true});
  await page.getByRole("button",{name:"Flip board"}).click();assert((await white.boundingBox()).y<(await black.boundingBox()).y,"clock order follows orientation");await page.getByRole("button",{name:"Flip board"}).click();
@@ -87,8 +88,18 @@ for(const [name,width,height,mobile] of [["desktop",1440,900,false],["mobile",39
  await page.keyboard.press("]");await wait(page.locator("#nv-clock-announcement").filter({hasText:/Black clock/}));
  await page.keyboard.press("\\");await wait(page.locator("#nv-clock-announcement").filter({hasText:/White clock.*Black clock/}));
  await page.waitForTimeout(1000);assert.equal(await white.locator(".nv-clock-time").innerText(),"04:52");
- await page.keyboard.press("ArrowUp");assert.equal(await white.locator(".nv-clock-time").innerText(),"—");assert.equal(await black.locator(".nv-clock-time").innerText(),"—");
- await page.keyboard.press("ArrowRight");assert.equal(await white.locator(".nv-clock-time").innerText(),"04:58");await wait(page.getByRole("button",{name:"Return to Live"}));assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"no horizontal overflow while behind");await page.screenshot({path:out+"/"+name+"-behind.png",fullPage:true});await page.getByRole("button",{name:"Return to Live"}).click();await page.waitForFunction(()=>document.querySelector('[data-clock-color="white"] .nv-clock-time')?.textContent==="04:52");
+ await page.keyboard.press("ArrowUp");assert.equal(await white.innerText(),"—");assert.equal(await black.innerText(),"—");assert.match(await white.getAttribute("aria-label"),/not reported/);assert.match(await black.getAttribute("aria-label"),/not reported/);
+ await page.keyboard.press("ArrowRight");assert.equal(await white.innerText(),"04:58");assert.equal(await black.innerText(),"—");assert.match(await white.getAttribute("aria-label"),/recorded at viewed position/);assert.match(await black.getAttribute("aria-label"),/not reported/);const rec=await white.boundingBox();assert.equal(rec.width,boxes[0].width);assert.equal(rec.height,boxes[0].height);await wait(page.getByRole("button",{name:"Return to Live"}));assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"no horizontal overflow while behind");await page.screenshot({path:out+"/"+name+"-behind.png",fullPage:true});await page.getByRole("button",{name:"Return to Live"}).click();await page.waitForFunction(()=>document.querySelector('[data-clock-color="white"] .nv-clock-time')?.textContent==="04:52");
+ // Simulate a stale copy of the authored localhost provider fixture: only
+ // non-text outline changes; observed value and accessible status remain.
+ await page.route("**/api/broadcasts/round-data/test1234",async route=>{
+  const response=await route.fetch();const data=await response.json();await route.fulfill({response,json:{...data,stale:true}});
+ });
+ await page.reload();await page.waitForFunction(()=>document.querySelector('[data-clock-color="white"]')?.getAttribute("data-clock-status")==="stale");
+ assert.equal(await white.innerText(),"04:52");assert.equal(await black.innerText(),"04:55");assert.match(await white.getAttribute("aria-label"),/stale provider report/);
+ assert.equal(await white.evaluate(el=>getComputedStyle(el).borderTopStyle),"dashed");assert.equal(await black.evaluate(el=>getComputedStyle(el).borderTopStyle),"dashed");
+ const stale=await white.boundingBox();assert.equal(stale.width,boxes[0].width);assert.equal(stale.height,boxes[0].height);
+ await page.screenshot({path:out+"/"+name+"-stale.png",fullPage:true});
  assert.deepEqual(errors,[],"uncaught page errors");
  results.push({name,popup,triggerBox,axe,glides,clockBoxes:boxes,returnTo:href});console.log(name+" PASS");
  }finally{await browser.close()}
