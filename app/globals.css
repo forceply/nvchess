@@ -879,3 +879,49 @@ a,button{touch-action:manipulation}
  .nv-game-list .nv-game-list-eco{font-size:.87rem;min-width:2.8rem;padding:.2rem .35rem}
 }
 .nv-footer .nv-footer-brand{margin-inline-start:auto}
+
+/* Color identifies the clock's player even if orientation or app theme
+   changes. Muted states retain readable contrast; the inset indicator never
+   changes dimensions and means side to move, not a running timer. */
+.nv-player-strip .nv-clock[data-clock-color=white]{
+ background:#ece8df;color:#45423d;border-color:#827d73;
+}
+.nv-player-strip .nv-clock[data-clock-color=black]{
+ background:#403e39;color:#f0ede7;border-color:#827d73;
+}
+.nv-player-strip .nv-clock[data-clock-color=white][data-clock-emphasis=live-turn]{
+ background:#fffefa;color:#171716;border-color:#171716;box-shadow:inset 0 0 0 2px currentColor;
+}
+.nv-player-strip .nv-clock[data-clock-color=black][data-clock-emphasis=live-turn]{
+ background:#181817;color:#fff;border-color:#fff;box-shadow:inset 0 0 0 2px currentColor;
+}
+.nv-player-strip .nv-clock[data-clock-emphasis=viewed-turn]{box-shadow:inset 0 0 0 1px currentColor}
+.nv-player-strip .nv-clock:hover{filter:brightness(1.04)}
+.nv-player-strip .nv-clock{transition:background-color .14s,color .14s,border-color .14s,box-shadow .14s}
+:root[data-contrast=high] .nv-player-strip .nv-clock[data-clock-color=white]{background:#fff;color:#000;border-color:#000}
+:root[data-contrast=high] .nv-player-strip .nv-clock[data-clock-color=black]{background:#000;color:#fff;border-color:#fff}
+@media(prefers-reduced-motion:reduce){.nv-player-strip .nv-clock{transition:none}}
+@media(forced-colors:active){
+ .nv-player-strip .nv-clock[data-clock-color]{forced-color-adjust:none}
+ .nv-player-strip .nv-clock[data-clock-emphasis=live-turn]{outline:2px solid Highlight;outline-offset:1px}
+ .nv-player-strip .nv-clock:focus-visible{outline:3px solid Highlight;outline-offset:3px}
+}
+
+.nv-archive-toolbar{display:flex;justify-content:flex-end;align-items:center;margin-bottom:.65rem}
+.nv-page-size{display:flex;align-items:center;gap:.55rem;font-size:1.05rem;font-weight:700}
+.nv-page-size select{min-height:44px;min-width:5rem;padding:.35rem .65rem;border:1px solid var(--nv-border);border-radius:8px;background:var(--nv-surface);color:var(--nv-text);font:inherit}
+.nv-archive-pagination{display:flex;justify-content:center;align-items:center;gap:.35rem;margin-block:1.25rem;min-width:0}
+.nv-pagination-numbers{list-style:none;display:flex;align-items:center;gap:.35rem;margin:0;padding:0}
+.nv-pagination-numbers li{display:flex;align-items:center}
+.nv-archive-pagination a,.nv-pagination-current,.nv-page-boundary{display:inline-grid;place-items:center;min-width:44px;min-height:44px;padding:.3rem .55rem;border:1px solid var(--nv-border);border-radius:8px;background:var(--nv-surface);color:var(--nv-text);font-size:1.05rem;font-weight:750;font-variant-numeric:tabular-nums;line-height:1}
+.nv-archive-pagination a:hover{background:var(--nv-selected)}
+.nv-pagination-current{background:var(--nv-accent);color:var(--nv-on);border-color:var(--nv-accent)}
+.nv-page-boundary{border-color:var(--nv-subtle);color:var(--nv-muted);opacity:.55}
+.nv-pagination-gap{padding-inline:.12rem;color:var(--nv-muted);font-weight:700}
+.nv-pagination-compact{display:none}
+@media(max-width:720px){
+ .nv-archive-pagination,.nv-pagination-numbers{gap:.2rem}
+ .nv-pagination-wide{display:none}.nv-pagination-compact{display:flex}
+ .nv-archive-pagination a,.nv-pagination-current,.nv-page-boundary{padding:.25rem;font-size:1rem}
+ .nv-pagination-gap{padding:0}
+}

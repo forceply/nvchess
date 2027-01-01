@@ -100,7 +100,8 @@ describe("server-only clock projection, no schema migration or browser parser",(
  }
  it("preserves conflicting alternate clock metadata without coercing either",()=>{const previous=room("180");const conflicting={...previous,tour:{...previous.tour,info:{tc:"180",tcAlternate:"300"}}};const canonical=withCanonicalTimeControl(conflicting);expect(canonical.tour.info).toMatchObject({tc:"180",tcAlternate:"300",timeControl:{state:"unknown"}});expect(mergeTournamentMetadata(conflicting,room("300")).tour.info).toEqual({tc:"300"});expect(chesscomTournamentMetadata({timeControls:"180"}).info).toEqual({tc:"180"});});
  it("does not guess Lichess numeric labels or mutate historical rows",()=>{
-  expect(withCanonicalTimeControl(event)).toBe(event);
+  expect(withCanonicalTimeControl(event).tour.info).toMatchObject({tc:"90 min + 30 sec / move",timeControl:{state:"value",value:{stages:[{initial_seconds:5400,increment_seconds:30,moves:null}]}}});
+  const numeric={...event,tour:{...event.tour,info:{tc:"15+10"}}};expect(withCanonicalTimeControl(numeric)).toBe(numeric);
   expect(tournamentPresentation(event).timeControl).toBe("90 min + 30 sec / move");
  });
  it("labels inferred observed schedule count as published rather than total",()=>{

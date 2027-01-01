@@ -1,3 +1,4 @@
+import {archiveApiPagination} from "@/lib/broadcast/archive-pagination";
 import {withCanonicalTimeControl} from "@/lib/broadcast/time-control.server";
 import {fixtureMode,fixtureArchive,fixtureChesscomArchive} from "@/lib/broadcast/synthetic-ci";
 import { NextResponse } from "next/server";
@@ -13,12 +14,8 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
-  const rawPage = Number.parseInt(params.get("page") || "1", 10);
-  const rawLimit = Number.parseInt(params.get("limit") || "20", 10);
-  const limit = Number.isFinite(rawLimit) ? Math.min(100, Math.max(1, rawLimit)) : 20;
-  const page = Number.isSafeInteger(rawPage) ? Math.max(1, Math.min(rawPage,Math.floor(Number.MAX_SAFE_INTEGER/limit))) : 1;
+  const {page,limit,offset}=archiveApiPagination(params);
   const term = (params.get("search") || "").trim().toLowerCase();
-  const offset = (page - 1) * limit;
   const response = (items: unknown[], totalCount: number, source: string,coverage?:unknown) =>
     NextResponse.json({items:items.map(withCanonicalTimeControl),page,limit,totalCount,totalPages:Math.max(1,Math.ceil(totalCount/limit)),source,...(coverage?{coverage}:{})}, { headers: { "Cache-Control": "no-store" } });
 

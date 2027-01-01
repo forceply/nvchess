@@ -1,7 +1,8 @@
 import {describe,it,expect,jest} from "@jest/globals";
 import {clockMillisecondsToSeconds,chesscomProviderClock,clockForRecord} from "../broadcast/provider-clocks";
-import {displayedClock,clockText,clockAnnouncement,CLOCK_SHORTCUTS} from "../viewer/clockDisplay";
+import {displayedClock,clockText,clockAnnouncement,clockEmphasis,CLOCK_SHORTCUTS} from "../viewer/clockDisplay";
 import {originalBroadcastSource} from "../broadcast/original-source";
+import {gameClockControl,initialClockControl,tournamentInitialClock} from "../viewer/initialClock";
 import {parseViewerGame,parseViewerComments} from "../viewer/pgnParser";
 jest.unstable_mockModule("server-only",()=>({}),{virtual:true});
 const {normalizeRoundPgn}=await import("../broadcast/round-snapshot.server");
@@ -31,6 +32,44 @@ describe("authoritative clocks never invent elapsed time",()=>{
    expect(displayedClock({...base,kind:"personal"},"white")).toEqual({status:"analysis"});
    expect(displayedClock({...base,preview:true},"white")).toEqual({status:"analysis"});
    expect(displayedClock({...base,samples:{},providerClock:undefined},"white")).toEqual({status:"unavailable"});
+ });
+ it("admits only valid initial seconds and only before any official moves",()=>{
+  const tournament={state:"value",value:{stages:[{initial_seconds:900,increment_seconds:10,moves:null}],compact:"15+10"}};
+  expect(tournamentInitialClock(tournament)).toBe(900);
+  expect(tournamentInitialClock({state:"unknown"})).toBeUndefined();
+  expect(tournamentInitialClock({state:"value",value:{stages:[{initial_seconds:Infinity}]}})).toBeUndefined();
+  expect(gameClockControl("40/7200:3600+30")).toEqual({state:"known",value:{initial:7200,increment:0}});
+  for(const bad of ["15 min + 10 sec","900+bad","900x","0","-","?+1","900:bad","900:300","900+-1","99999999999999"])expect(gameClockControl(bad).state).toBe("unsupported");
+  expect(initialClockControl(gameClockControl("300+2"),tournament)).toEqual({seconds:300,source:"game"});
+  expect(initialClockControl(gameClockControl("?"),tournament)).toEqual({seconds:900,source:"tournament"});
+  expect(initialClockControl(gameClockControl("300x"),tournament)).toBeUndefined();
+  const initial={...base,ply:0,samples:{},noOfficialMoves:true,initialControl:{seconds:900,source:"tournament" as const}};
+  expect(displayedClock(initial,"white")).toEqual({seconds:900,status:"initial",initialSource:"tournament"});
+  expect(clockText(displayedClock(initial,"black"))).toBe("15:00");
+  expect(clockAnnouncement("white",displayedClock(initial,"white"))).toContain("initial tournament time control, not a running clock");
+  expect(displayedClock({...initial,noOfficialMoves:false},"white")).toEqual({status:"unavailable"});
+  expect(displayedClock({...initial,ply:1},"white")).toEqual({status:"unavailable"});
+  expect(displayedClock({...initial,snapshotStale:true},"white")).toEqual({status:"unavailable"});
+  expect(displayedClock({...initial,providerClock:sidecar},"white")).toEqual({seconds:298.5,status:"reported"});
+  expect(displayedClock({...initial,samples:{white:{seconds:299,reportedAtPly:0}}},"white")).toEqual({seconds:299,status:"reported"});
+ });
+ it("distinguishes color emphasis from ticking and terminal or historical position",()=>{
+  const reported={seconds:290,status:"reported" as const},recorded={seconds:290,status:"recorded" as const};
+  expect(clockEmphasis(base,"black",reported)).toBe("live-turn");
+  expect(clockEmphasis(base,"white",reported)).toBe("neutral");
+  expect(clockEmphasis({...base,noOfficialMoves:true},"black",reported)).toBe("neutral");
+  expect(clockEmphasis({...base,following:false,latest:false},"black",recorded)).toBe("viewed-turn");
+  expect(clockEmphasis({...base,following:false,live:false},"black",recorded)).toBe("neutral");
+  expect(clockEmphasis({...base,snapshotStale:true},"black",reported)).toBe("neutral");
+  expect(clockEmphasis(base,"black",{seconds:290,status:"stale"})).toBe("neutral");
+  expect(clockAnnouncement("black",reported,"live-turn")).toContain("to move at latest reported position");
+ });
+ it("does not call a malformed or already started PGN an empty scheduled game",()=>{
+  const raw='[White "A"]\n[Black "B"]\n[Result "*"]\n[TimeControl "900+10"]\n\n';
+  expect(parseViewerGame(raw+"*").noOfficialMoves).toBe(true);
+  expect(parseViewerGame(raw+"1. e4 *").noOfficialMoves).toBe(false);
+  expect(parseViewerGame(raw+"1. e5 *").noOfficialMoves).toBe(false);
+  expect(parseViewerGame(raw+"*").metadata.gameClockControl).toEqual({state:"known",value:{initial:900,increment:10}});
  });
  it("uses explicit move tags with precise provenance and rejects malformed times",()=>{
    const raw='[Event "clock fixture"]\n[White "A"]\n[Black "B"]\n[Result "*"]\n[TimeControl "300+0"]\n\n1. e4 {[%clk 0:04:58.5]} e5 {[%clk 04:55]} 2. Nf3 *';

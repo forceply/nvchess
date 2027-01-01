@@ -9,7 +9,7 @@ import {availableBoardThemes} from '../lib/viewer/boardThemes';
 import {colorOf,pieceTypeOf,isEmptyCell} from 'gigaboard/core';
 import {useGamePreferences} from './hooks/useGamePreferences';
 import {boardSquareSpeech,pieceSpeech,preferredMoveAnnouncement,preferenceBoardDescription,pvSpeech} from '../lib/viewer/preferenceSpeech';
-import {Chess} from 'gigachess/chessjs';
+import {Chess,INITIAL_FEN} from 'gigachess/chessjs';
 import {unpackMove} from 'gigachess/core';
 import {FaStepBackward,FaChevronLeft,FaSyncAlt,FaChevronRight,FaStepForward,FaVolumeUp,FaVolumeMute,FaBroadcastTower,FaDownload,FaList,FaChessBoard,FaInfoCircle,FaCopy,FaExternalLinkAlt,FaChessPawn} from 'react-icons/fa';
 import {SiLichess} from 'react-icons/si';
@@ -18,12 +18,13 @@ import {parseViewerGame,type ViewerMoveData} from '../lib/viewer/pgnParser';
 import {type BoardColor} from '../lib/viewer/nvAnnouncer';
 import PlayerIdentity from './PlayerIdentity';
 import {initialWorkspace,reconcileWorkspace,inspectNode,leaveFollow,returnLive,navigate,tryPersonalMove,promotePersonal,removePersonal,exportWithPersonal,type Workspace} from '../lib/viewer/workspace';
+import {initialClockControl} from '../lib/viewer/initialClock';
 import useStockfish from '../hooks/useStockfish';
 import Spinner from './shared/Spinner';
 import ScoreSheet from './ScoreSheet';
 import {useTypedMove} from './hooks/useTypedMove';
 import {originalBroadcastSource} from '../lib/broadcast/original-source';
-import {clockAnnouncement,clockText,displayedClock,CLOCK_SHORTCUTS} from '../lib/viewer/clockDisplay';
+import {clockAnnouncement,clockText,displayedClock,clockEmphasis,CLOCK_SHORTCUTS} from '../lib/viewer/clockDisplay';
 import {adjacentPositionTransition,NV_BOARD_ANIMATION_MS,NV_RAPID_REPLAY_MS,type ReplayPosition} from '../lib/viewer/positionTransition';
 
 type Direction='first'|'prev'|'next'|'last';
@@ -34,7 +35,7 @@ const editor=(e:KeyboardEvent)=>modified(e.nativeEvent)||editing(e.target);
 const icon=(label:string,body:ReactNode,onClick:()=>void,disabled=false)=><button type="button" className="nv-control" title={label} aria-label={label} onClick={onClick} disabled={disabled}>{body}</button>;
 function download(text:string,name:string){const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 export default function PgnViewer({gameIndex,spinner=true}:{gameIndex:number;spinner?:boolean}){
- const {gamesPGN,gameIds,curRound,streaming,roundSnapshot,roundError}=useContext(TournamentsContext);
+ const {gamesPGN,gameIds,curRound,streaming,roundSnapshot,roundError,tournaments}=useContext(TournamentsContext);
  const pgn=gamesPGN?.[gameIndex]??'',gameKey=`${curRound}:${gameIds?.[gameIndex]??gameIndex}`;
  const game=useMemo(()=>pgn?parseViewerGame(pgn,roundSnapshot?.provider==='chess.com'?false:'https://lichess.org'):null,[pgn,roundSnapshot?.provider]);
  const live=Boolean(streaming&&roundSnapshot?.games?.[gameIndex]?.result==='*');
@@ -73,13 +74,18 @@ export default function PgnViewer({gameIndex,spinner=true}:{gameIndex:number;spi
   const deadlines=[observed,sidecarObserved].filter(Number.isFinite).map(t=>t+windowMs+1).filter(t=>t>now);
   if(!live||!deadlines.length)return;const timers=deadlines.map(t=>setTimeout(()=>setClockNow(Date.now()),Math.min(t-now,windowMs+5000)));return()=>timers.forEach(clearTimeout);
  },[roundSnapshot?.observedAt,roundSnapshot?.provider,gameRecord?.clock?.observedAt,live,roundError]);
+ const selectedTourId=decodeURIComponent(pathname.split('/').filter(Boolean)[1]||'');
+ const selectedTournament=tournaments?.find(item=>item?.tour?.id===selectedTourId);
+ const initialControl=game?initialClockControl(game.metadata.gameClockControl,selectedTournament?.tour?.info?.timeControl):undefined;
+ const noOfficialMoves=!!game?.noOfficialMoves&&game.initial.fen===INITIAL_FEN&&gameRecord?.result==='*';
  const clockInput=active&&state?{fen:active.fen,ply:active.ply,samples:active.data.clockSamples,kind:active.kind,preview:!!preview,live,
-  following:state.mode==='following-live',latest:state.current===state.latest,providerClock:gameRecord?.clock,snapshotObservedAt:roundSnapshot?.observedAt,
+  following:state.mode==='following-live',latest:state.current===state.latest,noOfficialMoves,initialControl,providerClock:gameRecord?.clock,snapshotObservedAt:roundSnapshot?.observedAt,
   snapshotStale:!!roundSnapshot?.stale||!!roundError,provider:roundSnapshot?.provider,now:clockNow}:null;
  const clocks=clockInput?{white:displayedClock(clockInput,'white'),black:displayedClock(clockInput,'black')}:null;
- const announceClock=useCallback((color:BoardColor|'both')=>{if(!clocks)return;const text=color==='both'?clockAnnouncement('white',clocks.white)+'. '+clockAnnouncement('black',clocks.black):clockAnnouncement(color,clocks[color]);
+ const clockStyles=clockInput&&clocks?{white:clockEmphasis(clockInput,"white",clocks.white),black:clockEmphasis(clockInput,"black",clocks.black)}:null;
+ const announceClock=useCallback((color:BoardColor|'both')=>{if(!clocks)return;const text=color==='both'?clockAnnouncement('white',clocks.white,clockStyles?.white)+'. '+clockAnnouncement('black',clocks.black,clockStyles?.black):clockAnnouncement(color,clocks[color],clockStyles?.[color]);
   if(clockAnnouncementTimer.current)clearTimeout(clockAnnouncementTimer.current);setClockSpeech('');clockAnnouncementTimer.current=setTimeout(()=>setClockSpeech(text),0);
- },[clocks?.white.seconds,clocks?.white.status,clocks?.black.seconds,clocks?.black.status]);
+ },[clocks?.white.seconds,clocks?.white.status,clocks?.white.initialSource,clocks?.black.seconds,clocks?.black.status,clocks?.black.initialSource,clockStyles?.white,clockStyles?.black]);
 
  const previousPosition=useRef<ReplayPosition|null>(null),skipTransition=useRef(false),lastReplayStep=useRef(-Infinity);
  const renderedPosition:ReplayPosition|null=active&&fen?{gameKey,id:active.id,parent:active.parent,uci:active.uci,fen,orientation,preview:!!preview}:null;
@@ -169,7 +175,7 @@ export default function PgnViewer({gameIndex,spinner=true}:{gameIndex:number;spi
  const top=orientation==='white'?'black':'white';
  const status=preview?'Engine preview':active.kind==='detached'?'Detached analysis':active.kind==='personal'?'Personal variation':state.mode==='following-live'&&live?'Following live':'Reviewing game';
  const player=(color:BoardColor)=>{const p=game.players[color],value=clocks?.[color]??{status:'unavailable' as const};
-  return <div className="nv-player-strip"><PlayerIdentity color={color} player={p}/><button type="button" className="nv-clock" data-clock-color={color} data-clock-status={value.status} aria-label={clockAnnouncement(color,value)} title={clockAnnouncement(color,value)} onClick={()=>announceClock(color)}><span className="nv-clock-time">{clockText(value)}</span></button></div>};
+  return <div className="nv-player-strip"><PlayerIdentity color={color} player={p}/><button type="button" className="nv-clock" data-clock-color={color} data-clock-status={value.status} data-clock-emphasis={clockStyles?.[color]??"neutral"} aria-label={clockAnnouncement(color,value,clockStyles?.[color])} title={clockAnnouncement(color,value,clockStyles?.[color])} onClick={()=>announceClock(color)}><span className="nv-clock-time">{clockText(value)}</span></button></div>};
  const returnAction=live&&state.mode!=='following-live'?<button className="nv-return-live nv-game-header-action" type="button" aria-label="Return to Live" title="Return to Live" onClick={returnOfficial}><FaBroadcastTower aria-hidden="true"/></button>:null;
  const headerActions=<button type="button" className="nv-game-header-action nv-sound-toggle" aria-label={prefs.sound?'Mute board sounds':'Enable board sounds'} aria-pressed={prefs.sound} title={prefs.sound?'Sound on':'Sound off'} onClick={()=>patch({sound:!prefs.sound})}>{prefs.sound?<FaVolumeUp aria-hidden="true"/>:<FaVolumeMute aria-hidden="true"/>}</button>;
  const downloadAction=<button ref={downloadsTrigger} type="button" className="nv-board-actions-trigger" aria-label="Game downloads" title="Game downloads" aria-haspopup="menu" aria-expanded={downloads} aria-controls={downloads?"nv-board-actions":undefined} onClick={openDownloads}><FaDownload aria-hidden="true"/></button>;

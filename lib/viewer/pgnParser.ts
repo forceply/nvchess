@@ -1,6 +1,7 @@
 import { Chess, INITIAL_FEN } from "gigachess/chessjs";
 import { parsePgn, type PgnMove } from "gigachess/pgn";
 import type { BoardColor, PlayerInfo } from "./nvAnnouncer";
+import {gameClockControl,type GameClockControl} from "./initialClock";
 
 export interface Clocks {
   white?: number;
@@ -55,6 +56,7 @@ export interface ViewerMoveNode {
 export interface ViewerMetadata {
   externalLink?: string;
   isLichess: boolean;
+  gameClockControl: GameClockControl;
   timeControl?: {
     initial: number;
     increment: number;
@@ -65,6 +67,8 @@ export interface ViewerGame {
   initial: ViewerInitialData;
   rootChildren: ViewerMoveNode[];
   mainline: ViewerMoveNode[];
+  /** True only when the actual PGN parsed successfully and contained no moves. */
+  noOfficialMoves: boolean;
   nodeByPath: Map<string, ViewerMoveNode>;
   players: {
     white: PlayerInfo;
@@ -276,22 +280,12 @@ function makeMetadata(
   lichess: string | false
 ): ViewerMetadata {
   const site = headers.get("gameurl")??headers.get("site");
-  const tcs = headers
-    .get("timecontrol")
-    ?.split("+")
-    .map((x) => parseInt(x, 10));
-  const timeControl =
-    tcs && Number.isFinite(tcs[0]) && tcs[0] > 0
-      ? {
-          initial: tcs[0],
-          increment: Number.isFinite(tcs[1]) ? tcs[1] : 0,
-        }
-      : undefined;
-
+  const clockControl=gameClockControl(headers.get("timecontrol"));
+  const timeControl=clockControl.state==="known"?clockControl.value:undefined;
   return {
     externalLink: site && /^https?:\/\//i.test(site) ? site : undefined,
     isLichess: Boolean(lichess && site?.startsWith(lichess)),
-    timeControl,
+    timeControl,gameClockControl:clockControl,
   };
 }
 
@@ -397,7 +391,7 @@ export function parseViewerGame(
   return {
     initial,
     rootChildren,
-    mainline,
+    mainline,noOfficialMoves:res.ok&&tree.moves.length===0,
     nodeByPath,
     players,
     metadata,

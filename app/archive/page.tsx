@@ -1,164 +1,83 @@
 "use client";
 
-import { useEffect, useContext, useState, useRef, useCallback } from "react";
+import {useEffect,useContext,useState,useRef,useCallback,Suspense} from "react";
+import {useRouter,useSearchParams} from "next/navigation";
 import BrowseSearch from "../../components/BrowseSearch";
 import TournamentsList from "../../components/TournamentsList";
+import ArchivePagination from "../../components/ArchivePagination";
 import TournamentsContext from "../../context/TournamentsContext";
 import Spinner from "../../components/shared/Spinner";
+import {ARCHIVE_PAGE_SIZES,archiveHref,archiveViewQuery,type ArchivePageSize} from "../../lib/broadcast/archive-pagination";
 
 interface ArchiveResponse {
-  items: any[];
-  page: number;
-  limit: number;
-  totalCount: number;
-  totalPages: number;
-  coverage?: {lichess:string;chesscom:string;chesscomScope:string};
+  items:any[];page:number;limit:number;totalCount:number;totalPages:number;
+  coverage?:{lichess:string;chesscom:string;chesscomScope:string};
 }
 
-export default function ArchivePage() {
-  const { setCurRound, setPageTitle } = useContext(TournamentsContext);
+function ArchivePageContent(){
+ const {setCurRound,setPageTitle}=useContext(TournamentsContext);
+ const params=useSearchParams(),router=useRouter();
+ const {query:activeQuery,page,limit}=archiveViewQuery(params);
+ const [searchTerm,setSearchTerm]=useState(activeQuery);
+ const [data,setData]=useState<ArchiveResponse|null>(null);
+ const [loading,setLoading]=useState(true),[error,setError]=useState(false);
+ const requestGeneration=useRef(0),request=useRef<AbortController|null>(null);
+ const [focusFirstIndex,setFocusFirstIndex]=useState<number|null>(null);
+ const shouldFocusFirstResultRef=useRef(false),committedByInput=useRef<string|null>(null);
 
-  const [searchTerm, setSearchTerm] = useState("");
-  const [activeQuery, setActiveQuery] = useState("");
-  const [page, setPage] = useState(1);
-  const [limit] = useState(20);
-  const [data, setData] = useState<ArchiveResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error,setError]=useState(false);
-  const requestGeneration=useRef(0);
-  const [focusFirstIndex, setFocusFirstIndex] = useState<number | null>(null);
+ useEffect(()=>{setPageTitle("Archive");setCurRound("");},[setCurRound,setPageTitle]);
+ // Browser back/forward and direct URL restore the exact filter. A just
+ // committed local query must not overwrite a newer draft typed meanwhile.
+ useEffect(()=>{
+  if(committedByInput.current===activeQuery){committedByInput.current=null;return}
+  setSearchTerm(activeQuery);
+ },[activeQuery]);
 
-  const shouldFocusFirstResultRef = useRef(false);
+ const fetchArchive=useCallback(async(query:string,pageNum:number,focusFirst=false)=>{
+  request.current?.abort();const ctrl=new AbortController();request.current=ctrl;
+  const generation=++requestGeneration.current;setLoading(true);setError(false);
+  try{
+   const url=`/api/broadcasts/archive?search=${encodeURIComponent(query)}&page=${pageNum}&limit=${limit}`;
+   const res=await fetch(url,{signal:ctrl.signal});if(!res.ok)throw Error("Archive unavailable");
+   const json:ArchiveResponse=await res.json();
+   if(ctrl.signal.aborted||generation!==requestGeneration.current)return;
+   if(!Array.isArray(json.items)||json.page!==pageNum||json.limit!==limit||!Number.isSafeInteger(json.totalPages)||json.totalPages<1||!Number.isSafeInteger(json.totalCount)||json.totalCount<0)throw Error("Invalid archive response");
+   if(pageNum>json.totalPages){
+    // An old bookmark may exceed the new count. Fetch only the actual final
+    // page via a canonical URL, not a misleading empty current page.
+    router.replace(archiveHref(query,json.totalPages,limit),{scroll:false});return;
+   }
+   setData(json);
+   setFocusFirstIndex(focusFirst&&json.items.length>0?Date.now():null);
+  }catch{
+   if(!ctrl.signal.aborted&&generation===requestGeneration.current){setError(true);setData(null)}
+  }finally{if(!ctrl.signal.aborted&&generation===requestGeneration.current)setLoading(false)}
+ },[limit,router]);
+ useEffect(()=>{
+  const focusFirst=shouldFocusFirstResultRef.current;shouldFocusFirstResultRef.current=false;
+  void fetchArchive(activeQuery,page,focusFirst);
+  return()=>request.current?.abort();
+ },[activeQuery,page,fetchArchive]);
+ const commitSearch=useCallback((query:string)=>{
+  if(query===activeQuery||committedByInput.current===query)return;
+  committedByInput.current=query;
+  router.replace(archiveHref(query,1,limit),{scroll:false});
+ },[activeQuery,limit,router]);
+ useEffect(()=>{
+  const query=searchTerm.trim();if(query===activeQuery)return;
+  const t=setTimeout(()=>commitSearch(query),350);return()=>clearTimeout(t);
+ },[searchTerm,activeQuery,commitSearch]);
+ const onSize=(size:ArchivePageSize)=>{if(size!==limit){shouldFocusFirstResultRef.current=false;const query=searchTerm.trim();if(query!==activeQuery)committedByInput.current=query;router.push(archiveHref(query,1,size),{scroll:false})}};
+ const items=(data?.items||[]).map((item,i)=>i===0&&focusFirstIndex!==null?{...item,focus:true}:item);
 
-  // Browse first; search is opt-in.
-  useEffect(() => {
-    setPageTitle("Archive");
-    setCurRound("");
-  }, [setCurRound, setPageTitle]);
-
-  const fetchArchive = useCallback(
-    async (query: string, pageNum: number, focusFirstOnComplete: boolean = false) => {
-      const generation=++requestGeneration.current;
-      setLoading(true);setError(false);
-      try {
-        const url = `/api/broadcasts/archive?search=${encodeURIComponent(
-          query
-        )}&page=${pageNum}&limit=${limit}`;
-        const res = await fetch(url);
-        if(!res.ok)throw Error("Archive unavailable");
-        const json = await res.json();
-        if(generation!==requestGeneration.current)return;
-        if(!Array.isArray(json.items))throw Error("Invalid archive response");
-        setData(json);
-
-        if (focusFirstOnComplete && json.items && json.items.length > 0) {
-          setFocusFirstIndex(Date.now()); // Trigger focus change
-        } else {
-          setFocusFirstIndex(null);
-        }
-      } catch (err) {
-        if(generation===requestGeneration.current){setError(true);setData(null);}
-      } finally {
-        if(generation===requestGeneration.current)setLoading(false);
-      }
-    },
-    [limit]
-  );
-
-  // Fetch data on initial mount or page change
-  useEffect(() => {
-    const focusFirst = shouldFocusFirstResultRef.current;
-    shouldFocusFirstResultRef.current = false;
-    fetchArchive(activeQuery, page, focusFirst);
-  }, [activeQuery, page, fetchArchive]);
-
-  const commitSearch=useCallback((query:string)=>{
-    // Only a changed committed query resets pagination and triggers a fetch.
-    // Keep input focus while the bounded server search updates the results.
-    if(query===activeQuery)return;
-    setPage(1);
-    setActiveQuery(query);
-  },[activeQuery]);
-
-  useEffect(()=>{
-    const query=searchTerm.trim();
-    if(query===activeQuery)return;
-    const timer=setTimeout(()=>commitSearch(query),350);
-    return()=>clearTimeout(timer);
-  },[searchTerm,activeQuery,commitSearch]);
-
-  const handleSearchSubmit=(e:React.FormEvent)=>{
-    e.preventDefault();
-    commitSearch(searchTerm.trim());
-  };
-
-  const handlePageChange = (newPage: number) => {
-    if (data && newPage >= 1 && newPage <= data.totalPages) {
-      setPage(newPage);
-      shouldFocusFirstResultRef.current = true;
-    }
-  };
-
-  const itemsWithFocusProp = (data?.items || []).map((item, index) => {
-    if (index === 0 && focusFirstIndex !== null) {
-      return { ...item, focus: true };
-    }
-    return item;
-  });
-
-  return (
-    <div className="nv-event-hub">
-      <BrowseSearch title="Archive" label="Search archived tournaments" value={searchTerm} onChange={setSearchTerm} onSubmit={handleSearchSubmit}/>
-
-      {/* Results Header / Status */}
-      <div className="nv-page-caption" role="status" aria-live="polite">
-        {data && (
-          <>
-          <p>
-            {data.totalCount === 0
-              ? "No tournaments found"
-              : `Showing ${(data.page - 1) * data.limit + 1}–${Math.min(
-                  data.page * data.limit,
-                  data.totalCount
-                )} of ${data.totalCount} archived tournaments`}
-          </p>
-          </>
-        )}
-      </div>
-
-      {/* Tournament List */}
-      {loading ? (
-        <Spinner />
-      ) : error ? <div className="nv-empty"><p role="status">Archive unavailable.</p><button onClick={()=>fetchArchive(activeQuery,page)}>Try again</button></div> : (
-        <TournamentsList items={itemsWithFocusProp} independent />
-      )}
-
-      {/* Accessible Pagination Controls */}
-      {data && data.totalPages > 1 && (
-        <nav className="nv-pagination" aria-label="Archive Pagination">
-          <div className="nv-pagination">
-            <button
-              className=""
-              disabled={page <= 1 || loading}
-              onClick={() => handlePageChange(page - 1)}
-              aria-label="Go to previous page"
-            >
-              « Prev
-            </button>
-            <span className="">
-              Page {data.page} of {data.totalPages}
-            </span>
-            <button
-              className=""
-              disabled={page >= data.totalPages || loading}
-              onClick={() => handlePageChange(page + 1)}
-              aria-label="Go to next page"
-            >
-              Next »
-            </button>
-          </div>
-        </nav>
-      )}
-    </div>
-  );
+ return <div className="nv-event-hub">
+  <BrowseSearch title="Archive" label="Search archived tournaments" value={searchTerm} onChange={setSearchTerm} onSubmit={()=>commitSearch(searchTerm.trim())}/>
+  <div className="nv-archive-toolbar">
+   <div className="sr-only" role="status" aria-live="polite">{data?data.totalCount===0?"No tournaments found":`${data.totalCount} archived tournaments. Page ${data.page} of ${data.totalPages}.`:""}</div>
+   <label className="nv-page-size"><span>Per page</span><select aria-label="Archived tournaments per page" value={limit} onChange={e=>onSize(Number(e.target.value) as ArchivePageSize)}>{ARCHIVE_PAGE_SIZES.map(n=><option key={n} value={n}>{n}</option>)}</select></label>
+  </div>
+  {loading?<Spinner/>:error?<div className="nv-empty"><p role="status">Archive unavailable.</p><button onClick={()=>fetchArchive(activeQuery,page)}>Try again</button></div>:<TournamentsList items={items} independent/>}
+  {!loading&&!error&&data&&<ArchivePagination query={activeQuery} page={data.page} total={data.totalPages} limit={limit} onNavigate={()=>{shouldFocusFirstResultRef.current=true}}/>}
+ </div>;
 }
+export default function ArchivePage(){return <Suspense fallback={<Spinner/>}><ArchivePageContent/></Suspense>}

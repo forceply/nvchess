@@ -1,0 +1,5 @@
+- [x] Implement color-specific evidence-bound default/turn clock presentation and unit tests.
+- [x] Implement URL-backed archive size and numbered navigation, bounded API parsing.
+- [x] Reuse adaptive Settings header and existing safe return contract.
+- [x] Qualify exact unit suite, production build, OpenSpec and actual five-width browser; review screenshots.
+- [x] Seal source and await beta approval.
