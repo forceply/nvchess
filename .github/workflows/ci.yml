@@ -50,4 +50,6 @@ jobs:
             test-results/nvchess
             test-results/nvchess-brand-status-empty
             test-results/nvchess-mobile-navigation-voiceover
+            test-results/nvchess-native-mobile-game
+            test-results/nvchess-catalogue-receipt
           if-no-files-found: ignore

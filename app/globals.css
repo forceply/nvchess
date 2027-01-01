@@ -1055,13 +1055,14 @@ a,button{touch-action:manipulation}
  .nv-game-layout,.nv-game-workspace{display:flex;flex-direction:column;flex:1;min-height:0;height:100%;overflow:hidden;gap:0}
  .nv-game-layout>.nv-inline-status{flex:none;max-block-size:44px;overflow:auto;margin:0;padding:3px 6px}
  .nv-game-geometry{flex:1;min-block-size:0;container-type:size}
- .nv-game-main{position:relative;height:100%;min-height:0;width:100%;max-width:none;margin:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);align-items:start;gap:4px;--nv-dock:calc(54px + env(safe-area-inset-bottom));padding-block-end:var(--nv-dock);--nv-board-side:min(100cqw,max(112px,calc(100cqh - 254px - env(safe-area-inset-bottom))))}
- .nv-board-column{width:var(--nv-board-side);max-width:100%;height:auto;min-height:0;justify-self:center;gap:2px}
- .nv-board-column .nv-player-strip{min-height:44px;max-height:56px;height:44px;flex:none}
- .nv-board-column .nv-clock{min-inline-size:5.25rem;inline-size:max-content;max-inline-size:49%;padding-inline:5px}
+ .nv-game-main{position:relative;height:100%;min-height:0;width:100%;max-width:none;margin:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);align-items:start;gap:4px;--nv-dock:calc(54px + env(safe-area-inset-bottom));--nv-player-height:clamp(44px,2.75rem,96px);--nv-analysis-reserve:max(166px,5.875rem);padding-block-end:var(--nv-dock);--nv-board-side:min(100cqw,max(112px,calc(100cqh - var(--nv-analysis-reserve) - var(--nv-player-height) - var(--nv-player-height) - env(safe-area-inset-bottom))))}
+ .nv-board-column{width:100%;max-width:100%;height:auto;min-height:0;justify-self:center;gap:2px}
+ .nv-board-column .nv-board-wrap{width:var(--nv-board-side);align-self:center}
+ .nv-board-column .nv-player-strip{min-height:var(--nv-player-height);height:var(--nv-player-height);flex:none}
+ .nv-board-column .nv-clock{min-inline-size:0;inline-size:min(49%,max(94px,5.3rem));padding-inline:5px}
  .nv-board-column .nv-player-label{gap:2px;overflow:hidden;min-width:0}
  .nv-board-column .nv-player-primary,.nv-board-column .nv-player-meta{gap:4px}
- .nv-board-column .nv-player-name{min-width:0}
+ .nv-board-column .nv-player-name{min-width:0;white-space:normal;overflow-wrap:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
  .nv-replay{position:absolute;inset-inline:0;inset-block-end:0;height:var(--nv-dock);padding:3px 0 max(3px,env(safe-area-inset-bottom));border-block-start:1px solid var(--nv-subtle);background:var(--nv-bg);z-index:3;align-items:stretch;gap:4px}
  .nv-replay .nv-control{min-block-size:44px;max-block-size:50px}
  .nv-workbench{height:100%;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:4px;overflow:hidden}
@@ -1081,7 +1082,7 @@ a,button{touch-action:manipulation}
  .nv-engine-panel[data-expanded=true] .nv-engine-line>span{white-space:normal;overflow-wrap:anywhere}
 }
 @media(max-height:620px) and (min-width:600px){
- .nv-game-main{grid-template-columns:minmax(0,var(--nv-board-side)) minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-items:start;gap:8px;--nv-board-side:min(max(108px,calc(100cqh - 148px - env(safe-area-inset-bottom))),calc(100cqw - 200px))}
+ .nv-game-main{grid-template-columns:minmax(0,var(--nv-board-side)) minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-items:start;gap:8px;--nv-board-side:min(max(108px,calc(100cqh - 60px - var(--nv-player-height) - var(--nv-player-height) - env(safe-area-inset-bottom))),calc(100cqw - 200px))}
  .nv-board-column{justify-self:start}
 }
 
@@ -1155,3 +1156,4 @@ a,button{touch-action:manipulation}
  .nv-board-column .nv-board-wrap{width:var(--nv-board-side);align-self:center}
  .nv-board-column .nv-player-strip{width:100%}
 }
+.nv-engine-error{color:var(--nv-live);font-weight:650;padding:6px;overflow-wrap:anywhere}

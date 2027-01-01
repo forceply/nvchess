@@ -9,8 +9,11 @@ export async function GET(request:Request){
     const result=await publicCatalogue(fixtureMode());
     const tournaments=result.items.filter(x=>status?x.status===status:params.get("scope")!=="current"||x.status!=="finished");
     return NextResponse.json(tournaments.map(withCanonicalTimeControl),{headers:{
-      "Cache-Control":params.get("refresh")==="1"||result.stale||result.chesscomCoverage!=="fresh"?"no-store":"public, s-maxage=60",
+      "Cache-Control":params.get("refresh")==="1"||result.stale||result.revalidationPending||result.lichessSource!=="stored"||result.chesscomCoverage!=="fresh"?"no-store":"public, s-maxage=60",
       "X-NVChess-Stale":String(result.stale),
+      "X-NVChess-Revalidation-Pending":String(Boolean(result.revalidationPending)),
+      "X-NVChess-Lichess-Source":result.lichessSource,
+      ...(result.lichessObservedAt?{"X-NVChess-Lichess-Observed-At":result.lichessObservedAt}:{}),
       "X-NVChess-Observed-At":result.observedAt,
       ...(result.lastSuccessfulAt?{"X-NVChess-Last-Successful-At":result.lastSuccessfulAt}:{}),
       ...(result.refreshAfter?{"X-NVChess-Refresh-After":result.refreshAfter}:{}),

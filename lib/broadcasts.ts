@@ -261,10 +261,11 @@ export async function getBroadcastsByStatus(status: BroadcastStatus): Promise<St
   }
 }
 
-export async function getAllBroadcasts(includeFinished = true): Promise<StoredBroadcast[]> {
+export type LichessCatalogueSource="stored"|"direct-fallback"|"unknown";
+export async function getAllBroadcasts(includeFinished = true, reportSource?:(source:LichessCatalogueSource)=>void): Promise<StoredBroadcast[]> {
   let lichessList: StoredBroadcast[] = [];
-  const fromDirect = async () => (await getAllDirectBroadcasts())
-    .filter((item) => includeFinished || item.status !== "finished");
+  const fromDirect = async () => {reportSource?.("direct-fallback");return (await getAllDirectBroadcasts())
+    .filter((item) => includeFinished || item.status !== "finished");};
 
   try {
     const result = await pool.query(
@@ -297,6 +298,7 @@ export async function getAllBroadcasts(includeFinished = true): Promise<StoredBr
   }
 
   if (!lichessList.length) return fromDirect();
+  reportSource?.("stored");
 
   try {
     const chesscomList = await fetchChesscomBroadcasts("all");

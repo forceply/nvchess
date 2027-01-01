@@ -11,14 +11,16 @@ import {canRefreshCatalogue,type CatalogueUiReceipt} from "../lib/broadcast/cata
 function CatalogueStatus({receipt,busy,refresh}:{receipt:CatalogueUiReceipt;busy:boolean;refresh:()=>void}){
  const [now,setNow]=useState(Date.now);
  useEffect(()=>{setNow(Date.now());if(!receipt.refreshAfter)return;const delay=Date.parse(receipt.refreshAfter)-Date.now();if(delay>0){const timer=setTimeout(()=>setNow(Date.now()),delay+50);return()=>clearTimeout(timer)}},[receipt.refreshAfter]);
- const stamp=receipt.lastSuccessfulAt?new Date(receipt.lastSuccessfulAt):null;
+ const stampValue=receipt.lastSuccessfulAt??receipt.observedAt,stamp=stampValue?new Date(stampValue):null;
  const text=stamp?new Intl.DateTimeFormat(undefined,{hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(stamp):"—";
- const label=stamp?`Last successful catalogue check: ${stamp.toLocaleString()}`:"Last successful catalogue check unavailable";
+ const timeLabel=stamp?`${receipt.lastSuccessfulAt?"Last successful catalogue check":"Last catalogue observation (complete coverage not confirmed)"}: ${stamp.toLocaleString()}`:"Catalogue observation unavailable";
+ const sourceLabel=[receipt.status==="cached"?"Cached catalogue, revalidation pending":null,receipt.lichessSource==="direct-fallback"?"Lichess direct fallback, stored catalogue unavailable":receipt.lichessObservedAt?`Lichess last verified import check: ${new Date(receipt.lichessObservedAt).toLocaleString()}`:receipt.lichessSource==="stored"?"Lichess stored catalogue, import check time unavailable":null,receipt.chesscomObservedAt?`Chess.com last observed: ${new Date(receipt.chesscomObservedAt).toLocaleString()}`:null].filter(Boolean).join(". ");
+ const label=[timeLabel,sourceLabel].filter(Boolean).join(". ");
  const problem=receipt.status==="stale"?"Catalogue stale":receipt.status==="partial"?"Catalogue partially available":receipt.status==="unavailable"?"Catalogue unavailable":null;
  const cooldown=!canRefreshCatalogue(receipt,now),disabled=busy||cooldown;
  const refreshLabel=busy?"Refreshing broadcasts":cooldown?"Refresh available after the catalogue cooldown":"Refresh broadcasts";
  return <div className="nv-footer-catalogue" aria-busy={busy}>
-  <time dateTime={receipt.lastSuccessfulAt??undefined} aria-label={label} title={label}>{text}</time>
+  <time dateTime={stampValue??undefined} aria-label={label} title={label}>{text}</time>
   {problem&&<FaExclamationCircle className="nv-footer-problem" aria-label={problem} role="img" title={problem}/>}
   <button className="nv-footer-refresh" data-busy={busy} type="button" aria-label={refreshLabel} title={refreshLabel} disabled={disabled} onClick={refresh}><FaSyncAlt aria-hidden="true"/></button>
   <span className="sr-only" role="status" aria-live="polite">{problem??(busy?"Refreshing broadcasts":label)}</span>

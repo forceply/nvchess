@@ -21,7 +21,6 @@ export default function TournamentArtwork({src, provider, large=false}:{
         loading={large?"eager":"lazy"}
         decoding="async"
         referrerPolicy="no-referrer"
-        crossOrigin="anonymous"
         onLoad={()=>setLoaded(src)}
         onError={()=>setFailed(src)}
       />}

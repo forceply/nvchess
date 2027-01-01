@@ -17,9 +17,15 @@ describe("catalogue observation and cooldown",()=>{
   let coldCalls=0;const cold=createCatalogueGate(async()=>{coldCalls++;throw Error("source")},()=>false,x=>x,{now:()=>now});await expect(cold.read()).rejects.toThrow("source");await expect(cold.read()).rejects.toThrow("source");expect(coldCalls).toBe(1);
  });
  it("only admits actual bounded server receipt and never substitutes client time",()=>{
-  const headers=new Headers({"X-NVChess-Observed-At":new Date(epoch).toISOString(),"X-NVChess-Last-Successful-At":new Date(epoch).toISOString(),"X-NVChess-Refresh-After":new Date(epoch+60_000).toISOString(),"X-NVChess-Chesscom-Live-Coverage":"fresh","X-NVChess-Chesscom-Upcoming-Coverage":"fresh"});
+  const headers=new Headers({"X-NVChess-Lichess-Source":"stored","X-NVChess-Observed-At":new Date(epoch).toISOString(),"X-NVChess-Last-Successful-At":new Date(epoch).toISOString(),"X-NVChess-Refresh-After":new Date(epoch+60_000).toISOString(),"X-NVChess-Chesscom-Live-Coverage":"fresh","X-NVChess-Chesscom-Upcoming-Coverage":"fresh"});
   const good=catalogueUiReceipt(headers,EMPTY_CATALOGUE_RECEIPT,epoch);expect(good.status).toBe("fresh");expect(good.lastSuccessfulAt).toBe(new Date(epoch).toISOString());expect(canRefreshCatalogue(good,epoch+59_999)).toBe(false);expect(canRefreshCatalogue(good,epoch+60_000)).toBe(true);
   const partial=catalogueUiReceipt(new Headers({"X-NVChess-Observed-At":new Date(epoch+60_000).toISOString(),"X-NVChess-Chesscom-Live-Coverage":"unavailable"}),good,epoch+60_000);expect(partial.status).toBe("partial");expect(partial.lastSuccessfulAt).toBe(good.lastSuccessfulAt);
   const invalid=catalogueUiReceipt(new Headers({"X-NVChess-Observed-At":"invalid","X-NVChess-Last-Successful-At":new Date(epoch+120_000).toISOString()}),good,epoch);expect(invalid.lastSuccessfulAt).toBe(good.lastSuccessfulAt);expect(catalogueUiReceipt(new Headers(),EMPTY_CATALOGUE_RECEIPT,epoch).lastSuccessfulAt).toBeNull();
+ });
+ it("distinguishes real source failure from cached revalidation and first partial observation",()=>{
+  const observed=new Date(epoch).toISOString(),base={"X-NVChess-Observed-At":observed,"X-NVChess-Lichess-Source":"stored","X-NVChess-Chesscom-Live-Coverage":"fresh","X-NVChess-Chesscom-Upcoming-Coverage":"fresh"};
+  const cached=catalogueUiReceipt(new Headers({...base,"X-NVChess-Revalidation-Pending":"true"}),EMPTY_CATALOGUE_RECEIPT,epoch);expect(cached.status).toBe("cached");expect(cached.observedAt).toBe(observed);expect(cached.lastSuccessfulAt).toBeNull();
+  const partial=catalogueUiReceipt(new Headers({...base,"X-NVChess-Lichess-Source":"direct-fallback"}),EMPTY_CATALOGUE_RECEIPT,epoch);expect(partial.status).toBe("partial");expect(partial.observedAt).toBe(observed);expect(partial.lichessSource).toBe("direct-fallback");
+  const failed=catalogueUiReceipt(new Headers({...base,"X-NVChess-Stale":"true","X-NVChess-Revalidation-Pending":"true"}),cached,epoch);expect(failed.status).toBe("stale");expect(failed.observedAt).toBe(observed);
  });
 });

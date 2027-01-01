@@ -53,9 +53,9 @@ for(const [name,engine,width,height] of cases){
       if(url.origin!==base){
         if(url.hostname==="image.lichess.org"||url.hostname==="images.chesscomfiles.com"){
           const filename=url.searchParams.get("path")||url.pathname;
-          artRequests.push({url:url.href,referer:route.request().headers().referer});
+          artRequests.push({url:url.href,referer:route.request().headers().referer,origin:route.request().headers().origin});
           if(filename.includes("art-4")){await route.fulfill({status:403,body:"Unavailable"});return;}
-          await route.fulfill({status:200,headers:{"Access-Control-Allow-Origin":"*","Cross-Origin-Resource-Policy":"cross-origin"},contentType:"image/svg+xml",body:poster(filename)});
+          await route.fulfill({status:200,headers:{"Cache-Control":"no-store"},contentType:"image/svg+xml",body:poster(filename)});
           return;
         }
         await route.abort();return;
@@ -85,7 +85,7 @@ for(const [name,engine,width,height] of cases){
     assert.equal(await links.count(),8);
     await page.locator(".nv-tournament-art-image[data-loaded=true]").first().waitFor();
     assert.equal(await page.locator('img[src*="bad.invalid"]').count(),0);
-    assert(artRequests.every(x=>!x.referer));
+    assert(artRequests.every(x=>!x.referer&&!x.origin),"ordinary direct image request has no referrer or CORS origin requirement");assert.equal(await page.locator(".nv-tournament-art-image[crossorigin]").count(),0);
     assert.equal(await page.locator(".nv-tournament-art-image[alt='']").count(),await page.locator(".nv-tournament-art-image").count());
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     const listGeometry=await links.evaluateAll(rows=>rows.map(r=>({x:r.getBoundingClientRect().x,y:r.getBoundingClientRect().y,h:r.getBoundingClientRect().height,w:r.getBoundingClientRect().width})));
