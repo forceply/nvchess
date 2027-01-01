@@ -3,10 +3,10 @@ import {displayPlayer} from '../lib/viewer/playerIdentity';
 
 /** Shared identity hierarchy for board chrome and navigable game lists.
  * Lists provide a complete link label; strips expose their own spoken text. */
-export default function PlayerIdentity({color,player,announce=true}:{color:BoardColor;player:PlayerInfo;announce?:boolean}){
+export default function PlayerIdentity({color,player,announce=true,showColor=true}:{color:BoardColor;player:PlayerInfo;announce?:boolean;showColor?:boolean}){
   const {name,title,team,rating}=displayPlayer(player);
   return <span className="nv-player-identity">
-    <span className="nv-color-dot" data-color={color} aria-hidden="true"/>
+    {showColor&&<span className="nv-color-dot" data-color={color} aria-hidden="true"/>}
     {announce&&<span className="sr-only">{formatPlayerAriaLabel(color,{name,title,team,rating})}</span>}
     <span className="nv-player-label" aria-hidden="true">
       <span className="nv-player-primary">

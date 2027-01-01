@@ -101,6 +101,7 @@ function MatchPage() {
         tour_id={tour_id}
         round_id={round_id}
         filterIndexes={boardIndexes}
+        teamColors
       />
     </section>
   );

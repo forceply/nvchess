@@ -13,6 +13,7 @@ function GameItem({
   identity,
   result,
   focus,
+  showColors=false,
   tour_id: tourIdProp,
   round_id: roundIdProp,
 }: {
@@ -20,6 +21,7 @@ function GameItem({
   identity: ReturnType<typeof gameListIdentity>;
   result?: string;
   focus?: boolean;
+  showColors?: boolean;
   tour_id?: string;
   round_id?: string;
 }) {
@@ -54,7 +56,7 @@ function GameItem({
   const isCurrent = gameIndex == game_id;
 
   const resultText=result==="*"?"Unfinished":result;
-  const linkText=[`Game ${game_id+1}`,formatPlayerAriaLabel("white",identity.white),formatPlayerAriaLabel("black",identity.black),resultText&&`Result: ${resultText}`,identity.eco&&`ECO: ${identity.eco}`].filter(Boolean).join(". ");
+  const linkText=[`Game ${game_id+1}`,formatPlayerAriaLabel("white",identity.white),formatPlayerAriaLabel("black",identity.black),identity.eco&&`ECO: ${identity.eco}`,resultText&&`Result: ${resultText}`].filter(Boolean).join(". ");
 
   useEffect(() => {
     if (focus && game_link.current) {
@@ -75,11 +77,11 @@ function GameItem({
     >
       <div className="nv-card nv-game-list-row">
         <span className="nv-card-index">{game_id+1}</span>
-        <span className="nv-game-list-white"><PlayerIdentity color="white" player={identity.white} announce={false}/></span>
-        <span className="nv-game-list-black"><PlayerIdentity color="black" player={identity.black} announce={false}/></span>
+        <span className="nv-game-list-white"><PlayerIdentity color="white" player={identity.white} announce={false} showColor={showColors}/></span>
+        <span className="nv-game-list-black"><PlayerIdentity color="black" player={identity.black} announce={false} showColor={showColors}/></span>
         <span className="nv-game-list-facts">
-          {resultText&&<span className="nv-game-list-result" data-unfinished={result==="*"}>{resultText}</span>}
           {identity.eco&&<span className="nv-game-list-eco" title={`ECO ${identity.eco}`}>{identity.eco}</span>}
+          {resultText&&<span className="nv-game-list-result" data-unfinished={result==="*"}>{resultText}</span>}
         </span>
       </div>
     </Link>

@@ -11,11 +11,13 @@ function GamesList({
   tour_id,
   round_id,
   filterIndexes,
+  teamColors=false,
 }: {
   tour_id?: string;
   round_id?: string;
   /** Optional subset of gamesPGN indexes to render (team match view). */
   filterIndexes?: number[];
+  teamColors?: boolean;
 }) {
   const { gamesPGN, gameIndex,gameIds, roundError,roundSnapshot,curTournament,curRound,fetchRoundGames } = useContext(TournamentsContext);
   const router = useRouter();
@@ -64,6 +66,7 @@ function GamesList({
           <div role="listitem" key={gameIds?.[i]??i}><GameItem
             game_id={i}
             identity={identity}
+            showColors={teamColors}
             result={roundSnapshot?.games?.[i]?.result}
             tour_id={effectiveTourId}
             round_id={effectiveRoundId}

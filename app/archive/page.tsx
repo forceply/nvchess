@@ -59,10 +59,14 @@ function ArchivePageContent(){
   return()=>request.current?.abort();
  },[activeQuery,page,fetchArchive]);
  const commitSearch=useCallback((query:string)=>{
-  if(query===activeQuery||committedByInput.current===query)return;
+  // Native same-route history replacement is synchronous and integrated
+  // with Next useSearchParams. A clear cannot race a pending debounced
+  // filter navigation or overwrite the current page size.
+  const current=archiveViewQuery(new URLSearchParams(window.location.search));
+  if(query===current.query)return;
   committedByInput.current=query;
-  router.replace(archiveHref(query,1,limit),{scroll:false});
- },[activeQuery,limit,router]);
+  window.history.replaceState(null,"",archiveHref(query,1,current.limit));
+ },[]);
  useEffect(()=>{
   const query=searchTerm.trim();if(query===activeQuery)return;
   const t=setTimeout(()=>commitSearch(query),350);return()=>clearTimeout(t);
@@ -71,7 +75,7 @@ function ArchivePageContent(){
  const items=(data?.items||[]).map((item,i)=>i===0&&focusFirstIndex!==null?{...item,focus:true}:item);
 
  return <div className="nv-event-hub">
-  <BrowseSearch title="Archive" label="Search archived tournaments" value={searchTerm} onChange={setSearchTerm} onSubmit={()=>commitSearch(searchTerm.trim())}/>
+  <BrowseSearch title="Archive" label="Search archived tournaments" value={searchTerm} onChange={setSearchTerm} onSubmit={()=>commitSearch(searchTerm.trim())} onClear={()=>commitSearch("")}/>
   <div className="nv-archive-toolbar">
    <div className="sr-only" role="status" aria-live="polite">{data?data.totalCount===0?"No tournaments found":`${data.totalCount} archived tournaments. Page ${data.page} of ${data.totalPages}.`:""}</div>
    <label className="nv-page-size"><span>Per page</span><select aria-label="Archived tournaments per page" value={limit} onChange={e=>onSize(Number(e.target.value) as ArchivePageSize)}>{ARCHIVE_PAGE_SIZES.map(n=><option key={n} value={n}>{n}</option>)}</select></label>
