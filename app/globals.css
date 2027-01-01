@@ -1055,7 +1055,7 @@ a,button{touch-action:manipulation}
  .nv-game-layout,.nv-game-workspace{display:flex;flex-direction:column;flex:1;min-height:0;height:100%;overflow:hidden;gap:0}
  .nv-game-layout>.nv-inline-status{flex:none;max-block-size:44px;overflow:auto;margin:0;padding:3px 6px}
  .nv-game-geometry{flex:1;min-block-size:0;container-type:size}
- .nv-game-main{position:relative;height:100%;min-height:0;width:100%;max-width:none;margin:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);align-items:start;gap:4px;--nv-dock:calc(54px + env(safe-area-inset-bottom));padding-block-end:var(--nv-dock);--nv-board-side:min(100cqw,max(112px,calc(100cqh - 294px - env(safe-area-inset-bottom))))}
+ .nv-game-main{position:relative;height:100%;min-height:0;width:100%;max-width:none;margin:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);align-items:start;gap:4px;--nv-dock:calc(54px + env(safe-area-inset-bottom));padding-block-end:var(--nv-dock);--nv-board-side:min(100cqw,max(112px,calc(100cqh - 254px - env(safe-area-inset-bottom))))}
  .nv-board-column{width:var(--nv-board-side);max-width:100%;height:auto;min-height:0;justify-self:center;gap:2px}
  .nv-board-column .nv-player-strip{min-height:44px;max-height:56px;height:44px;flex:none}
  .nv-board-column .nv-clock{min-inline-size:5.25rem;inline-size:max-content;max-inline-size:49%;padding-inline:5px}
@@ -1134,4 +1134,18 @@ a,button{touch-action:manipulation}
  .nv-header[data-game-route=true] .nv-game-header-result{flex-direction:row;min-width:0;gap:4px;justify-content:center}
  .nv-header[data-game-route=true] .nv-game-header-identity{flex:1;min-width:0}
  .nv-header[data-game-route=true] .nv-header-actions{gap:2px;flex:none}
+}
+
+.nv-engine-mobile-controls{display:none}
+@media(max-width:949px),(max-height:719px){
+ .nv-workbench[data-pane=analysis] .nv-workbench-tabs{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:center}
+ .nv-engine-mobile-controls{display:flex;gap:3px;align-items:center}
+ .nv-workbench-tabs .nv-engine-mobile-controls button{display:grid;place-items:center;min-width:44px;min-height:44px;inline-size:44px;block-size:44px;padding:0;border:1px solid var(--nv-border);border-radius:8px;background:var(--nv-elevated);color:var(--nv-text);font-size:17px}
+ .nv-workbench-tabs .nv-engine-mobile-controls .nv-engine-toggle[aria-pressed=true]{background:var(--nv-selected);border-color:var(--nv-accent)}
+ .nv-engine-panel>.nv-panel-heading{display:none}
+}
+@media(max-height:620px) and (max-width:599px){
+ .nv-board-column{width:100%}
+ .nv-board-column .nv-board-wrap{width:var(--nv-board-side);align-self:center}
+ .nv-board-column .nv-player-strip{width:100%}
 }
