@@ -1,0 +1,6 @@
+- [x] Competitive/design research, mobile feedback and scope.
+- [ ] Implement selection and real initial clock fixes with provider-provenance regression.
+- [ ] Implement viewport-bound workbench and stable replay dock; preserve notation.
+- [ ] Implement stable adjacent game navigation, rounded picker and per-game state.
+- [ ] Run exact local unit/build and Chromium/WebKit adversarial browser matrix, critically review screenshots and performance/request evidence.
+- [ ] Seal durable exact source/receipts; beta only after owner/root integrated review.
