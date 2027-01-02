@@ -1,6 +1,6 @@
 /** Process-local admission gate for existing Chess.com history transport.
  * Not a deployment-wide limit. No network, retry or provider policy in this class. */
-export type HistoryRequest={room:string;round:string;game:string;focused:boolean;deadline:number;signal?:AbortSignal};
+export type HistoryRequest={room:string;round:string;game:string;gameId?:string;focused:boolean;deadline:number;signal?:AbortSignal};
 export type HistoryUnavailable='cancelled'|'deadline'|'busy'|'cooldown'|'transport';
 export type HistoryOutcome<T>={kind:'verified';value:T}|{kind:'unavailable';reason:HistoryUnavailable};
 type Waiter<T>={resolve:(value:HistoryOutcome<T>)=>void;signal?:AbortSignal;timer?:ReturnType<typeof setTimeout>;abort?:()=>void};
@@ -15,7 +15,7 @@ export class ChesscomHistoryScheduler<T>{
  request(req:HistoryRequest):Promise<HistoryOutcome<T>>{
   if(req.signal?.aborted)return Promise.resolve(this.unavailable('cancelled'));if(req.deadline<=this.now())return Promise.resolve(this.unavailable('deadline'));
   const scope=key(req.room,req.round),id=key(req.room,req.round,req.game);let entry=this.work.get(id);
-  if(entry?.controller.signal.aborted)return Promise.resolve(this.unavailable('busy'));
+  if(entry?.controller.signal.aborted||entry?.request.gameId&&req.gameId&&entry.request.gameId!==req.gameId)return Promise.resolve(this.unavailable('busy'));
   if(!entry){if(this.queued.length>=this.limits.maxQueue){let displaced=-1;if(req.focused)for(let i=this.queued.length-1;i>=0;i--)if(!this.queued[i].request.focused){displaced=i;break;}if(displaced<0)return Promise.resolve(this.unavailable('busy'));const [old]=this.queued.splice(displaced,1);old.controller.abort();this.finish(old,this.unavailable('busy'));}entry={key:id,scope,request:req,waiters:new Set(),controller:new AbortController(),active:false};this.work.set(id,entry);this.queued.push(entry);}
   else if(req.focused&&!entry.request.focused&&!entry.active){entry.request={...entry.request,focused:true};}
   const target=entry;

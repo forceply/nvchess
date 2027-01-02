@@ -11,11 +11,11 @@ export async function readBoundedChesscomBody(response:Response,maxBytes=MAX_CHE
  const bytes=new Uint8Array(size);let at=0;for(const chunk of chunks){bytes.set(chunk,at);at+=chunk.length;}
  return bytes;
 }
-export async function readChesscomDetail<T extends ClassifiedCatalogue>(response:Response,expected:{kind:'index'|'room';slug:string},classify:(bytes:Uint8Array)=>T,maxBytes=MAX_CHESSCOM_DETAIL_BYTES):Promise<{observation:T;payload:unknown}>{
+export async function readChesscomDetail<T extends ClassifiedCatalogue>(response:Response,expected:{kind:'index'|'room';slug:string},classify:(bytes:Uint8Array)=>T,maxBytes=MAX_CHESSCOM_DETAIL_BYTES):Promise<{observation:T;payload:unknown;bytes:Uint8Array}>{
  const bytes=await readBoundedChesscomBody(response,maxBytes);
  // Classify the original bytes, not a reconstructed JavaScript object.
  const observation=classify(bytes);if(observation.provider!=='chess_com'||observation.kind!==expected.kind||observation.scope!=='detail'||observation.identity?.slug!==expected.slug)throw Error('Chess.com detail scope or identity mismatch');
- const payload:unknown=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));return {observation,payload};
+ const payload:unknown=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));return {observation,payload,bytes};
 }
 
 /** Structural byte ranges for one shallow `results` array. Outer JSON is
