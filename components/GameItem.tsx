@@ -60,8 +60,8 @@ function GameItem({
 
   const swap=!!teamLeft&&normalizeTeamName(identity.black.team)===normalizeTeamName(teamLeft)&&normalizeTeamName(identity.white.team)!==normalizeTeamName(teamLeft);
   const left=swap?"black":"white",right=swap?"white":"black";
-  const resultText=result==="*"?"Unfinished":swap&&result==="1-0"?"0-1":swap&&result==="0-1"?"1-0":result;
-  const coverage=history==="result-only"?"Move history unavailable":history==="pairing-only"?"Pairing only":history==="unavailable"?"Move history unavailable":history==="retained-stale"?"Last verified moves":undefined;
+  const resultText=result==="*"&&history==="result-only"?undefined:result==="*"?"Unfinished":swap&&result==="1-0"?"0-1":swap&&result==="0-1"?"1-0":result;
+  const coverage=history==="result-only"?"Result reported; move history unavailable":history==="pairing-only"?"Pairing only":history==="unavailable"?"Move history unavailable":history==="retained-stale"?"Last verified moves":undefined;
   const linkText=[`Game ${game_id+1}`,formatPlayerAriaLabel(left,identity[left]),formatPlayerAriaLabel(right,identity[right]),identity.eco&&`ECO: ${identity.eco}`,resultText&&`${teamLeft?"Result, left to right":"Result"}: ${resultText}`,coverage].filter(Boolean).join(". ");
 
   useEffect(() => {

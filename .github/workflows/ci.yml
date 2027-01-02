@@ -52,4 +52,5 @@ jobs:
             test-results/nvchess-mobile-navigation-voiceover
             test-results/nvchess-native-mobile-game
             test-results/nvchess-catalogue-receipt
+            test-results/nvchess-chesscom-source-aware
           if-no-files-found: ignore

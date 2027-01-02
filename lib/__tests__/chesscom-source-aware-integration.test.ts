@@ -3,6 +3,10 @@ import {createHash} from 'node:crypto';
 import {fetchChesscomCatalogue,fetchChesscomTournament,fetchChesscomRoundFeed} from '../chesscom';
 jest.unstable_mockModule('server-only',()=>({}),{virtual:true});
 const {getRoundSnapshot,normalizeRoundPgn}=await import('../broadcast/round-snapshot.server');
+// Jest's standalone ESM runner lacks Next's @ path alias. Resolve only the
+// two route dependencies to the actual real modules, not mocked behavior.
+jest.unstable_mockModule('@/lib/broadcast/round-snapshot.server',()=>import('../broadcast/round-snapshot.server'),{virtual:true});
+jest.unstable_mockModule('@/lib/broadcast/chesscom-round-export',()=>import('../broadcast/chesscom-round-export'),{virtual:true});
 const json=(value:unknown)=>new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json'}});
 const date='2026-12-31T12:00:00Z',end='2027-01-05T12:00:00Z';
 const sourceGame=(i:number,roundId=991)=>({id:7000+i,slug:'g-'+i,roomId:990,roundId,board:i+1,white:{id:10000+i,name:'White '+i},black:{id:20000+i,name:'Black '+i},result:'*',status:'live'});
@@ -30,4 +34,25 @@ test('retains same-ID prior full history if new unavailable, accepts admitted sh
 test('actual native explicit team and result-only observations remain separate from replay',async()=>{
  const slug='explicit-team-fixture';const games=[{...sourceGame(0),whiteTeam:'North',blackTeam:'South',result:'1-0',status:'finished'},{...sourceGame(1),whiteTeam:'South',blackTeam:'North',result:'0-1',status:'finished'}];const fetcher=jest.spyOn(globalThis,'fetch').mockImplementation(async()=>json({room:{id:990,slug,name:'Team room',eventType:'team-round-robin',format:'round-robin',startAt:date,endAt:end},rounds:[{id:991,roomId:990,slug:'one',name:'Round 1'}],games,players:[]}));
  try{const data=await fetchChesscomTournament(slug);expect(data?.tour.teamTable).toBe(true);const feed=await fetchChesscomRoundFeed(slug,'one');expect(feed.histories).toEqual({'chesscom:7000':'result-only','chesscom:7001':'result-only'});expect(feed.pgn).toContain('[WhiteTeam "North"]');expect(feed.pgn).toContain('[WhiteTeam "South"]');expect(feed.pgn).not.toContain('1. ');}finally{fetcher.mockRestore();}
+});
+
+test('actual legacy HTTP handlers return 409 for incomplete roster and share a single observation with no sockets',async()=>{
+ const slug='legacy-partial-fixture';let roomCalls=0,sockets=0;
+ const fetcher=jest.spyOn(globalThis,'fetch').mockImplementation(async()=>{roomCalls++;return json({room:{id:990,slug,name:'Legacy fixture',eventType:'swiss',startAt:date,endAt:end},rounds:[{id:991,roomId:990,slug:'one',name:'Round 1'}],games:[sourceGame(0)],players:[]})});
+ const original=globalThis.WebSocket;globalThis.WebSocket=class {constructor(){sockets++;throw Error('Unexpected nonfocused transport')}} as any;
+ try{
+  const {GET:round}=await import('../../app/api/broadcasts/round/[...slug]/route');
+  const {GET:stream}=await import('../../app/api/broadcasts/stream/[...slug]/route');
+  const request=new Request('http://localhost/legacy-round');const context={params:Promise.resolve({slug:[slug,'one']})};
+  const [a,b]=await Promise.all([round(request,context),stream(request,context)]);
+  for(const response of [a,b]){expect(response.status).toBe(409);expect(response.headers.get('Cache-Control')).toBe('no-store');expect(await response.text()).toBe('Complete round history unavailable');}
+  expect(roomCalls).toBe(1);expect(sockets).toBe(0);
+  for(const handler of [round,stream])expect((await handler(request,{params:Promise.resolve({slug:[slug,'one','unexpected']})})).status).toBe(400);
+  expect(roomCalls).toBe(1);
+ }finally{globalThis.WebSocket=original;fetcher.mockRestore();}
+});
+
+test('native cancelled/live/unknown/unplayed outcomes never turn raw score text into a played PGN result',async()=>{
+ const slug='contradictory-raw-results';const statuses=['finished','aborted','cancelled','live','weird','unplayed','finished','finished'];const games=statuses.map((status,i)=>({...sourceGame(i),result:i===6?'1F-0F':i===7?'bye':'1-0',status}));const fetcher=jest.spyOn(globalThis,'fetch').mockImplementation(async()=>json({room:{id:990,slug,name:'Score fixture',eventType:'swiss',startAt:date,endAt:end},rounds:[{id:991,roomId:990,slug:'one',name:'Round 1'}],games,players:[]}));
+ try{const feed=await fetchChesscomRoundFeed(slug,'one');const normalized=await normalizeRoundPgn('chesscom:'+slug+':one',new TextEncoder().encode(feed.pgn),undefined,feed.clocks,feed.histories);expect(normalized.games.map(g=>g.result)).toEqual(['1-0','*','*','*','*','*','*','*']);expect(normalized.games[6].history).toBe('result-only');expect(normalized.games[7].history).toBe('result-only');expect(normalized.games[0].history).toBe('result-only');expect(normalized.games[5].history).toBe('pairing-only');}finally{fetcher.mockRestore();}
 });

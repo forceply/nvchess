@@ -1017,14 +1017,20 @@ export async function fetchChesscomRoundFeed(
 
   const roundName = targetRound?.name || `Round ${cleanRound}`;
 
-  // One focused history request and at most a conservative small default
-  // subset, never one socket per rendered row. Unavailable history is not
+  // One focused history request only, never one socket per rendered row.
+  // Unavailable history is not
   // a playable zero-move PGN; metadata-only projection stays private to list.
   const stableId=(g:ChesscomGame)=>"game-"+createHash("sha256").update("chesscom:"+cleanRoom+":"+cleanRound+"\0chesscom:"+g.id).digest("hex").slice(0,32);
   const requested=focusedProviderId?roundGames.filter(g=>stableId(g)===focusedProviderId):[];
   const outcomes=new Map<string,HistoryOutcome<ChesscomMove[]>>();await Promise.all(requested.map(async game=>{const id=String(game.id);outcomes.set(id,await historyScheduler.request({room:cleanRoom,round:cleanRound,game:game.slug,gameId:id,focused:focusedProviderId===stableId(game),deadline:Date.now()+4000}));}));
   const pgnBlocks=roundGames.map(game=>{const id=String(game.id),fact=observed.get(id),outcome=outcomes.get(id),moves=outcome?.kind==="verified"?outcome.value:undefined;const status=fact?.game.status;const history:GameHistoryStatus=moves!==undefined?"verified-full":status==="played"||status==="forfeit"||status==="awarded"||status==="bye"?"result-only":status==="unplayed"?"pairing-only":"unavailable";histories["chesscom:"+id]=history;
    const team=detailObservations.get(roomData)?.identity?.competition==="team"&&fact?.first_team?.state==="value"&&fact?.second_team?.state==="value"&&fact.first_team.value!==fact.second_team.value?{white:fact.first_team.value,black:fact.second_team.value}:undefined;
-   return gameToPgn(moves!==undefined?game:{...game,currentFEN:undefined},moves??[],eventName,roundName,team);
+   // Raw result text may survive cancelled/unknown/live lifecycle facts. Only
+   // an admitted played outcome can become a standard PGN score; non-played
+   // awards/forfeits remain source result observations, not fabricated wins.
+   const canonical=fact?.game.status==="played"&&fact.game.outcome?.state==="value"?fact.game.outcome.value:undefined;
+   const result=canonical==="white_win"?"1-0":canonical==="black_win"?"0-1":canonical==="draw"?"1/2-1/2":"*";
+   const projection={...game,result,...(moves===undefined?{currentFEN:undefined}:{})};
+   return gameToPgn(projection,moves??[],eventName,roundName,team);
   });return {pgn:pgnBlocks.join("\n\n"),clocks,histories};
 }

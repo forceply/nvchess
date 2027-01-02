@@ -8,8 +8,8 @@ The system SHALL classify Chess.com catalogue hierarchy, competition and team me
 - **THEN** the application may show verified child room links or a truthful unavailable details state, but SHALL NOT create 13 rounds or treat the index as a playable room
 
 #### Scenario: Team boards alternate colors
-- **WHEN** the admitted canonical room describes teams with explicit stable IDs and two verified match boards whose teams swap white and black
-- **THEN** match-side order remains stable and actual color/result attribution remains explicit, while ordinary individual games remain white-left; unknown identities remain unknown
+- **WHEN** the admitted canonical room describes teams with explicit source-reported scoped membership labels without ambiguity and two verified match boards whose teams swap white and black
+- **THEN** match-side order remains stable and actual color/result attribution remains explicit, while ordinary individual games remain white-left; unknown or conflicting identities remain unknown; labels are not global team identifiers
 
 ### Requirement: Explicit game-history coverage
 The system SHALL retain source-qualified member identity and result/pairing data separately from an independently admitted full legal replay history. Missing transport, timeout, failed identity or incomplete history SHALL NOT be treated as verified empty moves or erase a known complete history. It SHALL preserve true authoritative corrections even when shorter and present source coverage honestly.
@@ -17,6 +17,10 @@ The system SHALL retain source-qualified member identity and result/pairing data
 #### Scenario: A result exists without moves
 - **WHEN** the provider gives a verified result for a known board but does not provide its full move history
 - **THEN** the result/pairing row is available, replay is unavailable or last-known stale where appropriate, and no new zero-move PGN is represented as the official full game
+
+#### Scenario: Raw result contradicts admitted lifecycle
+- **WHEN** the raw provider result string reports a win but the admitted canonical lifecycle is cancelled, unplayed, live or unknown, or the result is a non-played forfeit/bye
+- **THEN** no standard played PGN score is fabricated; only an admitted canonical played outcome becomes a standard PGN result and non-played source observations remain distinct
 
 #### Scenario: Failed transport versus shorter correction
 - **WHEN** a known complete game first receives a timeout or wrong identity and then an admitted complete shorter authoritative history
