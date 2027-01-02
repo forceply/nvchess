@@ -18,6 +18,7 @@ export type LichessBroadcast = {
     slug?: string;
     url?: string;
     tier?: number;
+    teamTable?: boolean;
     image?: string;
     createdAt?: number;
     info?: Record<string, unknown>;
@@ -33,6 +34,7 @@ export type LichessBroadcast = {
     finished?: boolean;
   }>;
   defaultRoundId?: string;
+  directory?: {kind:"index";children:{id:string;name:string;startsAt?:number;endsAt?:number}[]|null};
 };
 
 export type StoredBroadcast = LichessBroadcast & {

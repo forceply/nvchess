@@ -37,7 +37,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if(archiveOnly)return NextResponse.json({error:"Broadcast not found"},{status:404});
   const response=(item:StoredBroadcast)=>NextResponse.json(withCanonicalTimeControl(item),{headers:{"Cache-Control":"no-store"}});
   try {
-    const tournament = await getDirectBroadcastById(id);
+    const tournament = await getDirectBroadcastById(id,catalogueMode==="index");
     if (tournament) return response(mergeTournamentMetadata(stored,tournament));
     if(stored)return response(stored);
     return NextResponse.json({ error: "Broadcast not found" }, { status: 404 });

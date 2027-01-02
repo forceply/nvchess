@@ -140,7 +140,7 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
     return Boolean(round_item && isBroadcastRoundLive(round_item));
   }, [rounds, RENDER_DEBUG]);
 
-  const selectTournament = useCallback(async (rawId: string, options?:{archiveMetadataOnly?:boolean;archiveDetail?:boolean}) => {
+  const selectTournament = useCallback(async (rawId: string, options?:{archiveMetadataOnly?:boolean;archiveDetail?:boolean;directory?:boolean}) => {
     if (!rawId) return null;
     const id = decodeURIComponent(rawId);
     const selection=++tournamentGeneration.current;
@@ -156,7 +156,7 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
         (!id.startsWith("chesscom:") && tour.rounds.length === 1))) {
       setIsLoadingRnd(true);
       try {
-        const res = await fetch(`/api/broadcasts/${encodeURIComponent(id)}${options?.archiveMetadataOnly?"?catalogue=archive":options?.archiveDetail?"?catalogue=archive-detail":""}`);
+        const res = await fetch(`/api/broadcasts/${encodeURIComponent(id)}${options?.archiveMetadataOnly?"?catalogue=archive":options?.archiveDetail?"?catalogue=archive-detail":options?.directory||tour?.directory?.kind==="index"?"?catalogue=index":""}`);
         if (res.ok) {
           const fullData = await res.json();
           if (selection!==tournamentGeneration.current)return null;
