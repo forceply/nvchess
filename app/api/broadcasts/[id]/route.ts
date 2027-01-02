@@ -1,5 +1,5 @@
 import {withCanonicalTimeControl} from "@/lib/broadcast/time-control.server";
-import {fixtureMode,fixtureEvent,fixtureCompactClock,fixtureUpcoming,fixtureArchive,fixtureChesscomArchive} from "@/lib/broadcast/synthetic-ci";
+import {fixtureMode,fixtureEvent,fixtureCompactClock,fixtureUpcoming,fixtureArchive,fixtureChesscomArchive,fixtureSectionDirectory,fixtureTeamSection} from "@/lib/broadcast/synthetic-ci";
 import { NextResponse } from "next/server";
 import { getDirectBroadcastById } from "@/lib/directBroadcasts";
 import { pool } from "@/lib/db";
@@ -14,7 +14,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const catalogueMode=new URL(request.url).searchParams.get("catalogue");
   const archiveOnly=catalogueMode==="archive";
   if(fixtureMode()){
-    const item=[fixtureEvent,fixtureCompactClock,fixtureUpcoming,fixtureArchive,fixtureChesscomArchive].find(x=>x.tour.id===id);
+    const item=[fixtureEvent,fixtureCompactClock,fixtureUpcoming,fixtureArchive,fixtureChesscomArchive,fixtureSectionDirectory,fixtureTeamSection].find(x=>x.tour.id===id);
     return item?NextResponse.json(withCanonicalTimeControl(item)):NextResponse.json({error:"Broadcast not found"},{status:404});
   }
   let stored:StoredBroadcast|undefined;
