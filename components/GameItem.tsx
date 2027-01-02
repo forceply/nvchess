@@ -3,6 +3,8 @@ import { useEffect, useRef, useContext } from "react";
 import Link from "next/link";
 import {validOrigin,withBrowseOrigin} from "../lib/broadcast/navigation";
 import PlayerIdentity from "./PlayerIdentity";
+import {normalizeTeamName} from "../utils/broadcastTeams";
+import type {GameHistoryStatus} from "../lib/broadcast/round-contract";
 import {formatPlayerAriaLabel} from "../lib/viewer/nvAnnouncer";
 import {type gameListIdentity} from "../lib/viewer/playerIdentity";
 import { useParams,useSearchParams } from "next/navigation";
@@ -13,7 +15,7 @@ function GameItem({
   identity,
   result,
   focus,
-  showColors=false,
+  showColors=false,teamLeft,history,
   tour_id: tourIdProp,
   round_id: roundIdProp,
 }: {
@@ -22,6 +24,7 @@ function GameItem({
   result?: string;
   focus?: boolean;
   showColors?: boolean;
+  teamLeft?:string;history?:GameHistoryStatus;
   tour_id?: string;
   round_id?: string;
 }) {
@@ -55,8 +58,11 @@ function GameItem({
   const game_link = useRef<HTMLAnchorElement>(null);
   const isCurrent = gameIndex == game_id;
 
-  const resultText=result==="*"?"Unfinished":result;
-  const linkText=[`Game ${game_id+1}`,formatPlayerAriaLabel("white",identity.white),formatPlayerAriaLabel("black",identity.black),identity.eco&&`ECO: ${identity.eco}`,resultText&&`Result: ${resultText}`].filter(Boolean).join(". ");
+  const swap=!!teamLeft&&normalizeTeamName(identity.black.team)===normalizeTeamName(teamLeft)&&normalizeTeamName(identity.white.team)!==normalizeTeamName(teamLeft);
+  const left=swap?"black":"white",right=swap?"white":"black";
+  const resultText=result==="*"?"Unfinished":swap&&result==="1-0"?"0-1":swap&&result==="0-1"?"1-0":result;
+  const coverage=history==="result-only"?"Move history unavailable":history==="pairing-only"?"Pairing only":history==="unavailable"?"Move history unavailable":history==="retained-stale"?"Last verified moves":undefined;
+  const linkText=[`Game ${game_id+1}`,formatPlayerAriaLabel(left,identity[left]),formatPlayerAriaLabel(right,identity[right]),identity.eco&&`ECO: ${identity.eco}`,resultText&&`${teamLeft?"Result, left to right":"Result"}: ${resultText}`,coverage].filter(Boolean).join(". ");
 
   useEffect(() => {
     if (focus && game_link.current) {
@@ -77,8 +83,8 @@ function GameItem({
     >
       <div className="nv-card nv-game-list-row">
         <span className="nv-card-index">{game_id+1}</span>
-        <span className="nv-game-list-white"><PlayerIdentity color="white" player={identity.white} announce={false} showColor={showColors}/></span>
-        <span className="nv-game-list-black"><PlayerIdentity color="black" player={identity.black} announce={false} showColor={showColors}/></span>
+        <span className="nv-game-list-white"><PlayerIdentity color={left} player={identity[left]} announce={false} showColor={showColors}/></span>
+        <span className="nv-game-list-black"><PlayerIdentity color={right} player={identity[right]} announce={false} showColor={showColors}/></span>
         <span className="nv-game-list-facts">
           {identity.eco&&<span className="nv-game-list-eco" title={`ECO ${identity.eco}`}>{identity.eco}</span>}
           {resultText&&<span className="nv-game-list-result" data-unfinished={result==="*"}>{resultText}</span>}

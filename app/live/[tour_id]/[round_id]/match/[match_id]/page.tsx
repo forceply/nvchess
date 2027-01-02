@@ -99,6 +99,7 @@ function MatchPage() {
         round_id={round_id}
         filterIndexes={boardIndexes}
         teamColors
+        teamLeft={match?.teamA}
       />
     </section>
   );

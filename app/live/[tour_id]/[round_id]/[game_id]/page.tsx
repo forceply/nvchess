@@ -60,12 +60,16 @@ function GamePage() {
     }
   }, [gamesPGN, gameIndex, setPageTitle]);
 
+  const selected=gameIndex>=0?roundSnapshot?.games[gameIndex]:undefined;
+  const noHistory=selected?.history&&selected.history!=="verified-full"&&selected.history!=="retained-stale";
+  const historyLabel=selected?.history==="pairing-only"?"Pairing published; game not available yet":selected?.history==="result-only"?"Result published; move history unavailable":"Move history unavailable";
   return isLoadingRnd ? (
     <Spinner />
   ) : (
     <>
       {roundError&&<p className="nv-inline-status" role="status">{roundError}</p>}
-      {gameIndex>=0&&gamesPGN[gameIndex]?<PgnViewer key={`${round_id}:${gameIds[gameIndex]??gameIndex}`} gameIndex={gameIndex}/>:roundSnapshot?<EmptyState kind="games" label="Game unavailable" fill/>:roundError?<EmptyState kind="error" label="Game unavailable" fill action={<button onClick={()=>fetchRoundGames(round_id,tour_id)}>Try again</button>}/>:<Spinner/>}
+      {selected?.history==="retained-stale"&&<p className="nv-inline-status" role="status">Showing last verified moves. Current history unavailable.</p>}
+      {noHistory?<EmptyState kind="games" label={historyLabel} fill/>:gameIndex>=0&&gamesPGN[gameIndex]?<PgnViewer key={`${round_id}:${gameIds[gameIndex]??gameIndex}`} gameIndex={gameIndex}/>:roundSnapshot?<EmptyState kind="games" label="Game unavailable" fill/>:roundError?<EmptyState kind="error" label="Game unavailable" fill action={<button onClick={()=>fetchRoundGames(round_id,tour_id)}>Try again</button>}/>:<Spinner/>}
     </>
   );
 }

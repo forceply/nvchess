@@ -1,3 +1,4 @@
+import {createHash} from "node:crypto";
 import {classifyChessComCatalogue,parseExperimentalChessComRoom,type CatalogueObservation,type CatalogueIdentity,type ObservedGame} from "plyresults";
 import {ChesscomHistoryScheduler,type HistoryRequest,type HistoryOutcome} from "./broadcast/chesscom-history-scheduler";
 import type {GameHistoryStatus} from "./broadcast/round-contract";
@@ -206,9 +207,10 @@ export function gameToPgn(
   eventName = "Chess.com Event",
   roundName = "1",teams?:{white:string;black:string}
 ): string {
-  const whiteName = game.white?.name || "White";
-  const blackName = game.black?.name || "Black";
-  const result = game.result || "*";
+  const whiteName = game.white?.name || "?";
+  const blackName = game.black?.name || "?";
+  const result = ["1-0","0-1","1/2-1/2","*"].includes(game.result??"")?game.result!:"*";
+  const safe=(v:unknown)=>String(v??"").replace(/[\r\n]/g," ").replace(/\\/g,"\\\\").replace(/"/g,'\\"');
 
   const rawDate = game.startAt || moves[0]?.addedAt || game.createAt;
   const dateStr = rawDate
@@ -216,12 +218,12 @@ export function gameToPgn(
     : "????.??.??";
 
   const headers: string[] = [
-    `[Event "${eventName}"]`,
+    `[Event "${safe(eventName)}"]`,
     `[Site "Chess.com"]`,
-    `[Date "${dateStr}"]`,
-    `[Round "${roundName}"]`,
-    `[White "${whiteName}"]`,
-    `[Black "${blackName}"]`,
+    `[Date "${safe(dateStr)}"]`,
+    `[Round "${safe(roundName)}"]`,
+    `[White "${safe(whiteName)}"]`,
+    `[Black "${safe(blackName)}"]`,
     `[Result "${result}"]`,
     `[NVChessGameId "chesscom:${game.id}"]`,
   ];
@@ -234,7 +236,7 @@ export function gameToPgn(
   if (game.blackTitle || game.black?.title) {
     headers.push(`[BlackTitle "${game.blackTitle || game.black?.title}"]`);
   }
-  if(teams){const safe=(v:string)=>v.replace(/[\r\n]/g," ").replace(/\\/g,"\\\\").replace(/"/g,'\\"');headers.push(`[WhiteTeam "${safe(teams.white)}"]`,`[BlackTeam "${safe(teams.black)}"]`);}
+  if(teams){headers.push(`[WhiteTeam "${safe(teams.white)}"]`,`[BlackTeam "${safe(teams.black)}"]`);}
   if (game.board != null) headers.push(`[Board "${game.board}"]`);
   if (game.currentFEN && moves.length === 0) {
     headers.push(`[FEN "${game.currentFEN}"]`);
@@ -535,6 +537,8 @@ const classifiedEntries=new WeakMap<object,CatalogueObservation>();
 const rejectedEntries=new WeakSet<object>();
 const detailObservations=new WeakMap<object,CatalogueObservation>();
 const detailBytes=new WeakMap<object,Uint8Array>();
+const roomObservationAt=new WeakMap<object,string>();
+const roomCache=new Map<string,{at:number;data:object;bytes:number}>(),roomPending=new Map<string,Promise<any>>();
 const classify=(bytes:Uint8Array)=>classifyChessComCatalogue(bytes,{max_json_bytes:8*1024*1024,max_children:500,max_field_bytes:8192});
 type SearchMerge={results:any[];partial:boolean;conflictedSlugs:Set<string>};
 function mergeLiveSearch(homeResults:any[],currentResults:any[]):SearchMerge{
@@ -674,8 +678,10 @@ export async function fetchChesscomIndex(indexSlug: string,timeoutMs=10_000): Pr
 /**
  * Fetches complete details for a single Chess.com tournament room.
  */
-export async function fetchChesscomRoom(roomSlug: string): Promise<any> {
-  const cleanSlug = roomSlug.replace(/^chesscom:/, "");
+export async function fetchChesscomRoom(roomSlug:string):Promise<any>{
+ const cleanSlug=roomSlug.replace(/^chesscom:/, "");const prior=roomCache.get(cleanSlug);if(prior&&Date.now()-prior.at<30000)return prior.data;if(roomPending.has(cleanSlug))return roomPending.get(cleanSlug);if(roomPending.size>=8)throw Error("Room transport busy");const work=fetchChesscomRoomUncached(cleanSlug).then(data=>{if(data&&typeof data==="object"){const bytes=detailBytes.get(data)?.byteLength??0;roomCache.delete(cleanSlug);roomCache.set(cleanSlug,{at:Date.now(),data,bytes});while(roomCache.size>8||[...roomCache.values()].reduce((n,v)=>n+v.bytes,0)>24*1024*1024)roomCache.delete(roomCache.keys().next().value!);}return data;}).finally(()=>roomPending.delete(cleanSlug));roomPending.set(cleanSlug,work);return work;
+}
+async function fetchChesscomRoomUncached(cleanSlug:string):Promise<any>{
   const response = await fetch(`${CHESSCOM_API_BASE}/room/${encodeURIComponent(cleanSlug)}`, {
     method: "POST",
     headers: {
@@ -686,7 +692,7 @@ export async function fetchChesscomRoom(roomSlug: string): Promise<any> {
   });
 
   if (!response.ok) return null;
-  const admitted=await readChesscomDetail(response,{kind:"room",slug:cleanSlug},classify);const payload=admitted.payload;if(!payload||typeof payload!=="object")return null;detailObservations.set(payload,admitted.observation);detailBytes.set(payload,admitted.bytes);return payload;
+  const admitted=await readChesscomDetail(response,{kind:"room",slug:cleanSlug},classify);const payload=admitted.payload;if(!payload||typeof payload!=="object")return null;detailObservations.set(payload,admitted.observation);detailBytes.set(payload,admitted.bytes);roomObservationAt.set(payload,new Date().toISOString());return payload;
 }
 
 type CatalogueBucket = "live"|"upcoming"|"past";
@@ -973,7 +979,7 @@ export async function fetchChesscomRoundFeed(
   const cleanRound = roundSlug.replace(/^chesscom:/, "");
 
   const roomData = await fetchChesscomRoom(cleanRoom);
-  const observedAt=new Date().toISOString();
+  const observedAt=roomObservationAt.get(roomData)??new Date().toISOString();
   if (!roomData?.room || !Array.isArray(roomData?.games)) {
     throw Error("Room unavailable");
   }
@@ -1001,7 +1007,7 @@ export async function fetchChesscomRoundFeed(
   if(roomData.room.slug===cleanRoom&&roundId!==undefined){
     const seen=new Set<string>(),duplicates=new Set<string>();
     for(const g of roundGames){
-      const clock=chesscomProviderClock(g,observedAt,roomData.cached!==false);
+      const clock=chesscomProviderClock(g,observedAt,roomData.cached!==false||Date.now()-Date.parse(observedAt)>1000);
       if(!clock)continue;
       if(seen.has(clock.providerGameId)){duplicates.add(clock.providerGameId);continue;}
       seen.add(clock.providerGameId);clocks[clock.providerGameId]=clock;
@@ -1026,8 +1032,9 @@ export async function fetchChesscomRoundFeed(
   // One focused history request and at most a conservative small default
   // subset, never one socket per rendered row. Unavailable history is not
   // a playable zero-move PGN; metadata-only projection stays private to list.
-  const requested=focusedProviderId?roundGames.filter(g=>"chesscom:"+g.id===focusedProviderId):roundGames.slice(0,2);
-  const outcomes=new Map<string,HistoryOutcome<ChesscomMove[]>>();await Promise.all(requested.map(async game=>{const id=String(game.id);outcomes.set(id,await historyScheduler.request({room:cleanRoom,round:cleanRound,game:game.slug,gameId:id,focused:focusedProviderId==="chesscom:"+id,deadline:Date.now()+4000}));}));
+  const stableId=(g:ChesscomGame)=>"game-"+createHash("sha256").update("chesscom:"+cleanRoom+":"+cleanRound+"\0chesscom:"+g.id).digest("hex").slice(0,32);
+  const requested=focusedProviderId?roundGames.filter(g=>stableId(g)===focusedProviderId):[];
+  const outcomes=new Map<string,HistoryOutcome<ChesscomMove[]>>();await Promise.all(requested.map(async game=>{const id=String(game.id);outcomes.set(id,await historyScheduler.request({room:cleanRoom,round:cleanRound,game:game.slug,gameId:id,focused:focusedProviderId===stableId(game),deadline:Date.now()+4000}));}));
   const pgnBlocks=roundGames.map(game=>{const id=String(game.id),fact=observed.get(id),outcome=outcomes.get(id),moves=outcome?.kind==="verified"?outcome.value:undefined;const status=fact?.game.status;const history:GameHistoryStatus=moves!==undefined?"verified-full":status==="played"||status==="forfeit"||status==="awarded"||status==="bye"?"result-only":status==="unplayed"?"pairing-only":"unavailable";histories["chesscom:"+id]=history;
    const team=detailObservations.get(roomData)?.identity?.competition==="team"&&fact?.first_team?.state==="value"&&fact?.second_team?.state==="value"&&fact.first_team.value!==fact.second_team.value?{white:fact.first_team.value,black:fact.second_team.value}:undefined;
    return gameToPgn(moves!==undefined?game:{...game,currentFEN:undefined},moves??[],eventName,roundName,team);
