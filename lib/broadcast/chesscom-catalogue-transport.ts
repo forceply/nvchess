@@ -13,3 +13,24 @@ export async function readChesscomDetail<T extends ClassifiedCatalogue>(response
  const observation=classify(bytes);if(observation.provider!=='chess_com'||observation.kind!==expected.kind||observation.scope!=='detail'||observation.identity?.slug!==expected.slug)throw Error('Chess.com detail scope or identity mismatch');
  const payload:unknown=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));return {observation,payload};
 }
+
+/** Structural byte ranges for one shallow `results` array. Outer JSON is
+ * parsed once for syntax/UTF-8, but individual native classifier input is the
+ * exact original byte slice (including duplicate keys and escape spellings).
+ * No alternate provider field interpretation; fail closed on duplicate root
+ * results keys or unexpected element shape. */
+export function chesscomSearchEntryBytes(bytes:Uint8Array,maxEntries=1000):{payload:{results:unknown[]};entries:Uint8Array[]}{
+ if(bytes.byteLength>MAX_CHESSCOM_DETAIL_BYTES)throw Error('Chess.com search exceeds limit');
+ const decoder=new TextDecoder('utf-8',{fatal:true}),payload:unknown=JSON.parse(decoder.decode(bytes));if(!payload||typeof payload!=='object'||Array.isArray(payload)||!Array.isArray((payload as {results?:unknown}).results))throw Error('Invalid Chess.com search response');
+ const result=payload as {results:unknown[]};if(result.results.length>maxEntries)throw Error('Chess.com search entry limit');
+ let at=0;const space=()=>{while(bytes[at]===32||bytes[at]===9||bytes[at]===10||bytes[at]===13)at++;};
+ const string=()=>{const start=at;if(bytes[at++]!==34)throw Error('Invalid JSON string');while(at<bytes.length){const b=bytes[at++];if(b===34)return [start,at] as const;if(b===92)at++;}throw Error('Unclosed JSON string');};
+ const value=()=>{space();const start=at;if(bytes[at]===34){string();return [start,at] as const;}if(bytes[at]===123||bytes[at]===91){const stack:number[]=[];while(at<bytes.length){const b=bytes[at];if(b===34){string();continue;}at++;if(b===123)stack.push(125);else if(b===91)stack.push(93);else if(b===125||b===93){if(stack.pop()!==b)throw Error('Invalid JSON structure');if(!stack.length)return [start,at] as const;}}throw Error('Unclosed JSON value');}
+  while(at<bytes.length&&![44,93,125,32,9,10,13].includes(bytes[at]))at++;if(at===start)throw Error('Invalid JSON primitive');return [start,at] as const;};
+ space();if(bytes[at++]!==123)throw Error('Invalid search object');let found=false;const entries:Uint8Array[]=[];
+ for(;;){space();if(bytes[at]===125){at++;break;}const [a,b]=string();const k=JSON.parse(decoder.decode(bytes.subarray(a,b)));space();if(bytes[at++]!==58)throw Error('Invalid search object');space();
+  if(k==='results'){if(found)throw Error('Duplicate search results');found=true;if(bytes[at++]!==91)throw Error('Invalid search results');space();if(bytes[at]!==93)for(;;){space();if(bytes[at]!==123)throw Error('Invalid search entry');const [s,e]=value();entries.push(bytes.subarray(s,e));if(entries.length>maxEntries)throw Error('Chess.com search entry limit');space();if(bytes[at]!==44)break;at++;}if(bytes[at++]!==93)throw Error('Invalid search results');}
+  else value();space();if(bytes[at]===125){at++;break;}if(bytes[at++]!==44)throw Error('Invalid search object');
+ }
+ space();if(!found||at!==bytes.length||entries.length!==result.results.length)throw Error('Search scope mismatch');return {payload:result,entries};
+}

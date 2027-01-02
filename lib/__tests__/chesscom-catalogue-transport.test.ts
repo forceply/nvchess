@@ -13,3 +13,7 @@ test('oversized and wrong detail scope/ID cannot reach data consumer',async()=>{
  await expect(readChesscomDetail(new Response('{}'),{kind:'room',slug:'other'},classify)).rejects.toThrow('scope or identity');
  await expect(readChesscomDetail(new Response('{}'),{kind:'room',slug:'r'},()=>({...observation,scope:'summary'}))).rejects.toThrow('scope or identity');
 });
+
+test('search element byte spans retain nested duplicate fields and multibyte/escaped strings',async()=>{
+ const {chesscomSearchEntryBytes}=await import('../broadcast/chesscom-catalogue-transport');const a='{"event":{"name":"Zoë } ] \\\" ","slug":"x","slug":"y"}}',b='{"event":{"name":"Other","embedded":{"results":[1,2]}}}';const raw=' {"ignore":[{"results":["x"]}],"res\\u0075lts":[ '+a+' , '+b+' ],"last":true} ';const {payload,entries}=chesscomSearchEntryBytes(encoded(raw));expect(payload.results).toHaveLength(2);expect(entries.map(x=>new TextDecoder().decode(x))).toEqual([a,b]);expect(()=>chesscomSearchEntryBytes(encoded('{"results":[],"res\\u0075lts":[]}'))).toThrow('Duplicate');expect(()=>chesscomSearchEntryBytes(encoded('{"results":[1]}'))).toThrow('Invalid search entry');expect(()=>chesscomSearchEntryBytes(encoded(raw),1)).toThrow('entry limit');
+});
