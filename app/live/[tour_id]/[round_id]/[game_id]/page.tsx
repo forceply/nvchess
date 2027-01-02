@@ -62,14 +62,17 @@ function GamePage() {
 
   const selected=gameIndex>=0?roundSnapshot?.games[gameIndex]:undefined;
   const noHistory=selected?.history&&selected.history!=="verified-full"&&selected.history!=="retained-stale";
-  const historyLabel=selected?.history==="pairing-only"?"Pairing published; game not available yet":selected?.history==="result-only"?"Result published; move history unavailable":"Move history unavailable";
+  const historyLabel=selected?.history==="pairing-only"?"Pairing published; moves not available yet":selected?.history==="result-only"?"Result published; moves unavailable":"Moves unavailable";
+  // Only the admitted standard played score is represented here. Non-played
+  // awards/forfeits and missing or contradictory scores have no score display.
+  const score=selected?.history==="result-only"?(selected.result==="1-0"?{visual:"1–0",spoken:"White 1, Black 0"}:selected.result==="0-1"?{visual:"0–1",spoken:"White 0, Black 1"}:selected.result==="1/2-1/2"?{visual:"½–½",spoken:"Draw, White one half, Black one half"}:null):null;
   return isLoadingRnd ? (
     <Spinner />
   ) : (
     <>
       {roundError&&<p className="nv-inline-status" role="status">{roundError}</p>}
       {selected?.history==="retained-stale"&&<p className="nv-inline-status" role="status">Showing last verified moves. Current history unavailable.</p>}
-      {noHistory?<EmptyState kind="games" label={historyLabel} fill/>:gameIndex>=0&&gamesPGN[gameIndex]?<PgnViewer key={`${round_id}:${gameIds[gameIndex]??gameIndex}`} gameIndex={gameIndex}/>:roundSnapshot?<EmptyState kind="games" label="Game unavailable" fill/>:roundError?<EmptyState kind="error" label="Game unavailable" fill action={<button onClick={()=>fetchRoundGames(round_id,tour_id)}>Try again</button>}/>:<Spinner/>}
+      {noHistory?(score?<div className="nv-empty-state nv-history-result" data-fill="true"><div role="status"><strong className="nv-history-score" aria-hidden="true">{score.visual}</strong><span className="sr-only">Result: {score.spoken}.</span><p>Moves unavailable</p></div></div>:<EmptyState kind="games" label={historyLabel} fill/>):gameIndex>=0&&gamesPGN[gameIndex]?<PgnViewer key={`${round_id}:${gameIds[gameIndex]??gameIndex}`} gameIndex={gameIndex}/>:roundSnapshot?<EmptyState kind="games" label="Game unavailable" fill/>:roundError?<EmptyState kind="error" label="Game unavailable" fill action={<button onClick={()=>fetchRoundGames(round_id,tour_id)}>Try again</button>}/>:<Spinner/>}
     </>
   );
 }

@@ -1168,3 +1168,7 @@ a,button{touch-action:manipulation}
 .nv-main:has(.nv-game-layout > .nv-empty-state[data-fill=true]){display:flex;flex-direction:column}
 .nv-game-layout:has(> .nv-empty-state[data-fill=true]){flex:1;display:flex;flex-direction:column;min-height:0}
 .nv-game-layout > .nv-empty-state[data-fill=true]{flex:1;min-block-size:0}
+
+/* A result-only game has a score, not a pretend board or playback. */
+.nv-history-score{font-size:clamp(3rem,8vw,5rem);line-height:1.1;font-weight:800;color:var(--nv-text);font-variant-numeric:tabular-nums;letter-spacing:-.035em}
+.nv-history-result>[role=status]{gap:.55rem}
