@@ -765,18 +765,21 @@ async function loadCatalogueBucket(filter:CatalogueBucket,force:boolean):Promise
             try{
               const data=await catalogueIndex(ev.slug,deadline);
               const detail=data&&detailObservations.get(data);const children=detail?.children;
-              if(detail?.identity?.slug===ev.slug&&children?.length){
+              if(detail?.identity?.slug===ev.slug&&children?.length&&(!source?.identity?.id||!detail.identity.id||String(source.identity.id)===String(detail.identity.id))){
                 const advertised=source?.advertised_room_ids??detail.advertised_room_ids;
                 const advertisedSet=new Set((advertised??[]).map(numericId).filter(x=>x!==null));
+                if(source?.advertised_room_ids&&detail.advertised_room_ids){const actual=new Set(detail.advertised_room_ids.map(numericId));if(actual.size!==advertisedSet.size||[...advertisedSet].some(id=>!actual.has(id)))throw Error("Conflicting parent membership");}
                 const rawRooms=Array.isArray(data.rooms)?data.rooms:Array.isArray(data.index?.rooms)?data.index.rooms:[];
                 const rooms=children.map(child=>{const raw=rawRooms.find(r=>r?.slug===child.slug&&numericId(r.id)===numericId(child.id));return {...raw,id:numericId(child.id)??undefined,slug:child.slug,name:child.name,startAt:child.start_at??undefined,endAt:child.end_at??undefined,eventType:child.event_type??raw?.eventType,competition:child.competition,child};}).filter(knownCatalogueWindow);
                 if(rooms.length){
+                  let admittedChildren=0;
                   if(rooms.length!==children.length||(advertised&&rooms.length!==advertised.length))markPartial(ev);
                   for(const room of rooms){
                     rememberSchedules(room.slug,ev.schedules);
                     const member=numericId(room.id)!==null&&(!advertised||advertisedSet.has(numericId(room.id)!));
+                    if(advertised&&!member){identityComplete=false;markPartial(ev);continue;}
                     const item=mapRoomToStoredBroadcast(room,[],detail.identity?.name||ev.name,[],ev.schedules,member&&!conflict?ev:undefined);
-                    output.push(item);
+                    output.push(item);admittedChildren++;
                     // A returned stable numeric room must also be advertised by
                     // its parent when the parent lists room IDs.
                     if(member&&!conflict){
@@ -787,7 +790,7 @@ async function loadCatalogueBucket(filter:CatalogueBucket,force:boolean):Promise
                       children.push(item.tour.id);parentChildren.set(parentId,children);
                     }else {identityComplete=false;markPartial(ev);}
                   }
-                  continue;
+                  if(admittedChildren)continue;
                 }
               }
             }catch{/* The genuine parent event remains a limited fallback. */}
