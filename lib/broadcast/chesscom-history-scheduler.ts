@@ -11,11 +11,12 @@ export class ChesscomHistoryScheduler<T>{
  constructor(private readonly transport:(req:HistoryRequest,signal:AbortSignal)=>Promise<HistoryOutcome<T>>,private readonly limits={global:4,round:2,roundStarts:4,windowMs:30000,maxQueue:32,maxTrackedRounds:128},private readonly now=()=>Date.now()){}
  private unavailable(reason:HistoryUnavailable):HistoryOutcome<T>{return {kind:'unavailable',reason};}
  private settle(w:Waiter<T>,outcome:HistoryOutcome<T>){if(w.timer)clearTimeout(w.timer);if(w.abort&&w.signal)w.signal.removeEventListener('abort',w.abort);w.resolve(outcome);}
- private cancel(entry:Work<T>,w:Waiter<T>,reason:HistoryUnavailable){if(!entry.waiters.delete(w))return;this.settle(w,this.unavailable(reason));if(!entry.waiters.size){entry.controller.abort();if(this.work.get(entry.key)===entry)this.work.delete(entry.key);if(!entry.active){const i=this.queued.indexOf(entry);if(i>=0)this.queued.splice(i,1);}}}
+ private cancel(entry:Work<T>,w:Waiter<T>,reason:HistoryUnavailable){if(!entry.waiters.delete(w))return;this.settle(w,this.unavailable(reason));if(!entry.waiters.size){entry.controller.abort();if(!entry.active){if(this.work.get(entry.key)===entry)this.work.delete(entry.key);const i=this.queued.indexOf(entry);if(i>=0)this.queued.splice(i,1);}}}
  request(req:HistoryRequest):Promise<HistoryOutcome<T>>{
   if(req.signal?.aborted)return Promise.resolve(this.unavailable('cancelled'));if(req.deadline<=this.now())return Promise.resolve(this.unavailable('deadline'));
   const scope=key(req.room,req.round),id=key(req.room,req.round,req.game);let entry=this.work.get(id);
-  if(!entry){if(this.queued.length>=this.limits.maxQueue)return Promise.resolve(this.unavailable('busy'));entry={key:id,scope,request:req,waiters:new Set(),controller:new AbortController(),active:false};this.work.set(id,entry);this.queued.push(entry);}
+  if(entry?.controller.signal.aborted)return Promise.resolve(this.unavailable('busy'));
+  if(!entry){if(this.queued.length>=this.limits.maxQueue){let displaced=-1;if(req.focused)for(let i=this.queued.length-1;i>=0;i--)if(!this.queued[i].request.focused){displaced=i;break;}if(displaced<0)return Promise.resolve(this.unavailable('busy'));const [old]=this.queued.splice(displaced,1);old.controller.abort();this.finish(old,this.unavailable('busy'));}entry={key:id,scope,request:req,waiters:new Set(),controller:new AbortController(),active:false};this.work.set(id,entry);this.queued.push(entry);}
   else if(req.focused&&!entry.request.focused&&!entry.active){entry.request={...entry.request,focused:true};}
   const target=entry;
   const promise=new Promise<HistoryOutcome<T>>(resolve=>{const w:Waiter<T>={resolve,signal:req.signal};target.waiters.add(w);w.timer=setTimeout(()=>this.cancel(target,w,'deadline'),Math.max(1,req.deadline-this.now()));if(req.signal){w.abort=()=>this.cancel(target,w,'cancelled');req.signal.addEventListener('abort',w.abort,{once:true});}});
