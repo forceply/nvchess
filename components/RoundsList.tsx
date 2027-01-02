@@ -1,3 +1,4 @@
+import {FaChevronRight} from "react-icons/fa";
 import Link from "next/link";
 import {useSearchParams} from "next/navigation";
 import {validOrigin,withBrowseOrigin} from "../lib/broadcast/navigation";
@@ -42,7 +43,7 @@ function RoundsList({ tour_id,directoryHint=false }: { tour_id?: string;director
   if (isLoadingTour || (isLoadingRnd && sortedRounds.length === 0))
     return <Spinner />;
 
-  if (directoryHint||activeTour?.directory?.kind==="index") {const children=activeTour?.directory?.children;if(!children?.length)return <EmptyState kind="rounds" label="Event sections unavailable"/>;return <div className="nv-list" role="list" aria-label="Event sections">{children.map(child=><div role="listitem" key={child.id}><Link className="nv-round-link" prefetch={false} href={withBrowseOrigin("/live/"+encodeURIComponent(child.id),origin)}><div className="nv-card"><strong className="nv-card-title">{child.name}</strong></div></Link></div>)}</div>;}
+  if (directoryHint||activeTour?.directory?.kind==="index") {const children=activeTour?.directory?.children;if(!children?.length)return <EmptyState kind="rounds" label="Event sections unavailable"/>;return <div className="nv-list" role="list" aria-label="Event sections">{children.map(child=><div role="listitem" key={child.id}><Link className="nv-directory-link" prefetch={false} href={withBrowseOrigin("/live/"+encodeURIComponent(child.id),origin)}><strong>{child.name}</strong><FaChevronRight aria-hidden="true"/></Link></div>)}</div>;}
 
   if (!sortedRounds || sortedRounds.length === 0)
     return <EmptyState kind="rounds" label="No rounds yet"/>;

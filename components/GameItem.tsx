@@ -83,8 +83,8 @@ function GameItem({
     >
       <div className="nv-card nv-game-list-row">
         <span className="nv-card-index">{game_id+1}</span>
-        <span className="nv-game-list-white"><PlayerIdentity color={left} player={identity[left]} announce={false} showColor={showColors}/></span>
-        <span className="nv-game-list-black"><PlayerIdentity color={right} player={identity[right]} announce={false} showColor={showColors}/></span>
+        <span className="nv-game-list-white"><PlayerIdentity color={left} player={teamLeft?{...identity[left],team:undefined}:identity[left]} announce={false} showColor={showColors}/></span>
+        <span className="nv-game-list-black"><PlayerIdentity color={right} player={teamLeft?{...identity[right],team:undefined}:identity[right]} announce={false} showColor={showColors}/></span>
         <span className="nv-game-list-facts">
           {identity.eco&&<span className="nv-game-list-eco" title={`ECO ${identity.eco}`}>{identity.eco}</span>}
           {resultText&&<span className="nv-game-list-result" data-unfinished={result==="*"}>{resultText}</span>}
