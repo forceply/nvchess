@@ -1,6 +1,6 @@
 - [x] Audit exact current NV source acquisition, replay, hierarchy, team and cache contracts; preserve current beta.
-- [ ] Review source strategy and obtain published exact qualified PlyResults 0.4 API; no unpublished pin.
-- [ ] Implement explicit typed hierarchy/competition and scoped history coverage, with published parser and synthetic fixtures.
-- [ ] Implement bounded coordinator and compatible route guards; qualify cancellation, error, 429, late identity, correction and 500-board fanout cases with fake transport.
-- [ ] Qualify desktop/mobile accessible pairing-only/result-only/normal game, existing analysis and live behavior; record measured same-work request/latency evidence.
+- [x] Review source strategy and obtain published exact qualified PlyResults 0.4 API; no unpublished pin.
+- [x] Implement explicit typed hierarchy/competition and scoped history coverage, with published parser and synthetic fixtures.
+- [x] Implement bounded coordinator and compatible route guards; qualify cancellation, error, 429, late identity, correction and 500-board fanout cases with fake transport.
+- [x] Qualify desktop/mobile accessible pairing-only/result-only/normal game, existing analysis and live behavior; record measured same-work request/latency evidence.
 - [ ] Seal reviewed isolated candidate and deploy beta only after user/root approval. No notation or production changes.
