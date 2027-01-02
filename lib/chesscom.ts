@@ -1,3 +1,4 @@
+import {admitChesscomHistory} from "./broadcast/chesscom-history-admission";
 import {createHash} from "node:crypto";
 import {classifyChessComCatalogue,parseExperimentalChessComRoom,type CatalogueObservation,type CatalogueIdentity,type ObservedGame} from "plyresults";
 import {ChesscomHistoryScheduler,type HistoryRequest,type HistoryOutcome} from "./broadcast/chesscom-history-scheduler";
@@ -930,19 +931,6 @@ export async function fetchChesscomTournament(
 /**
  * Fetches the moves for a game via native WebSocket to nxt.chessbomb.com.
  */
-/** One existing provider socket owns one full-history request. Explicit
- * mismatched identities, incomplete ply ranges, and empty responses without
- * an actual bound game identity are never admitted as complete history. */
-export function admitChesscomHistory(data:unknown,request:Pick<HistoryRequest,"room"|"round"|"game"|"gameId">):ChesscomMove[]|undefined{
- const d=data as any;if(!d||!Array.isArray(d.moves)||d.moves.length>4096)return;
- for(const [value,expected] of [[d.roomSlug,request.room],[d.roundSlug,request.round],[d.gameSlug,request.game]])if(value!=null&&String(value)!==expected)return;
- const expectedId=request.gameId;const explicit=d.gameId??d.game?.id;
- if(explicit!=null&&expectedId&&String(explicit)!==expectedId)return;
- const seen=new Set<number>();for(const m of d.moves){if(!m||!Number.isSafeInteger(m.ply)||m.ply<0||typeof m.cbn!=="string"||!m.cbn||seen.has(m.ply))return;if(expectedId&&m.gameId!=null&&String(m.gameId)!==expectedId)return;seen.add(m.ply);}
- for(let i=0;i<d.moves.length;i++)if(!seen.has(i))return;
- const bound=d.gameSlug===request.game||expectedId!=null&&explicit!=null&&String(explicit)===expectedId||expectedId!=null&&d.moves.length>0&&d.moves.every(m=>String(m.gameId)===expectedId);
- if(!bound)return;return d.moves;
-}
 function socketHistory(request:HistoryRequest,signal:AbortSignal):Promise<HistoryOutcome<ChesscomMove[]>>{
  return new Promise(resolve=>{
   if(typeof WebSocket==="undefined"||signal.aborted)return resolve({kind:"unavailable",reason:signal.aborted?"cancelled":"transport"});
