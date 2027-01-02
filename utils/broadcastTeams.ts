@@ -89,7 +89,7 @@ export function groupRoundByMatch(gamesPGN: string[]): GroupedRound {
   (gamesPGN || []).forEach((game, index) => {
     const whiteDisplay = displayTeamName(getPgnTagValue(game, "WhiteTeam"));
     const blackDisplay = displayTeamName(getPgnTagValue(game, "BlackTeam"));
-    if (!whiteDisplay || !blackDisplay) {
+    if (!whiteDisplay || !blackDisplay || normalizeTeamName(whiteDisplay)===normalizeTeamName(blackDisplay)) {
       ungroupedIndexes.push(index);
       return;
     }

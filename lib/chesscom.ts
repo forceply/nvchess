@@ -228,18 +228,18 @@ export function gameToPgn(
     `[NVChessGameId "chesscom:${game.id}"]`,
   ];
 
-  if (game.whiteElo) headers.push(`[WhiteElo "${game.whiteElo}"]`);
-  if (game.blackElo) headers.push(`[BlackElo "${game.blackElo}"]`);
+  if (game.whiteElo) headers.push(`[WhiteElo "${safe(game.whiteElo)}"]`);
+  if (game.blackElo) headers.push(`[BlackElo "${safe(game.blackElo)}"]`);
   if (game.whiteTitle || game.white?.title) {
-    headers.push(`[WhiteTitle "${game.whiteTitle || game.white?.title}"]`);
+    headers.push(`[WhiteTitle "${safe(game.whiteTitle || game.white?.title)}"]`);
   }
   if (game.blackTitle || game.black?.title) {
-    headers.push(`[BlackTitle "${game.blackTitle || game.black?.title}"]`);
+    headers.push(`[BlackTitle "${safe(game.blackTitle || game.black?.title)}"]`);
   }
   if(teams){headers.push(`[WhiteTeam "${safe(teams.white)}"]`,`[BlackTeam "${safe(teams.black)}"]`);}
-  if (game.board != null) headers.push(`[Board "${game.board}"]`);
+  if (game.board != null) headers.push(`[Board "${safe(game.board)}"]`);
   if (game.currentFEN && moves.length === 0) {
-    headers.push(`[FEN "${game.currentFEN}"]`);
+    headers.push(`[FEN "${safe(game.currentFEN)}"]`);
     headers.push(`[SetUp "1"]`);
   }
 
