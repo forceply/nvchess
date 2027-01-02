@@ -17,6 +17,7 @@ function TournamentPage() {
   const detail=(view==="standings"||view==="starting_list")&&Boolean(query.get("participant"));
   const setView=(next:TournamentView)=>{const q=new URLSearchParams(query.toString());["participant","q","page","focus"].forEach(k=>q.delete(k));if(next==="rounds")q.delete("view");else q.set("view",next);router.replace(path+(q.size?"?"+q.toString():""),{scroll:false})};
   const fromArchive=query.get("from")==="archive";
+  const directoryHint=query.get("kind")==="index";
   const archiveInformation=view==="information"&&fromArchive;
   const rawTourId = params?.tour_id;
   const tour_id = Array.isArray(rawTourId)
@@ -26,7 +27,7 @@ function TournamentPage() {
     : undefined;
 
   const {
-    selectTournament,
+    tournaments,selectTournament,
     setPageTitle,
     getTournamentTitle,
     isLoadingTour,
@@ -37,19 +38,21 @@ function TournamentPage() {
   useEffect(() => {
     if (RENDER_DEBUG) console.log("TournamentPage useEffect is called");
     if (tour_id) {
-      selectTournament(tour_id,{archiveMetadataOnly:archiveInformation,archiveDetail:fromArchive});
+      selectTournament(tour_id,{archiveMetadataOnly:archiveInformation,archiveDetail:fromArchive&&!directoryHint,directory:directoryHint});
       setPageTitle(getTournamentTitle(tour_id));
     }
     setGameIndex(0);
-  }, [tour_id,archiveInformation,fromArchive]);
+  }, [tour_id,archiveInformation,fromArchive,directoryHint]);
 
+  const directory=(tournaments||[]).find(t=>t.tour.id===tour_id)?.directory;
+  const directoryMode=directory?.kind==="index"||directoryHint;
   return (
     <section className="nv-event-hub">
       {!detail&&<h1 className="sr-only">{getTournamentTitle(tour_id)||"Tournament"}</h1>}
-      {!detail&&<nav aria-label="Tournament views" className="nv-event-views">
+      {!detail&&!directoryMode&&<nav aria-label="Tournament views" className="nv-event-views">
         {([['rounds','Rounds'],['information','Information'],['standings','Standings'],['pairings','Pairings'],['starting_list','Starting list'],['schedule','Schedule']] as const).map(([id,label])=><button key={id} type="button" aria-pressed={view===id} aria-label={id==="information"?label:undefined} onClick={()=>setView(id)}>{id==="information"?<><span className="nv-view-long">{label}</span><span className="nv-view-short" aria-hidden="true">Info</span></>:label}</button>)}
       </nav>}
-      {view==='rounds'?<RoundsList tour_id={tour_id}/>:view==='information'&&tour_id?<TournamentInformation tourId={tour_id}/>:tour_id&&view!=='information'?<TournamentResults key={tour_id+":"+view} tourId={tour_id} view={view}/>:<EmptyState kind="info" label="Broadcast not found"/>}
+      {directoryMode?<RoundsList tour_id={tour_id} directoryHint={true}/>:view==='rounds'?<RoundsList tour_id={tour_id}/>:view==='information'&&tour_id?<TournamentInformation tourId={tour_id}/>:tour_id&&view!=='information'?<TournamentResults key={tour_id+":"+view} tourId={tour_id} view={view}/>:<EmptyState kind="info" label="Broadcast not found"/>}
     </section>
   );
 }

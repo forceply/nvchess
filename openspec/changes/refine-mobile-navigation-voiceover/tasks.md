@@ -1,4 +1,5 @@
 - [x] Implement consistent mobile grouped dialog and whole-card semantics.
 - [x] Qualify mobile viewport/landscape/zoom/theme/keyboard and repeat open-close actual geometry.
 - [x] Verify actual Chromium and WebKit accessibility tree; physical VO acceptance remains owner.
-- [ ] Seal source and evidence for beta-only reviewed deployment.
+- [x] Seal source and evidence for beta-only reviewed deployment (see native-mobile-game-workflow qualification).
+- [ ] Physical iPhone VoiceOver acceptance.

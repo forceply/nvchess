@@ -182,8 +182,8 @@ export async function getDirectBroadcastsMeta() {
   };
 }
 
-export async function getDirectBroadcastById(id: string): Promise<StoredBroadcast | null> {
-  if (id.startsWith("chesscom:")) return fetchChesscomTournament(id);
+export async function getDirectBroadcastById(id: string, directory=false): Promise<StoredBroadcast | null> {
+  if (id.startsWith("chesscom:")) return fetchChesscomTournament(id,directory);
   try {
     const response = await fetch(BASE_URL + "/" + encodeURIComponent(id), options(false));
     if (response.ok) {

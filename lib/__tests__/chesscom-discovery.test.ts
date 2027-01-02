@@ -161,7 +161,7 @@ describe("Chess.com live/past discovery", () => {
         const slug = String(url).split("/index/")[1];
         const idx = Number(slug.replace("idx-", ""));
         return jsonResponse({
-          index: { name: `Index ${idx}` },
+          index: { id:500+idx,slug,name: `Index ${idx}` },
           rooms: [
             { id: 1000 + idx * 2, slug: `${slug}-open`, name: "Open", startAt: "2026-12-28T14:15:00+00:00", endAt: "2027-01-05T20:00:00+00:00" },
             { id: 1001 + idx * 2, slug: `${slug}-women`, name: "Women", startAt: "2026-12-28T14:15:00+00:00", endAt: "2027-01-05T20:00:00+00:00" },
@@ -194,7 +194,7 @@ describe("Chess.com live/past discovery", () => {
     const art="https://images.chesscomfiles.com/uploads/v1/event_index/fixture.320x180o.png";
     const fixture=ev({id:400,slug:"hastings-shaped-fixture",name:"Synthetic Congress",playerCount:251,roomIds:"401|402",mainV2ImageUrl:art});
     const fetchMock=jest.spyOn(globalThis,"fetch").mockImplementation(async(url,options)=>{
-      if(String(url).includes("/index/"))return jsonResponse({index:{name:"Synthetic Congress"},rooms:[
+      if(String(url).includes("/index/"))return jsonResponse({index:{id:400,slug:"hastings-shaped-fixture",name:"Synthetic Congress"},rooms:[
         {id:401,slug:"hastings-shaped-masters",name:"Masters",playerCount:"144",startAt:"2026-12-28T14:15:00Z",endAt:"2027-01-05T15:30:00Z",eventType:"swiss"},
         {id:402,slug:"hastings-shaped-upcoming",name:"Weekend Open",playerCount:0,startAt:"2027-01-01T14:15:00Z",endAt:"2027-01-03T15:30:00Z"},
       ]});
@@ -315,7 +315,7 @@ describe("Chess.com live/past discovery", () => {
       if(String(url).includes("/index/")){
         const slug=String(url).split("/index/")[1],i=Number(slug.replace("reordered-index-",""));
         const endAt=i===1?"2026-12-30T20:00:00Z":"2027-01-05T20:00:00Z";
-        return jsonResponse({index:{name:"Synthetic index "+i},rooms:[
+        return jsonResponse({index:{id:1200+i,slug,name:"Synthetic index "+i},rooms:[
           {id:1300+i*2,slug:slug+"-open",name:"Open",startAt:"2026-12-28T14:15:00Z",endAt},
           {id:1301+i*2,slug:slug+"-women",name:"Women",startAt:"2026-12-28T14:15:00Z",endAt},
         ]});

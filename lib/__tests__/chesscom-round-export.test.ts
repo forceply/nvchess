@@ -1,0 +1,5 @@
+import {completeChesscomRoundPgn,legacyChesscomRoundId} from '../broadcast/chesscom-round-export';
+import type {RoundSnapshot} from '../broadcast/round-contract';
+const base:RoundSnapshot={roundId:'chesscom:r:one',provider:'chess.com',source:'https://www.chess.com/events/r/one',observedAt:'2027-01-01T00:00:00Z',revision:'r',stale:false,games:[{id:'g',result:'*',pgn:'PGN',history:'verified-full'}]};
+test('legacy whole-round output never exports metadata-only or stale partial history',()=>{expect(completeChesscomRoundPgn(base)).toBe('PGN');for(const history of ['pairing-only','result-only','unavailable','retained-stale',undefined] as const)expect(completeChesscomRoundPgn({...base,games:[{...base.games[0],history}]})).toBeUndefined();expect(completeChesscomRoundPgn({...base,stale:true})).toBeUndefined()});
+test('legacy round path enforces exact two components and allowed scope',()=>{for(const s of ['chesscom:r:one','chesscom/r/one','r/one.pgn'])expect(legacyChesscomRoundId(s)).toBe('chesscom:r:one');for(const s of ['r','r/one/extra','https://evil/r','r/../one'])expect(legacyChesscomRoundId(s)).toBeUndefined()});

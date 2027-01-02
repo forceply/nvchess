@@ -14,10 +14,11 @@ export default function TournamentItem({ item, focus, showStatus=true }) {
   const isCurrent=curTournament===item.tour.id;
   const view=tournamentPresentation(item);
   const secondary=[view.location,view.format||view.timeControl].filter(Boolean);
-  const roundCount=view.displayRounds;
+  const directory=item.directory?.kind==="index";
+  const roundCount=directory?undefined:view.displayRounds;
   const statusLabel=showStatus?({live:"Live",upcoming:"Upcoming",finished:"Finished"} as Record<string,string>)[item.status]:undefined;
 
-  const accessibleName=[item.tour.name,view.location,view.format||view.timeControl,view.dates,roundCount?roundCount+" "+(roundCount===1?"round":"rounds"):undefined,view.provider,statusLabel].filter(Boolean).join(". ");
+  const accessibleName=[item.tour.name,view.location,view.format||view.timeControl,view.dates,roundCount?roundCount+" "+(roundCount===1?"round":"rounds"):undefined,directory?"Event sections":undefined,view.provider,statusLabel].filter(Boolean).join(". ");
   useEffect(()=>{
     if(focus)tournamentLink.current?.focus();
   },[focus]);
@@ -25,7 +26,7 @@ export default function TournamentItem({ item, focus, showStatus=true }) {
   return (
     <Link prefetch={false}
       ref={tournamentLink}
-      href={withBrowseOrigin(`/live/${encodeURIComponent(item.tour.id)}`,origin)}
+      href={withBrowseOrigin(`/live/${encodeURIComponent(item.tour.id)}`,origin)+(directory?(origin?"&":"?")+"kind=index":"")}
       className="nv-tournament-link"
       aria-label={accessibleName}
       aria-current={isCurrent?"true":undefined}

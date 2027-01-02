@@ -46,7 +46,7 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
   const [streaming, setStreaming] = useState(false);
   const [documentVisible,setDocumentVisible]=useState(true),roundPollingPaused=useRef(false);
   useEffect(()=>{const update=()=>setDocumentVisible(document.visibilityState!=="hidden");update();document.addEventListener("visibilitychange",update);return()=>document.removeEventListener("visibilitychange",update)},[]);
-  const pathParts=pathname.split('/').filter(Boolean),roundPath=pathParts[0]==='live'&&pathParts.length>=3&&decodeURIComponent(pathParts[2])===curRound;
+  const pathParts=pathname.split('/').filter(Boolean),focusedGamePath=pathParts[0]==='live'&&pathParts.length===4&&pathParts[3]!=='match'?decodeURIComponent(pathParts[3]):undefined,focusedRef=useRef<string|undefined>(undefined);focusedRef.current=focusedGamePath;const roundPath=pathParts[0]==='live'&&pathParts.length>=3&&decodeURIComponent(pathParts[2])===curRound;
   const [curGameUpdated, setCurGameUpdated] = useState(false);
   const [RENDER_DEBUG] = useState(false);
 
@@ -140,7 +140,7 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
     return Boolean(round_item && isBroadcastRoundLive(round_item));
   }, [rounds, RENDER_DEBUG]);
 
-  const selectTournament = useCallback(async (rawId: string, options?:{archiveMetadataOnly?:boolean;archiveDetail?:boolean}) => {
+  const selectTournament = useCallback(async (rawId: string, options?:{archiveMetadataOnly?:boolean;archiveDetail?:boolean;directory?:boolean}) => {
     if (!rawId) return null;
     const id = decodeURIComponent(rawId);
     const selection=++tournamentGeneration.current;
@@ -156,7 +156,7 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
         (!id.startsWith("chesscom:") && tour.rounds.length === 1))) {
       setIsLoadingRnd(true);
       try {
-        const res = await fetch(`/api/broadcasts/${encodeURIComponent(id)}${options?.archiveMetadataOnly?"?catalogue=archive":options?.archiveDetail?"?catalogue=archive-detail":""}`);
+        const res = await fetch(`/api/broadcasts/${encodeURIComponent(id)}${options?.archiveMetadataOnly?"?catalogue=archive":options?.archiveDetail?"?catalogue=archive-detail":options?.directory||tour?.directory?.kind==="index"?"?catalogue=index":""}`);
         if (res.ok) {
           const fullData = await res.json();
           if (selection!==tournamentGeneration.current)return null;
@@ -203,7 +203,7 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
 
   const loadRound=useCallback(async(id:string,serial:number,signal:AbortSignal)=>{
     try{
-      const response=await fetch(`/api/broadcasts/round-data/${encodeURIComponent(id)}`,{signal});if(!response.ok)throw Error('Round source unavailable');
+      const focus=id.startsWith("chesscom:")&&/^game-[a-f0-9]{32}$/.test(focusedRef.current??"")?focusedRef.current:undefined;const response=await fetch(`/api/broadcasts/round-data/${encodeURIComponent(id)}${focus?"?focus="+encodeURIComponent(focus):""}`,{signal});if(!response.ok)throw Error('Round source unavailable');
       const next:RoundSnapshot=await response.json();if(next.roundId!==id||!Array.isArray(next.games)||new Set(next.games.map(g=>g.id)).size!==next.games.length)throw Error('Invalid round snapshot');
       if(signal.aborted||serial!==generation.current||activeRound.current!==id)return;
       setRoundSnapshot(prev=>stableRoundSnapshot(prev,next));
@@ -219,6 +219,7 @@ export const TournamentsProvider = ({ children, initialTournaments = [] }) => {
     void loadRound(id,serial,ctl.signal);
     if(rawTourId)void selectTournament(rawTourId);
   },[roundSnapshot,loadRound,selectTournament]);
+  useEffect(()=>{if(!curRound?.startsWith("chesscom:")||activeRound.current!==curRound||!focusedGamePath||!roundSnapshot||roundSnapshot.roundId!==curRound)return;const game=roundSnapshot.games.find(g=>g.id===focusedGamePath);if(!game||game.history==="verified-full")return;const ctl=new AbortController();void loadRound(curRound,generation.current,ctl.signal);return ()=>ctl.abort();},[curRound,focusedGamePath]);
   useEffect(()=>{
     if(!roundSnapshot||roundSnapshot.roundId!==activeRound.current)return;
     const pgn=roundSnapshot.games.map(g=>g.pgn),ids=roundSnapshot.games.map(g=>g.id);

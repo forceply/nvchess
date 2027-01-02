@@ -36,3 +36,4 @@ NVCHESS_EXPECT_SETTLED=1 NVCHESS_ENGINE_REPRO_RECEIPT="$PWD/test-results/nvchess
 node docs/ci-fixtures/palette-contrast.mjs
 node docs/ci-fixtures/tournament-information-browser.mjs
 node docs/ci-fixtures/plyresults-030-browser.mjs
+node docs/ci-fixtures/chesscom-source-aware-browser.mjs
