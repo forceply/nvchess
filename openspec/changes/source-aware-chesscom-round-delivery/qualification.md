@@ -18,6 +18,14 @@ The exact upstream hosted rehearsal archive from PlyResults release-prep `705b13
 
 One separately approved normal archived public game request observed 159 contiguous plies with explicit matching numeric game identity and CBN, response 766ms; see design. No raw payload or identity retained. Does not prove every live or corrected game. No further deliberate real provider probes. A first local browser start accidentally omitted CI=1, causing a DB fallback log; immediately stopped before browser results and no provider response or additional game socket observed. Cannot prove whether normal catalogue fallback attempted an external request. Corrected browser session uses all three CI/synthetic flags and requires successful synthetic directory preflight; no fallback logging. User-space WebKit wrapper required the pinned browser dependency path. This cloud runner prohibits network namespace creation, unlike actual public offline hosted CI; do not claim physical network isolation or actual iPhone VoiceOver acceptance.
 
+## Exact final browser regression
+
+Runtime 2fdf production build passed. Final browser source-aware six cases passed Chromium + WebKit at 1440, 390 and 320 widths; five prior list/search cases passed. Full prior broad suite at a963 runtime also passed earlier (clock/archive/settings, tournament information, PlyResults 0.3 compatibility, older full mobile smoke Chromium/WebKit, native phone). The final a963→2fdf runtime delta is the canonical played score guard, with the legacy HTTP and browser CI integration tests.
+
+A final native rerun first observed WebKit 360×800 picker at 804.76px bottom during its entrance transform even after a fixed 230ms delay. Corrected test-only commit `49a94a12e6771d37cb3c2d8fb490d1fc2cfd5f0a` waits on real CSS animation state and zero translation; unchanged ≤1px bottom, fit-content/clamp, focus, touch and no-overflow assertions. Both narrow cases passed, then **all 14 complete native mobile/desktop cases passed** (7 each Chromium/WebKit), including actual keyboard/replay, adjacent game/personal variation, engine, initial clock and polling. No app runtime, GigaBoard or notation change in this test correction.
+
+Machine-readable final receipts: native mobile SHA256 `e687ec87e37d116601c5068253ed001f56ffed3400c3fce17d117ee58fd6b8a6` (14 rows); source-aware SHA256 `abf2c338281961e87378f54674151d06b0fd4324f7d570214fdf548888bc4851` (6 rows). Final actual synthetic startup log has only Next startup, no fallback. Network namespace unavailable locally; hosted isolated offline CI is still mandatory.
+
 ## Remaining gates
 
 Actual published exact package and locked clean consumer, exact final ordinary hosted CI with genuine isolated network, root review, provider concurrent rate policy decision and beta-only deployment verification. No production refresh, no notation redesign, no official claim about nonstandard awarded results.
