@@ -17,7 +17,7 @@ describe("completed provider discovery and bounded archive",()=>{
   let phase=0,calls=0;
   const fetch=jest.spyOn(globalThis,"fetch").mockImplementation(async(url,options)=>{
    calls++;
-   if(String(url).includes("/index/"))return phase===5&&String(url).endsWith("/future")?new Response("",{status:404}):phase===3?new Response("{} operational",{status:502}):jsonResponse({index:{name:"Synthetic Blitz"},rooms:phase===4?[{id:1,slug:"blitz-open",name:"Open",startAt:past,endAt:end}]:[{id:1,slug:"blitz-open",name:"Open",startAt:past,endAt:end},{id:2,slug:"blitz-women",name:"Women",startAt:past,endAt:end}]});
+   if(String(url).includes("/index/"))return phase===5&&String(url).endsWith("/future")?new Response("",{status:404}):phase===3?new Response("{} operational",{status:502}):jsonResponse({index:{id:4,slug:"blitz",name:"Synthetic Blitz"},rooms:phase===4?[{id:1,slug:"blitz-open",name:"Open",startAt:past,endAt:end}]:[{id:1,slug:"blitz-open",name:"Open",startAt:past,endAt:end},{id:2,slug:"blitz-women",name:"Women",startAt:past,endAt:end}]});
    const body=JSON.parse(String(options?.body));
    if(phase===2||phase===1&&body.home)return new Response("",{status:429});
    if(body.home)return jsonResponse({results:[event("blitz",past,end,"1|2"),...(phase===4?[event("no-dates","invalid","invalid")]:[])]});
